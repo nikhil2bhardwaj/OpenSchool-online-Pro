@@ -10,6 +10,7 @@ Environment Variables:
   VISION_API_BASE   e.g. https://api.openai.com/v1  or  http://localhost:11434/v1
   VISION_API_KEY    API key (use "ollama" for local Ollama)
   VISION_MODEL      e.g. gpt-4o, claude-3-7-sonnet, gemini-2.5-pro, qwen2.5vl:7b
+  VISION_JSON_RESPONSE_FORMAT  optional: set to 1 for providers requiring json_object mode
 
 Usage:
   python qa/vision_critic.py --lab-id phy-12-meter-bridge
@@ -22,6 +23,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -30,6 +32,8 @@ from typing import Any
 
 MIN_AXIS_SCORE = 8.0
 MIN_OVERALL_SCORE = 8.5
+MAX_OUTPUT_TOKENS = 2048
+RESPONSE_PREVIEW_CHARS = 500
 
 RUBRIC_PROMPT = """You are the strict Principal Visual QA Critic for OpenSchool-online, a commercial-grade Pure 2D SVG + HTML5 Canvas virtual STEM laboratory for NCERT/CBSE Class 9-12 students.
 
@@ -88,12 +92,66 @@ def encode_image_data_url(image_path: Path) -> str:
     return f"data:image/png;base64,{b64}"
 
 
+def parse_json_response(raw_text: str, api_key: str = "") -> dict[str, Any]:
+    """Parse a JSON object from plain text, fenced JSON, or surrounding prose."""
+    text = raw_text.strip()
+    if not text:
+        raise ValueError("Vision API returned an empty response")
+
+    candidates = [text]
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL | re.IGNORECASE)
+    if fenced:
+        candidates.insert(0, fenced.group(1))
+
+    # A model may wrap the required object in explanatory prose. Use balanced
+    # braces rather than a greedy regular expression so nested defects survive.
+    for index, character in enumerate(text):
+        if character != "{":
+            continue
+        depth = 0
+        in_string = False
+        escaped = False
+        for end, suffix in enumerate(text[index:], start=index):
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif suffix == "\\":
+                    escaped = True
+                elif suffix == '"':
+                    in_string = False
+                continue
+            if suffix == '"':
+                in_string = True
+            elif suffix == "{":
+                depth += 1
+            elif suffix == "}":
+                depth -= 1
+                if depth == 0:
+                    candidates.append(text[index:end + 1])
+                    break
+
+    errors = []
+    for candidate in candidates:
+        try:
+            result = json.loads(candidate)
+            if isinstance(result, dict):
+                return result
+            errors.append("response JSON is not an object")
+        except json.JSONDecodeError as error:
+            errors.append(str(error))
+    preview = raw_text[:RESPONSE_PREVIEW_CHARS]
+    if api_key:
+        preview = preview.replace(api_key, "<redacted>")
+    raise ValueError(f"Vision API returned unusable JSON: {errors[-1]}; response preview: {preview!r}")
+
+
 def call_vision_api(
     api_base: str,
     api_key: str,
     model: str,
     images: list[tuple[str, Path]],
     design_system_excerpt: str,
+    json_response_format: bool = False,
 ) -> dict[str, Any]:
     url = api_base.rstrip("/") + "/chat/completions"
 
@@ -113,19 +171,22 @@ def call_vision_api(
         content.append(
             {
                 "type": "image_url",
-                "image_url": {"url": encode_image_data_url(img_path), "detail": "high"},
+                "image_url": {"url": encode_image_data_url(img_path)},
             }
         )
 
     payload = {
         "model": model,
         "temperature": 0.1,
-        "response_format": {"type": "json_object"},
+        "max_tokens": MAX_OUTPUT_TOKENS,
         "messages": [
             {"role": "system", "content": "You are a strict JSON-only visual QA grading agent."},
             {"role": "user", "content": content},
         ],
     }
+
+    if json_response_format:
+        payload["response_format"] = {"type": "json_object"}
 
     req = urllib.request.Request(
         url,
@@ -142,15 +203,19 @@ def call_vision_api(
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")
+        if api_key:
+            err_body = err_body.replace(api_key, "<redacted>")
         raise RuntimeError(f"Vision API HTTP {exc.code}: {err_body}") from exc
 
-    raw_text = body["choices"][0]["message"]["content"].strip()
-    # Strip accidental markdown code fences if a provider ignores response_format
-    if raw_text.startswith("```"):
-        lines = raw_text.splitlines()
-        raw_text = "\n".join(lines[1:-1] if lines[-1].strip().startswith("```") else lines[1:])
-
-    return json.loads(raw_text)
+    try:
+        raw_text = body["choices"][0]["message"]["content"]
+        if not isinstance(raw_text, str):
+            raise TypeError("message content is not text")
+        return parse_json_response(raw_text, api_key)
+    except (KeyError, IndexError, TypeError) as exc:
+        raise RuntimeError(f"Vision API response has no text completion: {exc}") from exc
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
 
 
 def enforce_gate_math(result: dict[str, Any]) -> dict[str, Any]:
@@ -204,6 +269,7 @@ def main() -> int:
     api_base = os.environ.get("VISION_API_BASE", "https://api.openai.com/v1")
     api_key = os.environ.get("VISION_API_KEY", "")
     model = os.environ.get("VISION_MODEL", "gpt-4o")
+    json_response_format = os.environ.get("VISION_JSON_RESPONSE_FORMAT", "").lower() in {"1", "true", "yes"}
 
     if not api_key:
         print("ERROR: Set VISION_API_KEY (and optionally VISION_API_BASE, VISION_MODEL).", file=sys.stderr)
@@ -212,7 +278,9 @@ def main() -> int:
     ds_path = Path(args.design_system)
     ds_excerpt = ds_path.read_text(encoding="utf-8") if ds_path.exists() else ""
 
-    raw_report = call_vision_api(api_base, api_key, model, images, ds_excerpt)
+    raw_report = call_vision_api(
+        api_base, api_key, model, images, ds_excerpt, json_response_format=json_response_format
+    )
     report = enforce_gate_math(raw_report)
     report["lab_id"] = args.lab_id
     report["model"] = model
