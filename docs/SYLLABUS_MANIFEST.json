@@ -1,0 +1,1222 @@
+{
+  "manifest_version": "1.0.0",
+  "curriculum": "NCERT/CBSE Rationalized Science Practical & Concept Syllabus (2026-27)",
+  "grades": [
+    9,
+    10,
+    11,
+    12
+  ],
+  "subjects": [
+    "physics",
+    "chemistry",
+    "biology"
+  ],
+  "sign_conventions_locked": {
+    "optics": "NCERT New Cartesian Sign Convention (light travels left to right; distances opposite to incident light negative)",
+    "thermodynamics_physics": "dQ = dU + dW (work done BY gas is positive)",
+    "thermodynamics_chemistry": "dU = q + w (work done ON system is positive)",
+    "electricity": "Conventional current flows from positive (+) to negative (-) terminal"
+  },
+  "instrument_registry": {
+    "electrical": [
+      "AnalogAmmeter",
+      "AnalogVoltmeter",
+      "CenterZeroGalvanometer",
+      "SlidingRheostat",
+      "ResistanceBox",
+      "MeterBridge",
+      "BatteryEliminator",
+      "PlugKey",
+      "WireRouter",
+      "DiodeTestRig",
+      "ACSonometer"
+    ],
+    "optics": [
+      "OpticalBench",
+      "ConvexLens",
+      "ConcaveLens",
+      "ConcaveMirror",
+      "ConvexMirror",
+      "GlassPrism",
+      "GlassSlab",
+      "RayTracer2D",
+      "OpticalPin",
+      "Screen",
+      "TravellingMicroscope",
+      "SlitDiffractionRig"
+    ],
+    "mechanics": [
+      "VernierCaliper",
+      "ScrewGauge",
+      "Spherometer",
+      "SimplePendulum",
+      "HelicalSpringRig",
+      "FrictionBlockRamp",
+      "CapillaryTubeRig",
+      "StokesViscosityTube",
+      "ResonanceTube",
+      "SpringBalance",
+      "DigitalStopwatch"
+    ],
+    "chemistry": [
+      "GraduatedBurette",
+      "ConicalFlask",
+      "VolumetricPipette",
+      "BunsenBurner",
+      "DropperBottle",
+      "TestTubeRack",
+      "pHStripComparator",
+      "DigitalBalance",
+      "ThermometerCalorimeter",
+      "ChromatographyJar",
+      "BeakerCrossRig"
+    ],
+    "biology": [
+      "CompoundMicroscope",
+      "SlidePrepTray",
+      "PotatoOsmometer",
+      "GanongPotometer",
+      "Respirometer",
+      "PetriDish",
+      "TestTubeBioAssay",
+      "PunnettSimCanvas"
+    ]
+  },
+  "labs": [
+    {
+      "id": "phy-12-meter-bridge",
+      "title": "Meter Bridge: Unknown Resistance & Specific Resistance",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Current Electricity",
+      "type": "practical",
+      "wave": 0,
+      "golden_slice": true,
+      "status": "planned",
+      "instruments": [
+        "MeterBridge",
+        "CenterZeroGalvanometer",
+        "ResistanceBox",
+        "BatteryEliminator",
+        "PlugKey",
+        "WireRouter",
+        "ScrewGauge"
+      ],
+      "primary_equations": [
+        "X = R * (100 - l) / l",
+        "rho = X * pi * r^2 / L"
+      ],
+      "fault_modes": [
+        "galvanometer_pegged_one_side",
+        "jockey_scraped_wire_heating",
+        "loose_copper_strip_contact",
+        "reversed_emf_polarity"
+      ]
+    },
+    {
+      "id": "chem-12-kmno4-titration",
+      "title": "Redox Titration: Molarity of KMnO4 vs Standard Oxalic Acid / Mohr's Salt",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "d- and f-Block Elements / Volumetric Analysis",
+      "type": "practical",
+      "wave": 0,
+      "golden_slice": true,
+      "status": "planned",
+      "instruments": [
+        "GraduatedBurette",
+        "ConicalFlask",
+        "VolumetricPipette",
+        "BunsenBurner",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "2 * M1 * V1 = 5 * M2 * V2 (Oxalic Acid)",
+        "M1 * V1 = 5 * M2 * V2 (Mohr's Salt)"
+      ],
+      "fault_modes": [
+        "missing_dilute_h2so4_brown_mno2",
+        "temperature_too_low_oxalic_slow",
+        "endpoint_overshoot_deep_magenta",
+        "wrong_meniscus_read_upper_vs_lower"
+      ]
+    },
+    {
+      "id": "bio-12-onion-mitosis",
+      "title": "Compound Microscopy: Stages of Mitosis in Onion Root Tip",
+      "class": 12,
+      "subject": "biology",
+      "chapter": "Cell Cycle & Cell Division (Class 11/12 Practical)",
+      "type": "practical",
+      "wave": 0,
+      "golden_slice": true,
+      "status": "planned",
+      "instruments": [
+        "CompoundMicroscope",
+        "SlidePrepTray",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "MitoticIndex = (DividingCells / TotalCells) * 100",
+        "TotalMagnification = Eyepiece * Objective"
+      ],
+      "fault_modes": [
+        "coarse_knob_crash_40x_slide_crack",
+        "air_bubble_artifact_coverslip",
+        "overstained_acetocarmine_low_contrast"
+      ]
+    },
+    {
+      "id": "phy-11-vernier-calipers",
+      "title": "Vernier Calipers: Diameter & Internal Volume of Beaker",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Units and Measurements",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "VernierCaliper"
+      ],
+      "primary_equations": [
+        "LC = 1 MSD - 1 VSD",
+        "TR = MSR + (VSR * LC) - ZeroError",
+        "V = pi * (d/2)^2 * h"
+      ],
+      "fault_modes": [
+        "uncorrected_positive_zero_error",
+        "uncorrected_negative_zero_error",
+        "parallax_reading_offset"
+      ]
+    },
+    {
+      "id": "phy-11-screw-gauge",
+      "title": "Screw Gauge: Wire Diameter & Sheet Thickness",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Units and Measurements",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "ScrewGauge"
+      ],
+      "primary_equations": [
+        "LC = Pitch / N",
+        "TR = PSR + (CSR * LC) - ZeroError"
+      ],
+      "fault_modes": [
+        "backlash_error_reverse_turn",
+        "overtightened_without_ratchet",
+        "zero_error_sign_flip"
+      ]
+    },
+    {
+      "id": "phy-11-spherometer",
+      "title": "Spherometer: Radius of Curvature of Spherical Surface",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Units and Measurements",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "Spherometer"
+      ],
+      "primary_equations": [
+        "R = (l^2 / (6 * h)) + (h / 2)"
+      ],
+      "fault_modes": [
+        "uneven_leg_base_plane",
+        "backlash_screw_play"
+      ]
+    },
+    {
+      "id": "phy-11-simple-pendulum",
+      "title": "Simple Pendulum: L-T^2 Graph & Effective Length of Second's Pendulum",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Oscillations",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "SimplePendulum",
+        "DigitalStopwatch",
+        "VernierCaliper"
+      ],
+      "primary_equations": [
+        "T = 2 * pi * sqrt(L / g)",
+        "g = 4 * pi^2 * (L / T^2)"
+      ],
+      "fault_modes": [
+        "large_amplitude_non_shm",
+        "conical_swing_spin",
+        "forgot_bob_radius_in_length"
+      ]
+    },
+    {
+      "id": "phy-11-friction-inclined",
+      "title": "Limiting Friction & Downward Force on Inclined Plane",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Laws of Motion",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "FrictionBlockRamp",
+        "SpringBalance"
+      ],
+      "primary_equations": [
+        "f_max = mu_s * N",
+        "W_parallel = m * g * sin(theta)"
+      ],
+      "fault_modes": [
+        "sudden_jerk_breaks_static_friction",
+        "non_horizontal_pulley_string"
+      ]
+    },
+    {
+      "id": "phy-11-hookes-law-spring",
+      "title": "Helical Spring: Force Constant via Load-Extension Graph",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Mechanical Properties of Solids",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "HelicalSpringRig"
+      ],
+      "primary_equations": [
+        "F = k * x",
+        "k = slope(F vs x)"
+      ],
+      "fault_modes": [
+        "exceeded_elastic_limit_permanent_set",
+        "parallax_mirror_scale_error"
+      ]
+    },
+    {
+      "id": "phy-11-surface-tension-capillary",
+      "title": "Surface Tension of Water by Capillary Rise Method",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Mechanical Properties of Fluids",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CapillaryTubeRig",
+        "TravellingMicroscope"
+      ],
+      "primary_equations": [
+        "T = r * (h + r/3) * rho * g / (2 * cos(theta))"
+      ],
+      "fault_modes": [
+        "greasy_capillary_high_contact_angle",
+        "air_bubble_trapped_column"
+      ]
+    },
+    {
+      "id": "phy-11-stokes-viscosity",
+      "title": "Coefficient of Viscosity by Terminal Velocity (Stokes' Law)",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Mechanical Properties of Fluids",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "StokesViscosityTube",
+        "ScrewGauge",
+        "DigitalStopwatch"
+      ],
+      "primary_equations": [
+        "eta = 2 * r^2 * (rho - sigma) * g / (9 * v_t)"
+      ],
+      "fault_modes": [
+        "wall_effect_near_jar_edge",
+        "measured_before_terminal_velocity"
+      ]
+    },
+    {
+      "id": "phy-11-resonance-tube",
+      "title": "Speed of Sound in Air Using Resonance Tube (Two Positions)",
+      "class": 11,
+      "subject": "physics",
+      "chapter": "Waves",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "ResonanceTube"
+      ],
+      "primary_equations": [
+        "v = 2 * nu * (l2 - l1)",
+        "e = (l2 - 3 * l1) / 2"
+      ],
+      "fault_modes": [
+        "missed_first_harmonic",
+        "tuning_fork_touching_tube_rim"
+      ]
+    },
+    {
+      "id": "phy-09-archimedes-buoyancy",
+      "title": "Archimedes' Principle & Relative Density of a Solid",
+      "class": 9,
+      "subject": "physics",
+      "chapter": "Gravitation (Floatation)",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "SpringBalance",
+        "GraduatedBurette"
+      ],
+      "primary_equations": [
+        "F_b = W_air - W_liquid = rho_l * V_sub * g",
+        "RD = W_air / (W_air - W_water)"
+      ],
+      "fault_modes": [
+        "solid_touching_beaker_bottom",
+        "overflow_spout_not_primed"
+      ]
+    },
+    {
+      "id": "phy-09-sound-reflection",
+      "title": "Verification of Laws of Reflection of Sound Waves",
+      "class": 9,
+      "subject": "physics",
+      "chapter": "Sound",
+      "type": "practical",
+      "wave": 1,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "OpticalBench"
+      ],
+      "primary_equations": [
+        "angle_i = angle_r"
+      ],
+      "fault_modes": [
+        "direct_sound_leakage_without_baffle"
+      ]
+    },
+    {
+      "id": "phy-10-ohms-law",
+      "title": "Ohm's Law: Dependence of V on I & Series/Parallel Resistors",
+      "class": 10,
+      "subject": "physics",
+      "chapter": "Electricity",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "AnalogAmmeter",
+        "AnalogVoltmeter",
+        "SlidingRheostat",
+        "BatteryEliminator",
+        "PlugKey",
+        "WireRouter"
+      ],
+      "primary_equations": [
+        "V = I * R",
+        "R_s = R1 + R2",
+        "1/R_p = 1/R1 + 1/R2"
+      ],
+      "fault_modes": [
+        "ammeter_in_parallel_short_circuit",
+        "voltmeter_in_series_zero_current",
+        "reversed_meter_polarity",
+        "joule_heating_drift"
+      ]
+    },
+    {
+      "id": "phy-12-wire-resistivity",
+      "title": "Resistivity of Wires by Plotting Potential Difference vs Current",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Current Electricity",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "AnalogAmmeter",
+        "AnalogVoltmeter",
+        "SlidingRheostat",
+        "BatteryEliminator",
+        "PlugKey",
+        "WireRouter",
+        "ScrewGauge"
+      ],
+      "primary_equations": [
+        "R = slope(V vs I)",
+        "rho = R * A / L"
+      ],
+      "fault_modes": [
+        "excessive_current_wire_heating",
+        "wrong_ammeter_range_pegged"
+      ]
+    },
+    {
+      "id": "phy-12-meter-bridge-series",
+      "title": "Verification of Law of Series Combination of Resistances (Meter Bridge)",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Current Electricity",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "MeterBridge",
+        "CenterZeroGalvanometer",
+        "ResistanceBox",
+        "BatteryEliminator",
+        "PlugKey",
+        "WireRouter"
+      ],
+      "primary_equations": [
+        "R_s_exp = R * (100 - l) / l",
+        "R_s_theo = R1 + R2"
+      ],
+      "fault_modes": [
+        "end_error_extreme_balance_point",
+        "galvanometer_pegged_one_side"
+      ]
+    },
+    {
+      "id": "phy-12-galvanometer-half-deflection",
+      "title": "Galvanometer Resistance by Half-Deflection Method & Figure of Merit",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Moving Charges and Magnetism",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CenterZeroGalvanometer",
+        "ResistanceBox",
+        "BatteryEliminator",
+        "PlugKey",
+        "WireRouter"
+      ],
+      "primary_equations": [
+        "G = (R * S) / (R - S)",
+        "k = E / ((R + G) * theta)"
+      ],
+      "fault_modes": [
+        "high_resistance_R_too_small_burnout",
+        "odd_initial_deflection_theta"
+      ]
+    },
+    {
+      "id": "phy-12-galvanometer-conversion",
+      "title": "Conversion of Galvanometer into Voltmeter & Ammeter of Desired Range",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Moving Charges and Magnetism",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CenterZeroGalvanometer",
+        "AnalogVoltmeter",
+        "AnalogAmmeter",
+        "ResistanceBox",
+        "SlidingRheostat",
+        "BatteryEliminator",
+        "WireRouter"
+      ],
+      "primary_equations": [
+        "R_series = (V / I_g) - G",
+        "S_shunt = (I_g * G) / (I - I_g)"
+      ],
+      "fault_modes": [
+        "missing_series_multiplier_burnout",
+        "shunt_length_miscalculation"
+      ]
+    },
+    {
+      "id": "phy-12-ac-sonometer",
+      "title": "Frequency of AC Mains Using a Sonometer & Electromagnet",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Alternating Current",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "ACSonometer"
+      ],
+      "primary_equations": [
+        "n = (1 / (2 * l)) * sqrt(T / m)",
+        "f_AC = n / 2"
+      ],
+      "fault_modes": [
+        "forgot_factor_of_two_ac_cycles",
+        "non_magnetic_brass_wire_no_resonance"
+      ]
+    },
+    {
+      "id": "phy-12-pn-junction-diode",
+      "title": "P-N Junction Diode: Forward & Reverse Bias I-V Characteristics",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Semiconductor Electronics",
+      "type": "practical",
+      "wave": 2,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "DiodeTestRig",
+        "AnalogVoltmeter",
+        "AnalogAmmeter",
+        "WireRouter"
+      ],
+      "primary_equations": [
+        "I = I_s * (exp(q * V / (n * k_B * T)) - 1)",
+        "r_d = dV / dI"
+      ],
+      "fault_modes": [
+        "wrong_meter_scale_mA_vs_uA",
+        "forward_overcurrent_thermal_runaway"
+      ]
+    },
+    {
+      "id": "phy-10-glass-slab-refraction",
+      "title": "Refraction Through a Rectangular Glass Slab & Lateral Displacement",
+      "class": 10,
+      "subject": "physics",
+      "chapter": "Light - Reflection and Refraction",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "GlassSlab",
+        "OpticalPin",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "n = sin(i) / sin(r)",
+        "d = t * sin(i - r) / cos(r)"
+      ],
+      "fault_modes": [
+        "pins_too_close_angular_error",
+        "angle_i_outside_30_60_deg"
+      ]
+    },
+    {
+      "id": "phy-12-concave-mirror-uv",
+      "title": "Concave Mirror: Finding v for Different u & Focal Length",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "OpticalBench",
+        "ConcaveMirror",
+        "OpticalPin",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "1/f = 1/v + 1/u",
+        "f = (u * v) / (u + v)"
+      ],
+      "fault_modes": [
+        "object_inside_focus_virtual_image",
+        "parallax_between_pin_and_image",
+        "index_error_uncorrected"
+      ]
+    },
+    {
+      "id": "phy-12-convex-lens-uv",
+      "title": "Convex Lens: Focal Length by u-v and 1/u vs 1/v Graphs",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "OpticalBench",
+        "ConvexLens",
+        "OpticalPin",
+        "Screen",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "1/f = 1/v - 1/u",
+        "f = (u * v) / (u - v)"
+      ],
+      "fault_modes": [
+        "sign_convention_error_positive_u",
+        "pin_height_off_principal_axis"
+      ]
+    },
+    {
+      "id": "phy-12-convex-mirror-via-lens",
+      "title": "Focal Length of a Convex Mirror Using a Convex Lens",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "OpticalBench",
+        "ConvexLens",
+        "ConvexMirror",
+        "OpticalPin",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "f = R / 2",
+        "R = x_image - x_mirror"
+      ],
+      "fault_modes": [
+        "lens_mirror_gap_exceeds_image_distance"
+      ]
+    },
+    {
+      "id": "phy-12-concave-lens-via-lens",
+      "title": "Focal Length of a Concave Lens Using a Convex Lens",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "OpticalBench",
+        "ConvexLens",
+        "ConcaveLens",
+        "OpticalPin",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "1/f_concave = 1/v - 1/u"
+      ],
+      "fault_modes": [
+        "virtual_object_distance_exceeds_f_concave"
+      ]
+    },
+    {
+      "id": "phy-12-prism-deviation",
+      "title": "Glass Prism: Angle of Minimum Deviation (i-delta Graph) & Refractive Index",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "GlassPrism",
+        "OpticalPin",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "delta = i + e - A",
+        "mu = sin((A + D_m)/2) / sin(A/2)"
+      ],
+      "fault_modes": [
+        "total_internal_reflection_small_i",
+        "insufficient_points_around_minimum"
+      ]
+    },
+    {
+      "id": "phy-12-travelling-microscope-ri",
+      "title": "Refractive Index of a Glass Slab Using a Travelling Microscope",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Ray Optics and Optical Instruments",
+      "type": "practical",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TravellingMicroscope",
+        "GlassSlab"
+      ],
+      "primary_equations": [
+        "mu = (R3 - R1) / (R3 - R2)"
+      ],
+      "fault_modes": [
+        "focus_backlash_error",
+        "swapped_R2_and_R3"
+      ]
+    },
+    {
+      "id": "phy-12-single-slit-diffraction",
+      "title": "Wave Optics Activity: Single-Slit Diffraction Intensity Pattern",
+      "class": 12,
+      "subject": "physics",
+      "chapter": "Wave Optics",
+      "type": "concept_activity",
+      "wave": 3,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "SlitDiffractionRig",
+        "Screen"
+      ],
+      "primary_equations": [
+        "a * sin(theta) = n * lambda",
+        "I(theta) = I_0 * (sin(beta)/beta)^2"
+      ],
+      "fault_modes": [
+        "slit_too_wide_geometric_shadow"
+      ]
+    },
+    {
+      "id": "chem-09-true-colloid-suspension",
+      "title": "Distinguishing True Solution, Colloid & Suspension (Tyndall Effect)",
+      "class": 9,
+      "subject": "chemistry",
+      "chapter": "Is Matter Around Us Pure?",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeRack",
+        "DropperBottle",
+        "RayTracer2D"
+      ],
+      "primary_equations": [
+        "ParticleSize: True < 1nm, Colloid 1-1000nm, Suspension > 1000nm"
+      ],
+      "fault_modes": [
+        "unstirred_suspension_settled_false_negative"
+      ]
+    },
+    {
+      "id": "chem-10-ph-universal-indicator",
+      "title": "pH of Acids, Bases & Salts Using pH Paper & Universal Indicator",
+      "class": 10,
+      "subject": "chemistry",
+      "chapter": "Acids, Bases and Salts",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "pHStripComparator",
+        "TestTubeRack",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "pH = -log10([H+])",
+        "pH + pOH = 14 (at 298 K)"
+      ],
+      "fault_modes": [
+        "contaminated_dropper_cross_neutralization",
+        "dry_solid_hcl_no_ionization"
+      ]
+    },
+    {
+      "id": "chem-10-chemical-reactions-types",
+      "title": "Types of Chemical Reactions & Metal Reactivity Series",
+      "class": 10,
+      "subject": "chemistry",
+      "chapter": "Chemical Reactions and Equations",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeRack",
+        "BunsenBurner",
+        "DropperBottle",
+        "ThermometerCalorimeter"
+      ],
+      "primary_equations": [
+        "Fe + CuSO4 -> FeSO4 + Cu",
+        "Na2SO4 + BaCl2 -> BaSO4(s) + 2NaCl"
+      ],
+      "fault_modes": [
+        "oxidized_iron_nail_slow_displacement",
+        "overheating_feso4_so2_warning"
+      ]
+    },
+    {
+      "id": "chem-11-acid-base-titration",
+      "title": "Volumetric Analysis: Strength of NaOH vs Standard Oxalic Acid / HCl vs Na2CO3",
+      "class": 11,
+      "subject": "chemistry",
+      "chapter": "Some Basic Concepts of Chemistry",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "GraduatedBurette",
+        "ConicalFlask",
+        "VolumetricPipette",
+        "DropperBottle",
+        "DigitalBalance"
+      ],
+      "primary_equations": [
+        "a1 * M1 * V1 = a2 * M2 * V2",
+        "Strength (g/L) = Molarity * MolarMass"
+      ],
+      "fault_modes": [
+        "wrong_indicator_methyl_orange_weak_acid",
+        "air_bubble_burette_nozzle",
+        "endpoint_overshoot"
+      ]
+    },
+    {
+      "id": "chem-11-chemical-equilibrium",
+      "title": "Le Chatelier's Principle: Shift in [Fe(SCN)]2+ & [Co(H2O)6]2+ Equilibria",
+      "class": 11,
+      "subject": "chemistry",
+      "chapter": "Equilibrium",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeRack",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "Kc = [Fe(SCN)2+] / ([Fe3+][SCN-])"
+      ],
+      "fault_modes": [
+        "reference_control_tube_altered"
+      ]
+    },
+    {
+      "id": "chem-12-kinetics-thiosulphate",
+      "title": "Chemical Kinetics: Effect of Concentration & Temperature on Na2S2O3 + HCl",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "Chemical Kinetics",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "BeakerCrossRig",
+        "VolumetricPipette",
+        "ThermometerCalorimeter",
+        "DigitalStopwatch",
+        "BunsenBurner"
+      ],
+      "primary_equations": [
+        "Rate proportional to 1/t",
+        "k = A * exp(-E_a / (R * T))"
+      ],
+      "fault_modes": [
+        "different_cross_mark_opacity",
+        "unequal_total_volume_dilution"
+      ]
+    },
+    {
+      "id": "chem-12-enthalpy-dissolution",
+      "title": "Thermochemistry: Enthalpy of Dissolution (CuSO4/KNO3) & Neutralization",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "Thermodynamics / Solutions",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "ThermometerCalorimeter",
+        "DigitalBalance",
+        "VolumetricPipette"
+      ],
+      "primary_equations": [
+        "q = (m * c + W) * dT",
+        "dH = -q / n"
+      ],
+      "fault_modes": [
+        "heat_loss_open_lid",
+        "forgot_calorimeter_water_equivalent"
+      ]
+    },
+    {
+      "id": "chem-12-salt-analysis",
+      "title": "Systematic Qualitative Salt Analysis (1 Cation + 1 Anion Wet/Dry Tests)",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "Qualitative Analysis",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeRack",
+        "BunsenBurner",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "K_sp_precipitation_rules (Group 0 to VI cations; Dil/Conc H2SO4 anions)"
+      ],
+      "fault_modes": [
+        "skipped_group_order_false_precipitate",
+        "excess_nh4oh_dissolves_zn_cu",
+        "dirty_platinum_wire_sodium_masking"
+      ]
+    },
+    {
+      "id": "chem-12-organic-functional-groups",
+      "title": "Tests for Functional Groups in Organic Compounds",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "Organic Chemistry Practicals",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeRack",
+        "BunsenBurner",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "Unsaturation (Br2/KMnO4), -OH (CAN), Phenol (FeCl3), -CHO (Tollens/Fehling), -COOH (NaHCO3), -NH2 (Azo dye)"
+      ],
+      "fault_modes": [
+        "heated_tollens_directly_no_water_bath",
+        "wet_test_tube_sodium_metal_hazard"
+      ]
+    },
+    {
+      "id": "chem-12-paper-chromatography",
+      "title": "Paper Chromatography: Separation of Pigments & Rf Calculation",
+      "class": 12,
+      "subject": "chemistry",
+      "chapter": "Surface Chemistry / Separation",
+      "type": "practical",
+      "wave": 4,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "ChromatographyJar",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "R_f = Distance_Solute / Distance_SolventFront"
+      ],
+      "fault_modes": [
+        "spot_submerged_below_solvent_line",
+        "ink_pen_baseline_bleed"
+      ]
+    },
+    {
+      "id": "bio-09-onion-cheek-cells",
+      "title": "Temporary Mounts: Plant (Onion Peel) vs Animal (Human Cheek) Cells",
+      "class": 9,
+      "subject": "biology",
+      "chapter": "The Fundamental Unit of Life",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CompoundMicroscope",
+        "SlidePrepTray",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "TotalMagnification = Eyepiece * Objective"
+      ],
+      "fault_modes": [
+        "folded_epidermal_peel",
+        "wrong_stain_safranin_vs_methylene_blue",
+        "air_bubble_artifact_coverslip"
+      ]
+    },
+    {
+      "id": "bio-10-stomata-mount",
+      "title": "Temporary Mount of Leaf Peel to Observe Stomata & Guard Cells",
+      "class": 10,
+      "subject": "biology",
+      "chapter": "Life Processes",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CompoundMicroscope",
+        "SlidePrepTray",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "StomatalIndex = (S / (E + S)) * 100"
+      ],
+      "fault_modes": [
+        "upper_epidermis_dicot_low_stomata",
+        "dried_mount_missing_glycerine"
+      ]
+    },
+    {
+      "id": "bio-10-respiration-co2",
+      "title": "Experimental Proof that CO2 is Released During Respiration",
+      "class": 10,
+      "subject": "biology",
+      "chapter": "Life Processes",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "Respirometer"
+      ],
+      "primary_equations": [
+        "C6H12O6 + 6O2 -> 6CO2 + 6H2O + Energy",
+        "2KOH + CO2 -> K2CO3 + H2O"
+      ],
+      "fault_modes": [
+        "air_leak_cork_no_water_rise",
+        "dry_non_germinating_seeds",
+        "forgot_koh_absorber"
+      ]
+    },
+    {
+      "id": "bio-11-potato-osmometer",
+      "title": "Study of Osmosis by Potato Osmometer & Plasmolysis in Rhoeo Peel",
+      "class": 11,
+      "subject": "biology",
+      "chapter": "Plant Physiology",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "PotatoOsmometer",
+        "CompoundMicroscope",
+        "SlidePrepTray"
+      ],
+      "primary_equations": [
+        "Psi_w = Psi_s + Psi_p",
+        "Pi = i * M * R * T"
+      ],
+      "fault_modes": [
+        "boiled_potato_dead_membrane_no_osmosis",
+        "equal_isotonic_concentration"
+      ]
+    },
+    {
+      "id": "bio-11-biomolecules-food-test",
+      "title": "Biochemical Tests for Starch, Reducing Sugars, Proteins & Fats",
+      "class": 11,
+      "subject": "biology",
+      "chapter": "Biomolecules",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeBioAssay",
+        "BunsenBurner",
+        "DropperBottle"
+      ],
+      "primary_equations": [
+        "Iodine (Starch -> Blue-Black), Benedict's (Glucose -> Brick Red), Biuret (Protein -> Violet), Sudan III (Lipid -> Red)"
+      ],
+      "fault_modes": [
+        "unheated_benedicts_false_negative",
+        "sucrose_non_reducing_confusion"
+      ]
+    },
+    {
+      "id": "bio-12-pollen-germination",
+      "title": "Study of Pollen Germination on a Slide (Sucrose & Boric Acid Medium)",
+      "class": 12,
+      "subject": "biology",
+      "chapter": "Sexual Reproduction in Flowering Plants",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "CompoundMicroscope",
+        "SlidePrepTray",
+        "DropperBottle",
+        "DigitalStopwatch"
+      ],
+      "primary_equations": [
+        "GerminationPercent = (GerminatedPollen / TotalPollen) * 100"
+      ],
+      "fault_modes": [
+        "pure_water_pollen_burst_hypotonic",
+        "excess_sucrose_hypertonic_inhibition"
+      ]
+    },
+    {
+      "id": "bio-12-dna-isolation",
+      "title": "Isolation of DNA from Plant Material (Spinach/Pea/Papaya)",
+      "class": 12,
+      "subject": "biology",
+      "chapter": "Biotechnology: Principles and Processes",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "TestTubeBioAssay",
+        "DropperBottle",
+        "ThermometerCalorimeter"
+      ],
+      "primary_equations": [
+        "Detergent (lyses lipid membrane) + NaCl (shields DNA PO4-) + Chilled Ethanol (precipitates DNA)"
+      ],
+      "fault_modes": [
+        "warm_ethanol_poor_precipitation",
+        "vigorous_stirring_shears_dna_strands"
+      ]
+    },
+    {
+      "id": "bio-12-mendelian-pedigree",
+      "title": "Mendelian Inheritance Ratios & Human Pedigree Analysis Simulator",
+      "class": 12,
+      "subject": "biology",
+      "chapter": "Principles of Inheritance and Variation",
+      "type": "practical",
+      "wave": 5,
+      "golden_slice": false,
+      "status": "planned",
+      "instruments": [
+        "PunnettSimCanvas"
+      ],
+      "primary_equations": [
+        "Monohybrid 3:1",
+        "Dihybrid 9:3:3:1",
+        "ChiSquare = sum((O - E)^2 / E)"
+      ],
+      "fault_modes": [
+        "small_sample_size_chi_square_drift"
+      ]
+    }
+  ]
+}

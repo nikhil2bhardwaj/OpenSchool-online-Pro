@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openschool.local/schemas/spec.schema.json",
+  "title": "OpenSchool Lab Specification Schema",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "class",
+    "subject",
+    "chapter",
+    "aim",
+    "instruments",
+    "constants",
+    "parameters",
+    "outputs",
+    "equations",
+    "sign_convention",
+    "faults",
+    "observation_table",
+    "graph"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(phy|chem|bio)-(09|10|11|12)-[a-z0-9-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5
+    },
+    "class": {
+      "type": "integer",
+      "enum": [
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "enum": [
+        "physics",
+        "chemistry",
+        "biology"
+      ]
+    },
+    "chapter": {
+      "type": "string",
+      "minLength": 3
+    },
+    "aim": {
+      "type": "string",
+      "minLength": 15
+    },
+    "sign_convention": {
+      "type": "string",
+      "minLength": 10
+    },
+    "instruments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "constants": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "symbol"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "min",
+          "max",
+          "step",
+          "default"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "default": {
+            "type": "number"
+          },
+          "least_count": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "precision"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "precision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        }
+      }
+    },
+    "equations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "expression",
+          "latex",
+          "variables"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string"
+          },
+          "latex": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "faults": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "trigger_description",
+          "severity",
+          "diagnostic_hint"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "trigger_description": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "diagnostic_hint": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "observation_table": {
+      "type": "object",
+      "required": [
+        "min_rows",
+        "columns"
+      ],
+      "properties": {
+        "min_rows": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "header",
+              "unit",
+              "derived"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "header": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "derived": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "x_key": {
+          "type": "string"
+        },
+        "y_key": {
+          "type": "string"
+        },
+        "x_label": {
+          "type": "string"
+        },
+        "y_label": {
+          "type": "string"
+        },
+        "fit_type": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "curve",
+            "scatter",
+            "none"
+          ]
+        },
+        "slope_meaning": {
+          "type": "string"
+        }
+      }
+    },
+    "qa_script_actions": {
+      "type": "object",
+      "description": "Deterministic UI actions for Playwright capture_visuals.mjs states 02 and 03",
+      "properties": {
+        "active_state": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "fault_state": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

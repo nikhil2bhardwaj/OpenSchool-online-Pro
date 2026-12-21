@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openschool.local/schemas/content.schema.json",
+  "title": "OpenSchool Lab Pedagogy & Content Schema",
+  "type": "object",
+  "required": [
+    "lab_id",
+    "ncert_reference",
+    "concept_primer",
+    "apparatus_checklist",
+    "procedure_steps",
+    "precautions",
+    "sources_of_error",
+    "worked_example",
+    "viva_bank",
+    "exam_traps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "lab_id": {
+      "type": "string",
+      "pattern": "^(phy|chem|bio)-(09|10|11|12)-[a-z0-9-]+$"
+    },
+    "ncert_reference": {
+      "type": "object",
+      "required": [
+        "class",
+        "chapter",
+        "rationalized_2026_verified"
+      ],
+      "properties": {
+        "class": {
+          "type": "integer",
+          "enum": [
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "rationalized_2026_verified": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "concept_primer": {
+      "type": "object",
+      "required": [
+        "hook",
+        "core_intuition",
+        "equation_ids",
+        "sign_convention_note",
+        "key_takeaways"
+      ],
+      "properties": {
+        "hook": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "core_intuition": {
+          "type": "string",
+          "maxLength": 700
+        },
+        "equation_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sign_convention_note": {
+          "type": "string"
+        },
+        "key_takeaways": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "maxLength": 180
+          }
+        }
+      }
+    },
+    "apparatus_checklist": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "range_or_spec"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "range_or_spec": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "procedure_steps": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 10,
+      "items": {
+        "type": "string"
+      }
+    },
+    "precautions": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "sources_of_error": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      }
+    },
+    "worked_example": {
+      "type": "object",
+      "required": [
+        "given",
+        "steps",
+        "final_answer",
+        "unit"
+      ],
+      "properties": {
+        "given": {
+          "type": "object"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "final_answer": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    },
+    "viva_bank": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "expected_concepts",
+          "model_answer",
+          "difficulty",
+          "uses_student_readings"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "expected_concepts": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "model_answer": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "foundation",
+              "board",
+              "olympiad_jee_neet"
+            ]
+          },
+          "uses_student_readings": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "exam_traps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "exam_tag",
+          "misconception",
+          "correction",
+          "quick_check"
+        ],
+        "properties": {
+          "exam_tag": {
+            "type": "string",
+            "enum": [
+              "CBSE Board",
+              "JEE Main",
+              "NEET",
+              "Practical Viva"
+            ]
+          },
+          "misconception": {
+            "type": "string"
+          },
+          "correction": {
+            "type": "string"
+          },
+          "quick_check": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
