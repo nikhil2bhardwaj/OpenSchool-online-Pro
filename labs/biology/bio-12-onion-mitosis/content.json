@@ -1,0 +1,194 @@
+{
+  "lab_id": "bio-12-onion-mitosis",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Cell Cycle and Cell Division (Class 11/12 Practical)",
+    "section": "Stages of mitosis in onion root tip — temporary acetocarmine mount and mitotic index (CBSE Class 12 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "In one meristem field of 80 cells, about 10 are dividing. Counting them gives the mitotic index — a live readout of how fast the root tip is building new cells.",
+    "core_intuition": "Onion root tip meristem is the classic mitosis specimen because cells divide asynchronously, so all stages appear together. A 10× eyepiece with a 40× objective magnifies 400×, resolving chromosomes. Interphase cells show a round nucleus; prophase has condensed threads; metaphase aligns chromosomes at the equator; anaphase pulls chromatids to opposite poles; telophase forms two daughter nuclei and a cell plate. Dividing cells are prophase + metaphase + anaphase + telophase, and mitotic index is (dividing / total) × 100. Only the meristem behind the root cap divides; elongation cells stay in interphase. Sharp focus, a bubble-free mount and 3–5 min staining are essential before counting.",
+    "equation_ids": [
+      "total-magnification",
+      "mitotic-index",
+      "dividing-count",
+      "phase-frequency",
+      "graph-slope-mi"
+    ],
+    "sign_convention_note": "Total magnification = eyepiece × objective (10× × 40× = 400×). The mitotic index is a percentage of all cells scored in the field: MI = (Dividing cells / Total cells) × 100, where dividing cells are prophase + metaphase + anaphase + telophase. Interphase cells are scored in the total but not in the dividing count.",
+    "key_takeaways": [
+      "Total magnification is the product of eyepiece and objective magnifications; 10× × 40× = 400× is the standard counting magnification.",
+      "Mitotic index (%) = (prophase + metaphase + anaphase + telophase) ÷ total cells × 100.",
+      "Prophase is usually the most frequent dividing stage because it lasts longest; telophase is the shortest.",
+      "Only the meristem just behind the root cap divides; elongation-zone cells are all in interphase.",
+      "Acetocarmine stains chromatin deep magenta: stain about 4 min, never overstain, and never use coarse focus at 40×."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Compound microscope with eyepiece and objectives",
+      "role": "Magnifies the stained root tip; fine focus resolves chromatin figures and stage plates",
+      "range_or_spec": "10× and 15× eyepieces; 40× high-dry and 100× oil-immersion objectives; total magnification 400×–1500×"
+    },
+    {
+      "name": "Slide prep tray (glass slide, coverslip, needle)",
+      "role": "Holds the root tip in acetocarmine and supports gentle lowering of the coverslip",
+      "range_or_spec": "Clean glass slide, No. 1 coverslip (22 mm × 22 mm), mounted needle, watch glass, blotting paper"
+    },
+    {
+      "name": "Acetocarmine dropper bottle",
+      "role": "Stains chromatin and chromosomes deep magenta for contrast",
+      "range_or_spec": "1–2% acetocarmine stain; add 3–5 drops and stain 3–5 minutes (never beyond 6 minutes)"
+    },
+    {
+      "name": "Onion root tip (Allium cepa) and fixative",
+      "role": "Meristematic tissue containing asynchronously dividing cells at all mitotic stages",
+      "range_or_spec": "Fresh root tips 2–4 mm long from onion bulbs grown in water; fixed in Carnoy's fluid and hydrolysed in 1 N HCl at 60 °C"
+    },
+    {
+      "name": "Bunsen burner or water bath and filter paper",
+      "role": "Warms the root tip in dilute acid or stain for maceration and stain penetration",
+      "range_or_spec": "1 N HCl at 60 °C for 3–5 minutes; gentle warming without boiling or drying the tissue"
+    }
+  ],
+  "procedure_steps": [
+    "Grow onion bulbs in water and collect young root tips 2–4 mm long; fix them in Carnoy's fluid (3 parts ethanol : 1 part glacial acetic acid) for at least 1 hour.",
+    "Hydrolyse the fixed root tips in 1 N HCl at 60 °C for 3–5 minutes to soften the cell walls, then rinse in distilled water.",
+    "Place a root tip in a watch glass, add 3–5 drops of 1–2% acetocarmine and warm gently for 2–3 minutes without boiling; stain for about 4 minutes in total.",
+    "Transfer the stained root tip to a clean glass slide and add one drop of fresh acetocarmine or water.",
+    "Lower the coverslip at 45 degrees with the help of a needle so that it touches the liquid, then let it settle gently to avoid trapping air bubbles.",
+    "Place the slide on the stage, centre the root tip over the illuminator, and bring the 10× eyepiece and 40× objective into position (total magnification 400×).",
+    "Focus gently with the fine focus only, first finding the densely packed small rectangular cells of the meristematic zone just behind the root cap.",
+    "Scan the meristem zone and bring one representative field with at least five cells into sharp focus; use the stage knobs to move to a fresh field between counts.",
+    "Identify and count interphase, prophase, metaphase, anaphase and telophase cells using the nuclear and chromosome morphology, then log the field.",
+    "Repeat for at least three different meristem fields, compute the mitotic index (dividing / total × 100) for each, and pool the counts on the Practical Record graph."
+  ],
+  "precautions": [
+    "Use only the fine focus knob once the 40× or 100× objective is in position; the working distance is below 1 mm and the coarse knob can crack the slide.",
+    "Lower the coverslip slowly at 45 degrees to avoid trapping air bubbles, which appear as thick dark-rimmed circles and obscure cells.",
+    "Stain with acetocarmine for 3–5 minutes only; overstained tips turn deep crimson and chromatin loses contrast.",
+    "Keep the root tip small (2–4 mm); a large tip is too thick, cells overlap and light does not pass through clearly.",
+    "Never boil the root tip during hydrolysis or warm staining; boiling disintegrates cells and ruins chromosome morphology.",
+    "Always count cells in the meristem just behind the root cap; elongated cells away from the tip are in the non-dividing elongation zone.",
+    "Do not count the same cell twice when panning: score one field fully, then shift the slide by at least half a field before scoring the next."
+  ],
+  "sources_of_error": [
+    "Using coarse focus at high power can crush cells or crack the slide, damaging the region being scored.",
+    "An air bubble artefact hides cells and can be mistaken for a dividing cell, biasing the mitotic index.",
+    "Overstaining with acetocarmine collapses nuclear contrast so prophase and interphase cannot be distinguished reliably.",
+    "Out-of-focus fields blur chromatin figures, causing dividing cells to be scored as interphase.",
+    "Small fields or too few fields create sampling error because the mitotic index varies from field to field in the meristem."
+  ],
+  "worked_example": {
+    "given": {
+      "eyepiece_magnification_x": 10,
+      "objective_magnification_x": 40,
+      "total_cells_scored": 80,
+      "prophase": 4,
+      "metaphase": 3,
+      "anaphase": 2,
+      "telophase": 1
+    },
+    "steps": [
+      "Find the total magnification: M_total = M_eye × M_objective = 10 × 40 = 400×.",
+      "Add the dividing stages: dividing cells = 4 + 3 + 2 + 1 = 10.",
+      "Apply the mitotic index formula: MI = (Dividing cells / Total cells) × 100 = (10 / 80) × 100.",
+      "Simplify: 10 / 80 = 0.125, so MI = 12.5%. Interphase cells (80 − 10 = 70) are in the total but not in the dividing count."
+    ],
+    "final_answer": 12.5,
+    "unit": "%"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is acetocarmine used to stain onion root tip, and why is safranin not preferred for chromosome morphology?",
+      "expected_concepts": ["acetocarmine stains chromatin", "deep magenta chromosomes", "safranin stains cell walls/lignin", "contrast with cytoplasm"],
+      "model_answer": "Acetocarmine is an acidic dye that binds chromatin and chromosomes, staining them deep magenta against a pale pink cytoplasm, so chromosome condensation and movement are easy to see. Safranin stains cell walls (especially lignified and suberised walls) red and is used for permanent plant sections, so it gives poor chromatin detail in a temporary squash preparation.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why is the root tip hydrolysed in 1 N HCl at 60 °C before staining and squashing?",
+      "expected_concepts": ["softens middle lamella", "separates cells", "single cell layer", "light passes through"],
+      "model_answer": "Hydrolysis in warm 1 N HCl dissolves the middle lamella (pectin) and softens the cell walls, so the cells separate into a thin single layer when squashed. This lets light pass through and makes individual chromosomes clearly visible; without hydrolysis the tissue remains a thick opaque clump.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "Why must the mitotic index be scored only in the meristematic zone just behind the root cap?",
+      "expected_concepts": ["meristem cells divide", "elongation zone does not divide", "high mitotic index", "representative dividing population"],
+      "model_answer": "The meristem just behind the root cap is the actively dividing region of the root tip, so it contains cells in interphase and all four mitotic stages. Cells in the elongation zone have stopped dividing and remain in interphase; including them would artificially lower the mitotic index and give zero divisions.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Why should the coarse focus knob never be used with the 40× or 100× objective?",
+      "expected_concepts": ["short working distance", "objective hits slide", "cracks slide or crushes cells", "use fine focus only"],
+      "model_answer": "At 40× and 100× the objective lens sits less than a millimetre above the coverslip. Turning the coarse knob moves the stage in large steps, so the objective can crash into the slide, crack the glass and crush the cells. Once the 40× objective is in position, only the fine focus knob should be used.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v5",
+      "question": "For your logged field with {{latest.totalCells}} cells at {{latest.magnification}}× containing {{latest.dividingCells}} dividing cells, calculate the mitotic index and state the phase counts you observed.",
+      "expected_concepts": ["MI = dividing / total × 100", "substitute logged counts", "interphase excluded from dividing", "stage tally"],
+      "model_answer": "Dividing cells = prophase + metaphase + anaphase + telophase = {{latest.prophaseCells}} + {{latest.metaphaseCells}} + {{latest.anaphaseCells}} + {{latest.telophaseCells}} = {{latest.dividingCells}}. Then MI = ({{latest.dividingCells}} / {{latest.totalCells}}) × 100 = {{latest.mitoticIndexPct}} % at {{latest.magnification}}× total magnification. The remaining {{latest.interphaseCells}} cells are in interphase and are counted in the total but not in the dividing count.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Across your logged fields ({{result.totalCells}} cells pooled), the mitotic index is {{result.mitoticIndexPct}} % and prophase accounts for {{result.prophaseSharePct}} % of dividing cells. Explain why prophase is usually the most frequent dividing stage.",
+      "expected_concepts": ["phase duration differs", "prophase longest mitotic stage", "frequency proportional to duration", "telophase shortest"],
+      "model_answer": "In an asynchronous meristem the chance of catching a cell in a stage is proportional to how long that stage lasts. Prophase, in which chromatin condenses and the spindle begins to form, takes much longer than metaphase, anaphase or telophase, so more cells are seen in prophase. Your pooled prophase share is {{result.prophaseSharePct}} % of dividing cells and the dominant phase is {{result.dominantPhase}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "Your Practical Record graph of dividing cells against total cells scored has slope {{result.slope}}. Show how this is related to the pooled mitotic index of {{result.mitoticIndexPct}} %.",
+      "expected_concepts": ["slope = dividing / total", "slope = MI / 100", "multiply by 100", "pooled counts vs ratio"],
+      "model_answer": "For each field, dividing cells = (MI/100) × total cells, so a plot of dividing cells on the y-axis against total cells on the x-axis has slope equal to the mean mitotic index as a fraction. Your slope is {{result.slope}}, so slope × 100 = {{result.mitoticIndexPct}} % when the relation is exact; small differences from the pooled ratio arise because the line is a least-squares fit over fields of different size.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v8",
+      "question": "Your logged fields average {{result.magnification}}× with the 10× eyepiece. What happens to the field of view and cell counts if you switch to the 100× oil-immersion objective, and why is 400× preferred for the mitotic index?",
+      "expected_concepts": ["higher total magnification", "smaller field of view", "fewer cells per field", "400× gives representative sample"],
+      "model_answer": "Total magnification = eyepiece × objective, so a 10× eyepiece with a 100× objective gives 1000×. Magnification and field of view are inversely related: the visible area shrinks so much that only about three cells remain in the field, far too few to calculate a reliable mitotic index. At 400× (10× × 40×) roughly 18–20 cells are visible with enough resolution to identify every stage, making it the preferred counting magnification.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Total magnification is the sum of eyepiece and objective magnifications (10 + 40 = 50×).",
+      "correction": "Magnifications multiply: total magnification = eyepiece × objective = 10 × 40 = 400×. Addition is never used for compound microscopes.",
+      "quick_check": "What is the total magnification of a 15× eyepiece with a 40× objective? (Answer: 600×.)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Mitotic index is calculated using only the cells that are dividing as the denominator.",
+      "correction": "Mitotic index = (dividing cells / ALL cells scored) × 100. Interphase cells belong in the denominator even though they are excluded from the dividing numerator.",
+      "quick_check": "A field has 70 interphase cells, 4 prophase, 3 metaphase, 2 anaphase and 1 telophase. Find the mitotic index. (Answer: 10/80 × 100 = 12.5%.)"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "In an onion root tip, anaphase and telophase are the most frequently observed mitotic stages.",
+      "correction": "Prophase usually has the highest frequency among dividing cells because it is the longest mitotic stage, and telophase is least frequent because it is the shortest. Frequencies of mitotic stages reflect their relative durations.",
+      "quick_check": "Arrange prophase, metaphase, anaphase and telophase in decreasing order of expected frequency in a meristem field. (Answer: prophase > metaphase > anaphase > telophase.)"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "A deep crimson stain and an air bubble are harmless; turning the coarse knob at 40× is fine if you go slowly.",
+      "correction": "Overstaining collapses nuclear contrast, an air bubble hides cells behind a dark refractile rim, and the coarse knob at 40× can crack the slide because the working distance is under 1 mm. Stain for about 4 minutes, lower the coverslip at 45°, and use only fine focus at high power.",
+      "quick_check": "State the maximum staining time, the correct angle for lowering the coverslip, and the focus knob allowed at 40×."
+    }
+  ]
+}

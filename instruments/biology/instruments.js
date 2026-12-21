@@ -3,7 +3,7 @@ import { prepareCanvasFrame } from "../../core/canvas_utils.js";
 import { calculateMicroscopeReading, calculateOsmometerRise, clampNumber, finiteNumber } from "../instrument_math.js";
 
 const MONO = "var(--font-mono)";
-const MICROSCOPE_CANVAS_STYLE = "display:block;width:100%;max-width:420px;height:300px;margin:10px auto 0;border:1px solid var(--border-subtle);border-radius:12px;background:#0B0F14";
+const MICROSCOPE_CANVAS_STYLE = "display:block;width:100%;max-width:420px;height:300px;margin:10px auto 0;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-bench)";
 
 function microscopeSvg(state) {
   const eyepiece = Math.round(clampNumber(state.eyepiece, 1, 20, 10));
@@ -11,53 +11,332 @@ function microscopeSvg(state) {
   const stageX = clampNumber(state.stageX, -10, 10, 0);
   const stageY = clampNumber(state.stageY, -10, 10, 0);
   // A tighter viewBox keeps the callouts legible inside compact bench cards.
-  const root = svgRoot("12 0 692 520", `Compound microscope, total magnification ${eyepiece * objective} times`);
+  const root = svgRoot("0 0 720 520", `Compound microscope, total magnification ${eyepiece * objective} times`);
   root.append(
-    instrumentTitle("COMPOUND MICROSCOPE", `TOTAL MAGNIFICATION = ${eyepiece} × ${objective} = ${eyepiece * objective}×`),
-    // Weighted base, inclined arm, body tube and eyepiece.
-    path("M 130 458 Q 142 402 260 402 L 342 402 L 342 458 Z", { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
-    path("M 282 405 Q 238 250 322 142 Q 382 62 478 86 L 514 148 Q 422 132 402 222 L 390 405", { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
-    path("M 408 82 L 510 43 L 554 108 L 452 146 Z", { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
-    rect(438, 43, 88, 36, { rx: 12, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(-20 482 61)" }),
-    circle(480, 86, 24, { fill: "var(--inst-bezel-light)", stroke: "var(--inst-brass)", "stroke-width": 2 }),
-    // Revolving nosepiece and three objective barrels.
-    circle(382, 190, 48, { fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 3 }),
-    circle(382, 190, 30, { fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-    path("M 350 220 L 320 292", { stroke: "var(--inst-bezel-light)", "stroke-width": 30, "stroke-linecap": "round" }),
-    path("M 382 232 L 382 292", { stroke: "var(--inst-bezel)", "stroke-width": 26, "stroke-linecap": "round" }),
-    path("M 414 220 L 446 286", { stroke: "var(--inst-bezel-light)", "stroke-width": 24, "stroke-linecap": "round" }),
-    rect(294, 282, 54, 34, { rx: 7, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(18 321 299)" }),
-    rect(360, 282, 44, 34, { rx: 7, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2 }),
-    rect(432, 274, 54, 34, { rx: 7, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(-18 459 291)" }),
-    circle(321, 318, 13, { fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2 }),
-    // Stage, slide, condenser and illuminator.
-    rect(190, 346, 326, 24, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-    rect(250, 332, 198, 12, { rx: 3, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
-    rect(320, 320, 68, 12, { rx: 2, fill: "rgba(225,190,120,.35)", stroke: "#d8bd88", "stroke-width": 1 }),
-    circle(354, 390, 44, { fill: "#C99A45", opacity: 0.25, stroke: "var(--inst-brass)", "stroke-width": 3 }),
-    circle(354, 390, 22, { fill: "#F4F1EA", opacity: 0.8 }),
-    circle(414, 257, 34, { fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 3 }),
-    circle(414, 257, 24, { fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-    line(414, 235, 414, 279, { stroke: "var(--inst-ink)", "stroke-width": 3 }),
-    circle(414, 257, 5, { fill: "var(--inst-brass)" }),
-    // Clear leader labels, kept outside the mechanical silhouettes.
+    instrumentTitle("COMPOUND MICROSCOPE", null),
+    rect(150, 404, 300, 64, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
+    rect(172, 452, 256, 14, { rx: 7, fill: "var(--inst-bezel-light)", opacity: 0.28 }),
+    circle(188, 468, 13, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    circle(412, 468, 13, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    rect(255, 148, 74, 278, { rx: 13, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
+    path("M 292 205 C 342 158, 410 112, 472 88", { fill: "none", stroke: "var(--inst-bezel)", "stroke-width": 54, "stroke-linecap": "round" }),
+    path("M 292 205 C 342 158, 410 112, 472 88", { fill: "none", stroke: "var(--inst-bezel-light)", "stroke-width": 17, "stroke-linecap": "round", opacity: 0.42 }),
+    rect(378, 128, 18, 58, { rx: 6, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2 }),
+    rect(392, 64, 150, 42, { rx: 15, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(-20 467 85)" }),
+    circle(527, 68, 34, { fill: "var(--inst-bezel-light)", stroke: "var(--inst-brass)", "stroke-width": 3 }),
+    circle(527, 68, 22, { fill: "#111820", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+    circle(520, 61, 7, { fill: "#ffffff", opacity: 0.18 }),
+    circle(385, 188, 42, { fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 3 }),
+    circle(385, 188, 26, { fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    rect(328, 205, 36, 92, { rx: 8, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(16 346 251)" }),
+    rect(369, 218, 32, 90, { rx: 8, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2 }),
+    rect(412, 206, 34, 92, { rx: 8, fill: "#111820", stroke: "var(--inst-brass)", "stroke-width": 2, transform: "rotate(-16 429 252)" }),
+    rect(185, 318, 335, 34, { rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    rect(245, 302, 205, 16, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+    rect(300, 300, 95, 10, { rx: 3, fill: "rgba(225,190,120,.35)", stroke: "#d8bd88", "stroke-width": 1 }),
+    circle(355, 388, 40, { fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 3 }),
+    circle(355, 388, 28, { fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    circle(355, 388, 16, { fill: "#F4F1EA", opacity: 0.86 }),
+    path("M 342 378 Q 355 368 368 378", { fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.35 }),
+    circle(355, 438, 18, { fill: "#F4F1EA", stroke: "var(--inst-brass)", "stroke-width": 2 }),
+    circle(355, 438, 8, { fill: "var(--accent-amber)", opacity: 0.72 }),
+    circle(235, 255, 15, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 2 }),
+    circle(235, 305, 12, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 2 }),
     text("EYEPIECE", 604, 72, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO }),
-    line(558, 68, 590, 68, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
+    line(561, 68, 590, 68, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
     text("NOSEPIECE", 604, 188, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO }),
-    line(438, 184, 590, 184, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
+    line(427, 188, 590, 188, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
     text("OBJECTIVE", 170, 294, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "end" }),
-    line(184, 290, 294, 298, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
-    text("CONDENSER", 510, 258, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO }),
-    line(448, 254, 494, 254, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
-    text("SLIDE STAGE", 540, 342, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO }),
-    line(520, 338, 570, 338, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
-    text(`x/y stage: ${stageX.toFixed(1)}, ${stageY.toFixed(1)} mm`, 400, 500, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" })
+    line(184, 290, 300, 298, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
+    text("CONDENSER", 170, 388, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "end" }),
+    line(184, 388, 315, 388, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
+    text("SLIDE STAGE", 600, 336, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO }),
+    line(520, 336, 580, 336, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
+    text(`x/y stage: ${stageX.toFixed(1)}, ${stageY.toFixed(1)} mm`, 360, 498, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" })
   );
   return root;
 }
 
+const MITOSIS_PALETTES = {
+  normal: {
+    bgCenter: "#fdf6ea", bgEdge: "#e9d5bf",
+    cyto: "rgba(252, 229, 232, 0.96)",
+    wall: "rgba(128, 36, 70, 0.94)",
+    wallInner: "rgba(255, 240, 232, 0.3)",
+    nucleus: "rgba(150, 36, 78, 0.88)",
+    nucleolus: "rgba(74, 10, 36, 0.96)",
+    chrom: "rgba(110, 16, 52, 0.96)",
+    fiber: "rgba(170, 96, 118, 0.42)",
+    pale: "rgba(255, 226, 232, 0.95)"
+  },
+  over: {
+    bgCenter: "#a31545", bgEdge: "#7a1034",
+    cyto: "rgba(122, 18, 46, 0.98)",
+    wall: "rgba(122, 18, 46, 0.92)",
+    wallInner: "rgba(122, 18, 46, 0.4)",
+    nucleus: "rgba(122, 18, 46, 0.95)",
+    nucleolus: "rgba(122, 18, 46, 0.9)",
+    chrom: "rgba(96, 12, 36, 0.85)",
+    fiber: "rgba(122, 18, 46, 0.3)",
+    pale: "rgba(122, 18, 46, 0.85)"
+  }
+};
+
+function roundedRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function drawMitoticFigure(ctx, phase, w, h, pal, variant) {
+  const hw = w / 2;
+  const hh = h / 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (phase === "prophase") {
+    const rn = Math.min(w, h) * 0.3;
+    const nx = w * 0.05;
+    ctx.beginPath();
+    ctx.arc(nx, 0, rn, 0, Math.PI * 2);
+    ctx.strokeStyle = pal.wall;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = Math.max(0.8, w * 0.02);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 5; i += 1) {
+      const angle = variant * 6.283 + i * (6.283 / 5);
+      const r1 = rn * 0.52;
+      const x1 = nx + Math.cos(angle) * r1;
+      const y1 = Math.sin(angle) * r1 * 0.82;
+      const x2 = nx + Math.cos(angle + 0.85) * r1 * 0.9;
+      const y2 = Math.sin(angle + 0.85) * r1 * 0.82;
+      const mx = nx + Math.cos(angle + 0.42) * r1 * 0.95;
+      const my = Math.sin(angle + 0.42) * r1 * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(mx, my, x2, y2);
+      ctx.strokeStyle = pal.chrom;
+      ctx.lineWidth = Math.max(1.5, w * 0.06);
+      ctx.stroke();
+    }
+    return;
+  }
+  if (phase === "metaphase") {
+    ctx.strokeStyle = pal.fiber;
+    ctx.lineWidth = Math.max(0.8, w * 0.016);
+    for (let i = -1; i <= 1; i += 1) {
+      const y = i * h * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.86, 0);
+      ctx.quadraticCurveTo(-hw * 0.3, y * 0.5, 0, y * 0.6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(hw * 0.86, 0);
+      ctx.quadraticCurveTo(hw * 0.3, y * 0.5, 0, y * 0.6);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = pal.fiber;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, -hh * 0.82);
+    ctx.lineTo(0, hh * 0.82);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = -2; i <= 2; i += 1) {
+      const y = i * h * 0.19;
+      const bend = (((i + Math.round(variant * 10)) % 2) === 0 ? 1 : -1) * w * 0.035;
+      const chromX = bend * 0.4 - w * 0.035 + (Math.sin(variant * 3 + i) * w * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(chromX, y - h * 0.075);
+      ctx.quadraticCurveTo(bend - w * 0.035, y, chromX, y + h * 0.075);
+      ctx.strokeStyle = pal.chrom;
+      ctx.lineWidth = Math.max(1.8, w * 0.07);
+      ctx.stroke();
+      // Second chromatid arm, slightly offset for a realistic X-shape.
+      ctx.beginPath();
+      ctx.moveTo(chromX + w * 0.04, y - h * 0.075);
+      ctx.quadraticCurveTo(bend - w * 0.035 + w * 0.02, y, chromX + w * 0.04, y + h * 0.075);
+      ctx.stroke();
+    }
+    return;
+  }
+  if (phase === "anaphase") {
+    for (const side of [-1, 1]) {
+      ctx.strokeStyle = pal.fiber;
+      ctx.lineWidth = Math.max(0.8, w * 0.016);
+      for (let i = -1; i <= 1; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(side * hw * 0.88, 0);
+        ctx.quadraticCurveTo(side * w * 0.34, i * h * 0.1, side * w * 0.25, i * h * 0.15);
+        ctx.stroke();
+      }
+      for (let i = -1; i <= 1; i += 1) {
+        const y = i * h * 0.17;
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.38, y);
+        ctx.quadraticCurveTo(side * w * 0.29, y - h * 0.02, side * w * 0.2, y - h * 0.075);
+        ctx.moveTo(side * w * 0.38, y);
+        ctx.quadraticCurveTo(side * w * 0.29, y + h * 0.02, side * w * 0.2, y + h * 0.075);
+        ctx.strokeStyle = pal.chrom;
+        ctx.lineWidth = Math.max(1.6, w * 0.062);
+        ctx.stroke();
+      }
+    }
+    return;
+  }
+  if (phase === "telophase") {
+    ctx.strokeStyle = pal.pale;
+    ctx.lineWidth = Math.max(1.2, w * 0.035);
+    ctx.setLineDash([Math.max(2, w * 0.05), Math.max(2, w * 0.04)]);
+    ctx.beginPath();
+    ctx.moveTo(0, -hh * 0.62);
+    ctx.lineTo(0, hh * 0.62);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const side of [-1, 1]) {
+      const nx = side * w * 0.23;
+      const rn = Math.min(w, h) * 0.215;
+      ctx.beginPath();
+      ctx.arc(nx, 0, rn, 0, Math.PI * 2);
+      ctx.fillStyle = pal.nucleus;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(nx + rn * 0.25, -rn * 0.2, rn * 0.33, 0, Math.PI * 2);
+      ctx.fillStyle = pal.nucleolus;
+      ctx.fill();
+      ctx.strokeStyle = pal.chrom;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = Math.max(1, w * 0.03);
+      ctx.beginPath();
+      ctx.arc(nx, 0, rn * 0.62, -1.2 + side * 0.4, 0.9 + side * 0.4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  // Interphase: intact nuclear envelope, nucleolus and fine chromatin speckles.
+  const rn = Math.min(w, h) * 0.25;
+  const nx = w * 0.08;
+  ctx.beginPath();
+  ctx.arc(nx, 0, rn, 0, Math.PI * 2);
+  ctx.fillStyle = pal.nucleus;
+  ctx.fill();
+  ctx.strokeStyle = pal.wall;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = Math.max(0.8, w * 0.02);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(nx + rn * 0.26, -rn * 0.22, rn * 0.34, 0, Math.PI * 2);
+  ctx.fillStyle = pal.nucleolus;
+  ctx.fill();
+  ctx.fillStyle = pal.nucleolus;
+  ctx.globalAlpha = 0.45;
+  for (let i = 0; i < 3; i += 1) {
+    const angle = variant * 6.283 + i * 2.1;
+    ctx.beginPath();
+    ctx.arc(nx + Math.cos(angle) * rn * 0.5, Math.sin(angle) * rn * 0.5, rn * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawMitosisSpecimen(ctx, width, height, cx, cy, radius, state) {
+  const pal = state.overstained ? MITOSIS_PALETTES.over : MITOSIS_PALETTES.normal;
+  const bg = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.04);
+  bg.addColorStop(0, pal.bgCenter);
+  bg.addColorStop(1, pal.bgEdge);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+  const cells = Array.isArray(state.cells) ? state.cells : [];
+  for (const cell of cells) {
+    const px = cx + Number(cell.x || 0) * radius;
+    const py = cy + Number(cell.y || 0) * radius;
+    const w = Math.max(6, Number(cell.w || 0.3) * radius);
+    const h = Math.max(5, Number(cell.h || 0.22) * radius);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(Number(cell.angle) || 0);
+    const corner = Math.min(w, h) * 0.17;
+    roundedRectPath(ctx, -w / 2, -h / 2, w, h, corner);
+    ctx.fillStyle = pal.cyto;
+    ctx.fill();
+    ctx.strokeStyle = pal.wall;
+    ctx.lineWidth = Math.max(1.2, w * 0.05);
+    ctx.stroke();
+    roundedRectPath(ctx, -w / 2 + w * 0.045, -h / 2 + h * 0.065, w * 0.91, h * 0.87, corner * 0.8);
+    ctx.strokeStyle = pal.wallInner;
+    ctx.lineWidth = Math.max(0.7, w * 0.018);
+    ctx.stroke();
+    drawMitoticFigure(ctx, cell.phase, w, h, pal, Number(cell.variant) || 0);
+    ctx.restore();
+  }
+  if (state.bubble) {
+    const br = radius * 0.36;
+    const bx = cx + radius * 0.26;
+    const by = cy - radius * 0.24;
+    const grad = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
+    grad.addColorStop(0, "rgba(255,255,255,0.1)");
+    grad.addColorStop(0.72, "rgba(214,232,255,0.12)");
+    grad.addColorStop(1, "rgba(18,12,16,0.35)");
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(22, 12, 18, 0.88)";
+    ctx.lineWidth = Math.max(4, radius * 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(bx, by, br * 0.86, -2.5, -0.7);
+    ctx.strokeStyle = "rgba(255,255,255,0.72)";
+    ctx.lineWidth = Math.max(1.6, radius * 0.02);
+    ctx.stroke();
+  }
+}
+
+function drawCrackLines(ctx, cx, cy, radius) {
+  const cracks = [
+    [[-0.82, -0.34], [-0.42, -0.2], [-0.18, -0.34], [0.06, -0.02], [0.34, 0.1], [0.52, 0.4]],
+    [[-0.5, 0.52], [-0.24, 0.24], [-0.05, 0.16], [0.14, 0.36], [0.3, 0.68]]
+  ];
+  for (const crack of cracks) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
+    ctx.clip();
+    for (const [offset, color, width] of [[1.4, "rgba(8,12,20,0.6)", 2.4], [0, "rgba(236,246,255,0.92)", 1.6]]) {
+      ctx.beginPath();
+      crack.forEach(([nx, ny], index) => {
+        const x = cx + nx * radius + offset;
+        const y = cy + ny * radius + offset;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = "miter";
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 export function mountCompoundMicroscope(container, initialState = {}) {
-  let state = { eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0, specimen: "onion", ...initialState };
+  let state = {
+    eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0, specimen: "onion",
+    overstained: false, bubble: false, cracked: false, cells: null, fieldRadiusUm: null,
+    ...initialState
+  };
   const host = document.createElement("div");
   const scope = document.createElement("div");
   const canvas = document.createElement("canvas");
@@ -148,9 +427,9 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     const cx = width / 2;
     const cy = (height - 28) / 2;
     const radius = Math.max(24, Math.min(width / 2 - 14, (height - 28) / 2 - 6));
-    ctx.fillStyle = "#0B0F14";
-    ctx.fillRect(0, 0, width, height);
-    // Dark bezel, then the circular field of view.
+    // Let the CSS bench background show around the field so the canvas reads as
+    // a machined eyepiece bezel rather than a flat black rectangle.
+    // Dark bezel ring, then the circular field of view.
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
     ctx.fillStyle = "#2C3542";
@@ -160,8 +439,10 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.clip();
     if (blur >= 0.04) ctx.filter = `blur(${Math.min(7, blur * 7)}px)`;
-    drawSpecimen(ctx, width, height, blur);
+    if (state.specimen === "mitosis") drawMitosisSpecimen(ctx, width, height, cx, cy, radius, state);
+    else drawSpecimen(ctx, width, height, blur);
     ctx.restore();
+    if (state.cracked) drawCrackLines(ctx, cx, cy, radius);
     // Crisp optical ring and crosshair are drawn after the blurred specimen.
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -183,16 +464,30 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.stroke();
     // Scale bar and status strip remain sharp at every focus plane. The scale
     // bar sits on a dark plate so it stays readable over pale stained cells.
-    const barLength = 40;
-    const barX = cx + radius * 0.26;
-    const barY = cy + radius * 0.66;
+    const isMitosis = state.specimen === "mitosis";
+    let barMicrons = 20;
+    let barLength = 40;
+    const fieldRadius = Number(state.fieldRadiusUm);
+    if (isMitosis && Number.isFinite(fieldRadius) && fieldRadius > 0) {
+      const candidates = [50, 20, 10, 5, 2];
+      const chosen = candidates.find((microns) => {
+        const px = (microns / fieldRadius) * radius;
+        return px >= radius * 0.28 && px <= radius * 0.6;
+      });
+      if (chosen) {
+        barMicrons = chosen;
+        barLength = Math.max(18, Math.min(radius * 0.7, (barMicrons / fieldRadius) * radius));
+      }
+    }
+    const barY = cy + radius + 12;
+    const barX = cx - barLength / 2;
     const plateX = barX - 10;
-    const plateY = barY - 27;
+    const plateY = barY - 10;
     const plateWidth = barLength + 20;
-    const plateHeight = 35;
+    const plateHeight = 20;
     ctx.fillStyle = "rgba(11,15,20,.78)";
     ctx.beginPath();
-    if (typeof ctx.roundRect === "function") ctx.roundRect(plateX, plateY, plateWidth, plateHeight, 7);
+    if (typeof ctx.roundRect === "function") ctx.roundRect(plateX, plateY, plateWidth, plateHeight, 6);
     else ctx.rect(plateX, plateY, plateWidth, plateHeight);
     ctx.fill();
     ctx.strokeStyle = "rgba(240,244,248,.95)";
@@ -208,13 +503,16 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.fillStyle = "#F0F4F8";
     ctx.font = "600 11px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText("20 µm", barX + barLength / 2, barY - 9);
+    ctx.fillText(`${barMicrons} um`, barX + barLength / 2, barY - 3);
     ctx.fillStyle = "rgba(17,23,32,.96)";
-    ctx.fillRect(0, height - 28, width, 28);
+    ctx.fillRect(0, height - 24, width, 24);
     ctx.fillStyle = "#A9B8CC";
     ctx.font = "12px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`FOCUS ${state.focusPercent}% • ${state.totalMagnification}× • ONION EPIDERMIS`, width / 2, height - 9);
+    const specimenLabel = isMitosis
+      ? (state.cracked ? "SLIDE CRACKED" : state.bubble ? "AIR BUBBLE ARTEFACT" : state.overstained ? "OVERSTAINED" : "ONION ROOT TIP - MITOSIS")
+      : "ONION EPIDERMIS";
+    ctx.fillText(`FOCUS ${state.focusPercent}% - ${state.totalMagnification}x - ${specimenLabel}`, width / 2, height - 7);
     needsDraw = false;
   }
 
@@ -231,6 +529,22 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     state = { ...state, ...patch };
     const reading = calculateMicroscopeReading(state);
     state = { ...state, ...reading };
+    // Derived fault flags mirror the simulation so the gallery and the lab
+    // view agree on overstain / bubble / cracked status. Respect an explicit
+    // flag passed in the patch; otherwise derive from stainMinutes/coverslipMode.
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "overstained")) {
+      state.overstained = !!patch.overstained;
+    } else {
+      state.overstained = finiteNumber(state.stainMinutes, 4) > 6;
+    }
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "bubble")) {
+      state.bubble = !!patch.bubble;
+    } else {
+      state.bubble = state.coverslipMode === "dropped";
+    }
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "cracked")) {
+      state.cracked = !!patch.cracked;
+    }
     scope.replaceChildren();
     scope.append(microscopeSvg(state), canvas);
     canvas.style.cssText = MICROSCOPE_CANVAS_STYLE;
@@ -274,7 +588,8 @@ export function mountSlidePrepTray(container, initialState = {}) {
     const color = stainColors[state.stain];
     const root = svgRoot("0 0 720 420", `Prepared microscope slide with ${state.stain} stain`);
     root.append(
-      instrumentTitle("SLIDE PREP TRAY", "CLEAN GLASS • COVERSLIP • CONTROLLED STAINING"),
+      instrumentTitle("SLIDE PREP TRAY", null),
+      text("CLEAN GLASS - COVERSLIP - CONTROLLED STAINING", 24, 52, { fill: "var(--text-secondary)", "font-size": 20, "font-family": MONO }),
       rect(95, 90, 530, 250, { rx: 18, fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel)", "stroke-width": 4 }),
       rect(120, 115, 480, 200, { rx: 10, fill: "#d8d2c5", stroke: "#a39b8c" }),
       rect(155, 145, 410, 135, { rx: 5, fill: "rgba(220,240,255,.22)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2, transform: "rotate(-4 360 212)" }),

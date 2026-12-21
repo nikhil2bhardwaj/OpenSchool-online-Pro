@@ -1,0 +1,434 @@
+import {
+  svgRoot, rect, line, circle, path, text, group,
+  instrumentTitle
+} from "../../../instruments/instrument_utils.js";
+import {
+  mountMeterBridge, mountCenterZeroGalvanometer, mountResistanceBox,
+  mountBatteryEliminator, mountPlugKey, mountWireRouter
+} from "../../../instruments/electrical/instruments.js";
+import { mountScrewGauge } from "../../../instruments/optics/instruments.js";
+import { evaluate, CONSTANTS } from "./sim.js";
+
+const FAULT_TITLES = {
+  reversed_emf_polarity: "REVERSED EMF POLARITY",
+  key_open_no_current: "PLUG KEY OPEN",
+  loose_copper_strip_contact: "LOOSE COPPER STRIP CONTACT",
+  jockey_scraped_wire_heating: "JOCKEY SCRAPED WIRE",
+  galvanometer_pegged_one_side: "GALVANOMETER PEGGED"
+};
+
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key === "html") node.innerHTML = value;
+    else if (key === "checked") node.checked = Boolean(value);
+    else if (key === "value") node.value = value;
+    else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+  for (const child of children.flat()) {
+    if (child === undefined || child === null || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function resistanceDigits(value) {
+  const tenthsTotal = Math.max(0, Math.round(Number(value) * 10));
+  return {
+    hundreds: Math.floor(tenthsTotal / 1000) % 10,
+    tens: Math.floor(tenthsTotal / 100) % 10,
+    units: Math.floor(tenthsTotal / 10) % 10,
+    tenths: tenthsTotal % 10
+  };
+}
+
+export function primerDiagram() {
+  const root = svgRoot("0 0 720 320", "Meter bridge schematic: known resistance R, unknown resistance X, galvanometer G, 100 cm wire with jockey at length l, and battery with plug key.", "primer-diagram");
+  const ticks = Array.from({ length: 21 }, (_, index) => {
+    const x = 80 + index * 28;
+    const major = index % 5 === 0;
+    return line(x, 196, x, major ? 206 : 202, { stroke: "var(--inst-face)", "stroke-width": major ? 1.6 : 0.9 });
+  });
+  root.append(
+    text("METRE BRIDGE — BALANCE CONDITION", 24, 28, { fill: "var(--text-primary)", "font-size": 16, "font-weight": 650 }),
+    text("R / X = l / (100 − l)", 694, 28, { fill: "var(--accent-primary)", "font-size": 15, "font-family": "var(--font-mono)", "text-anchor": "end" }),
+    rect(120, 58, 130, 50, { rx: 8, fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+    text("R (known)", 185, 88, { fill: "var(--inst-ink)", "font-size": 15, "font-weight": 700, "text-anchor": "middle" }),
+    rect(470, 58, 130, 50, { rx: 8, fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+    text("X (unknown)", 535, 88, { fill: "var(--inst-ink)", "font-size": 15, "font-weight": 700, "text-anchor": "middle" }),
+    line(80, 83, 120, 83, { stroke: "var(--inst-copper)", "stroke-width": 3 }),
+    line(250, 83, 470, 83, { stroke: "var(--inst-copper)", "stroke-width": 3 }),
+    line(600, 83, 640, 83, { stroke: "var(--inst-copper)", "stroke-width": 3 }),
+    line(80, 83, 80, 196, { stroke: "var(--inst-copper)", "stroke-width": 3 }),
+    line(640, 83, 640, 196, { stroke: "var(--inst-copper)", "stroke-width": 3 }),
+    circle(360, 83, 4, { fill: "var(--inst-copper)" }),
+    line(360, 83, 360, 122, { stroke: "var(--text-secondary)", "stroke-width": 2 }),
+    circle(360, 148, 26, { fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": 3 }),
+    text("G", 360, 156, { fill: "var(--inst-ink)", "font-size": 23, "font-weight": 700, "text-anchor": "middle" }),
+    line(80, 196, 640, 196, { stroke: "var(--inst-copper)", "stroke-width": 4 }),
+    ...ticks,
+    ...[0, 25, 50, 75, 100].map((label, index) => text(String(label), 80 + index * 140, 222, {
+      fill: "var(--text-secondary)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle"
+    })),
+    line(360, 122, 360, 168, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
+    rect(350, 166, 20, 30, { rx: 4, fill: "var(--inst-bezel)", stroke: "var(--accent-amber)", "stroke-width": 2 }),
+    line(80, 240, 360, 240, { stroke: "var(--accent-primary)", "stroke-width": 1.6 }),
+    line(360, 240, 640, 240, { stroke: "var(--accent-amber)", "stroke-width": 1.6 }),
+    line(80, 234, 80, 246, { stroke: "var(--accent-primary)", "stroke-width": 1.6 }),
+    line(360, 234, 360, 246, { stroke: "var(--accent-primary)", "stroke-width": 1.6 }),
+    line(640, 234, 640, 246, { stroke: "var(--accent-amber)", "stroke-width": 1.6 }),
+    text("l (cm)", 220, 262, { fill: "var(--accent-primary)", "font-size": 14, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    text("100 − l (cm)", 500, 262, { fill: "var(--accent-amber)", "font-size": 14, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    line(80, 196, 80, 284, { stroke: "var(--accent-positive)", "stroke-width": 2.4 }),
+    line(640, 196, 640, 284, { stroke: "var(--accent-negative)", "stroke-width": 2.4 }),
+    line(80, 284, 640, 284, { stroke: "var(--text-secondary)", "stroke-width": 2.4 }),
+    line(246, 270, 246, 298, { stroke: "var(--accent-positive)", "stroke-width": 3 }),
+    line(256, 276, 256, 292, { stroke: "var(--accent-positive)", "stroke-width": 3 }),
+    line(266, 270, 266, 298, { stroke: "var(--accent-positive)", "stroke-width": 2 }),
+    line(276, 276, 276, 292, { stroke: "var(--accent-positive)", "stroke-width": 2 }),
+    circle(420, 284, 5, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }),
+    circle(460, 284, 5, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }),
+    line(420, 284, 452, 264, { stroke: "var(--inst-brass)", "stroke-width": 4, "stroke-linecap": "round" }),
+    text("2 V DC battery", 330, 310, { fill: "var(--text-secondary)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    text("plug key", 470, 310, { fill: "var(--text-secondary)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" })
+  );
+  return root;
+}
+
+const STYLE_TEXT = `
+.mb-lab { display: grid; gap: 14px; min-width: 0; }
+.mb-layout { display: grid; grid-template-columns: minmax(0, 1fr) 356px; gap: 16px; align-items: start; }
+.mb-bench { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); overflow: hidden; min-width: 0; }
+.mb-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+.mb-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.mb-tab { min-height: 34px; padding: 5px 12px; font-size: 12px; color: var(--text-secondary); }
+.mb-tab.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #0B0F14; font-weight: 700; }
+.mb-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+.mb-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 22%, #1a2532, var(--bg-bench) 78%); display: grid; gap: 8px; min-width: 0; }
+.mb-instrument { min-width: 0; display: flex; align-items: center; justify-content: center; }
+.mb-instrument > div { width: 100%; min-width: 0; }
+.mb-instrument .instrument-svg { width: 100%; height: auto; display: block; }
+.mb-bridge-main .instrument-svg { width: 100%; max-height: none; }
+.mb-bench-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; }
+.mb-row-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.mb-row-2 .instrument-svg { max-height: 150px; }
+.mb-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.mb-row-3 .instrument-svg { max-height: 168px; }
+.mb-screw-stage .instrument-svg { max-height: 300px; }
+.mb-panel-note { margin: 0; padding: 0 4px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.mb-drawer { display: grid; gap: 12px; min-width: 0; }
+.mb-section { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); padding: 10px; display: grid; gap: 6px; min-width: 0; }
+.mb-section h3 { margin: 0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
+.mb-control { display: grid; gap: 4px; min-width: 0; }
+.mb-control-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-secondary); }
+.mb-control-head output { color: var(--accent-primary); font-family: var(--font-mono); white-space: nowrap; }
+.mb-control input[type="range"] { margin: 0; }
+.mb-nudges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mb-nudges button { min-height: 34px; padding: 4px 6px; font: 12px var(--font-mono); }
+.mb-toggles { display: grid; gap: 8px; }
+.mb-toggle { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.mb-toggle input { width: 17px; height: 17px; accent-color: var(--accent-primary); flex: none; }
+.mb-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font: 12px var(--font-mono); color: var(--text-secondary); background: var(--bg-bench); }
+.mb-status.good { border-color: var(--accent-success); color: var(--accent-success); }
+.mb-status.warn { border-color: var(--accent-amber); color: var(--accent-amber); }
+.mb-status.fault { border-color: var(--accent-fault); color: var(--accent-fault); }
+.mb-telemetry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mb-telemetry div { padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-bench); min-width: 0; }
+.mb-telemetry span { display: block; font-size: 10.5px; letter-spacing: .02em; color: var(--text-muted); }
+.mb-telemetry strong { display: block; font: 600 14px var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.mb-faults { display: grid; gap: 8px; }
+.mb-fault { border: 1px solid var(--accent-fault); border-radius: var(--radius-md); padding: 10px 12px; background: rgba(244, 63, 94, .08); font-size: 12px; color: var(--text-primary); }
+.mb-fault.warning { border-color: var(--accent-amber); background: rgba(245, 158, 11, .08); }
+.mb-fault strong { display: block; color: var(--accent-fault); font-size: 11px; letter-spacing: .05em; }
+.mb-fault.warning strong { color: var(--accent-amber); }
+.mb-fault p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
+.mb-advisory { margin: 0; font-size: 12px; color: var(--accent-amber); line-height: 1.45; }
+.mb-help { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+@media (max-width: 1000px) {
+  .mb-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .mb-bench-top { grid-template-columns: minmax(0, 1fr); }
+  .mb-row-2 { grid-template-columns: minmax(0, 1fr); }
+  .mb-row-3 { grid-template-columns: minmax(0, 1fr); }
+  .mb-bridge-main .instrument-svg { max-height: none; }
+  .mb-row-2 .instrument-svg { max-height: 190px; }
+  .mb-row-3 .instrument-svg { max-height: 176px; }
+  .mb-stage { padding: 8px; }
+  .mb-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+`;
+
+export function mount(container, api) {
+  const root = h("div", { class: "mb-lab" });
+  const style = h("style", { text: STYLE_TEXT });
+  document.head.append(style);
+  container.append(root);
+
+  const bridgeHost = h("div", { class: "mb-instrument mb-bridge-main" });
+  const galvoHost = h("div", { class: "mb-instrument" });
+  const boxHost = h("div", { class: "mb-instrument" });
+  const batteryHost = h("div", { class: "mb-instrument" });
+  const plugKeyHost = h("div", { class: "mb-instrument" });
+  const wireHost = h("div", { class: "mb-instrument" });
+  const screwHost = h("div", { class: "mb-instrument" });
+
+  const benchPanel = h("div", { class: "mb-stage", "data-bench-panel": "bridge" },
+    h("div", { class: "mb-bench-top" },
+      bridgeHost,
+      h("div", { class: "mb-row-2" }, galvoHost, boxHost)
+    ),
+    h("div", { class: "mb-row-3" }, batteryHost, plugKeyHost, wireHost)
+  );
+  const screwPanel = h("div", { class: "mb-stage mb-screw-stage", "data-bench-panel": "screw", hidden: true },
+    screwHost,
+    h("p", { class: "mb-panel-note", text: "Screw gauge: pitch 0.5 mm, 50 circular divisions, least count 0.01 mm. Corrected diameter d = pitch-scale reading + circular-scale reading − signed zero error." })
+  );
+
+  const tabBridge = h("button", { type: "button", class: "mb-tab active", "data-bench-tab": "bridge", text: "Bridge circuit" });
+  const tabScrew = h("button", { type: "button", class: "mb-tab", "data-bench-tab": "screw", text: "Wire diameter (screw gauge)" });
+  const bench = h("section", { class: "mb-bench", "aria-label": "Meter bridge apparatus" },
+    h("div", { class: "mb-bench-head" },
+      h("div", { class: "mb-tabs", role: "tablist", "aria-label": "Bench apparatus view" }, tabBridge, tabScrew),
+      h("span", { class: "mb-bench-hint", text: "Lift the jockey before moving it" })
+    ),
+    benchPanel,
+    screwPanel
+  );
+
+  const statusEl = h("div", { class: "mb-status", role: "status", "aria-live": "polite" });
+  const faultHost = h("div", { class: "mb-faults", role: "alert" });
+  const advisoryHost = h("div");
+
+  const sliders = new Map();
+  function makeSlider({ key, label, unit, min, max, step, digits }) {
+    const output = h("output", { "data-output": key });
+    const input = h("input", {
+      type: "range", min, max, step, value: 0,
+      "aria-label": label, "data-control": key
+    });
+    const format = (value) => `${Number(value).toFixed(digits)}${unit ? ` ${unit}` : ""}`;
+    const control = h("label", { class: "mb-control" },
+      h("span", { class: "mb-control-head" }, h("span", { text: label }), output),
+      input
+    );
+    input.addEventListener("input", () => {
+      output.textContent = format(input.value);
+      api.dispatch({ type: "set", key, value: Number(input.value) });
+    });
+    input.addEventListener("change", () => api.playSound("click"));
+    sliders.set(key, { input, output, format });
+    return control;
+  }
+
+  function makeToggle(key, label, checked) {
+    const input = h("input", { type: "checkbox", "data-control": key, checked });
+    const wrapper = h("label", { class: "mb-toggle" }, input, h("span", { text: label }));
+    input.addEventListener("change", () => {
+      api.dispatch({ type: "toggle", key });
+      api.playSound("click");
+    });
+    return { wrapper, input };
+  }
+
+  const toggleRefs = new Map();
+  function registerToggle(toggle) {
+    toggleRefs.set(toggle.input.dataset.control, toggle.input);
+    return toggle.wrapper;
+  }
+
+  const liveSection = h("section", { class: "mb-section" },
+    h("h3", { text: "Live Controls" }),
+    makeSlider({ key: "knownResistance", label: "Known resistance R", unit: "Ω", min: 2, max: 50, step: 0.1, digits: 1 }),
+    makeSlider({ key: "balanceLength", label: "Jockey length l", unit: "cm", min: 0, max: 100, step: 0.1, digits: 1 }),
+    h("div", { class: "mb-nudges" },
+      ...[["−1.0", -1], ["−0.1", -0.1], ["+0.1", 0.1], ["+1.0", 1]].map(([label, delta]) =>
+        h("button", {
+          type: "button", "data-nudge": delta,
+          "aria-label": `Move jockey ${label} cm`,
+          onclick: () => { api.dispatch({ type: "jockey-adjust", delta }); api.playSound("click"); }
+        }, `${label} cm`)
+      )
+    )
+  );
+
+  const telemetryItems = [
+    ["deflection", "Deflection"],
+    ["X", "X from current l"],
+    ["diameter", "Wire diameter d"],
+    ["rho", "Specific resistance ρ"]
+  ];
+  const telemetryRefs = new Map();
+  const telemetry = h("div", { class: "mb-telemetry" },
+    telemetryItems.map(([key, label]) => {
+      const valueEl = h("strong", { text: "—" });
+      telemetryRefs.set(key, valueEl);
+      return h("div", {}, h("span", { text: label }), valueEl);
+    })
+  );
+  liveSection.append(telemetry);
+
+  const gaugeSection = h("section", { class: "mb-section" },
+    h("h3", { text: "Wire Diameter — Screw Gauge" }),
+    makeSlider({ key: "wireLengthCm", label: "Wire coil length L", unit: "cm", min: 50, max: 150, step: 0.1, digits: 1 }),
+    makeSlider({ key: "pitchReading", label: "Pitch-scale divisions (0.5 mm)", unit: "div", min: 0, max: 20, step: 1, digits: 0 }),
+    makeSlider({ key: "circularDivision", label: "Circular-scale division", unit: "div", min: 0, max: 49, step: 1, digits: 0 }),
+    makeSlider({ key: "zeroErrorMm", label: "Signed zero error", unit: "mm", min: -0.03, max: 0.03, step: 0.01, digits: 2 }),
+    h("p", { class: "mb-help", text: "LC = pitch / 50 = 0.01 mm. Corrected d = pitch reading + circular reading − signed zero error." })
+  );
+
+  const faultSection = h("section", { class: "mb-section" },
+    h("h3", { text: "Circuit Checks & Faults" }),
+    h("div", { class: "mb-toggles" },
+      registerToggle(makeToggle("keyClosed", "Plug key closed", true)),
+      registerToggle(makeToggle("polarityReversed", "Reversed battery polarity", false)),
+      registerToggle(makeToggle("looseContact", "Loose copper strip contact", false)),
+      registerToggle(makeToggle("jockeyScraped", "Jockey scraped / wire heating", false))
+    )
+  );
+
+  gaugeSection.hidden = true;
+  const drawer = h("aside", { class: "mb-drawer", "aria-label": "Controls and telemetry" },
+    statusEl, faultHost, advisoryHost, liveSection, gaugeSection, faultSection
+  );
+  root.append(h("div", { class: "mb-layout" }, bench, drawer));
+
+  const initial = api.getState();
+  const meterBridge = mountMeterBridge(bridgeHost, {
+    knownResistance: initial.knownResistance,
+    unknownResistance: initial.trueUnknownResistance,
+    balanceLength: initial.balanceLength,
+    showSolution: false
+  });
+  const galvo = mountCenterZeroGalvanometer(galvoHost, { range: CONSTANTS.GALVANOMETER_RANGE_DIV.value, value: 0 });
+  const resistanceBox = mountResistanceBox(boxHost, resistanceDigits(initial.knownResistance));
+  const battery = mountBatteryEliminator(batteryHost, { voltage: 2, on: true, reversed: false });
+  const plugKey = mountPlugKey(plugKeyHost, { closed: true });
+  const wireRouter = mountWireRouter(wireHost, { sag: 35, polarity: true });
+  const screwGauge = mountScrewGauge(screwHost, {
+    pitchReading: initial.pitchReading,
+    circularDivision: initial.circularDivision,
+    zeroError: initial.zeroErrorMm
+  });
+  const instruments = [meterBridge, galvo, resistanceBox, battery, plugKey, wireRouter, screwGauge];
+
+  function selectTab(name) {
+    const isBridge = name !== "screw";
+    benchPanel.hidden = !isBridge;
+    screwPanel.hidden = isBridge;
+    gaugeSection.hidden = isBridge;
+    tabBridge.classList.toggle("active", isBridge);
+    tabScrew.classList.toggle("active", !isBridge);
+    tabBridge.setAttribute("aria-selected", String(isBridge));
+    tabScrew.setAttribute("aria-selected", String(!isBridge));
+  }
+  tabBridge.addEventListener("click", () => { selectTab("bridge"); api.playSound("click"); });
+  tabScrew.addEventListener("click", () => { selectTab("screw"); api.playSound("click"); });
+
+  let previousCriticalSignature = "";
+
+  function syncControls(state) {
+    for (const [key, control] of sliders) {
+      const value = Number(state[key]);
+      if (document.activeElement !== control.input || Number(control.input.value) !== value) {
+        control.input.value = String(value);
+      }
+      control.output.textContent = control.format(value);
+    }
+    for (const [key, input] of toggleRefs) {
+      input.checked = Boolean(state[key]);
+    }
+  }
+
+  function renderFaults(derived) {
+    faultHost.replaceChildren();
+    if (!derived.faults.length) return;
+    for (const fault of derived.faults) {
+      faultHost.append(h("div", { class: `mb-fault${fault.severity === "warning" ? " warning" : ""}`, "data-fault": fault.code },
+        h("strong", { text: FAULT_TITLES[fault.code] || fault.code.toUpperCase() }),
+        h("p", { text: `${fault.message} ${fault.hint}` })
+      ));
+    }
+    faultHost.append(h("button", {
+      type: "button", class: "danger", "data-qa": "reset-fault", text: "Reset Faults",
+      onclick: () => { api.dispatch({ type: "resetFaults" }); api.playSound("click"); api.showToast("Faults cleared — circuit restored"); }
+    }));
+  }
+
+  function render(state, providedDerived) {
+    const derived = providedDerived || evaluate(state);
+    syncControls(state);
+
+    meterBridge.render({
+      knownResistance: state.knownResistance,
+      unknownResistance: state.trueUnknownResistance,
+      balanceLength: state.balanceLength,
+      showSolution: false
+    });
+    galvo.render({ range: CONSTANTS.GALVANOMETER_RANGE_DIV.value, value: derived.deflectionDiv });
+    resistanceBox.render(resistanceDigits(state.knownResistance));
+    battery.render({ voltage: 2, on: true, reversed: state.polarityReversed });
+    plugKey.render({ closed: state.keyClosed });
+    wireRouter.render({ sag: 35, polarity: !state.polarityReversed });
+    screwGauge.render({
+      pitchReading: state.pitchReading,
+      circularDivision: state.circularDivision,
+      zeroError: state.zeroErrorMm
+    });
+
+    const signedDeflection = `${derived.deflectionDiv >= 0 ? "+" : ""}${derived.deflectionDiv.toFixed(1)} div`;
+    telemetryRefs.get("deflection").textContent = signedDeflection;
+    telemetryRefs.get("X").textContent = derived.derived.X_ohm === null ? "—" : `${derived.derived.X_ohm.toFixed(2)} Ω`;
+    telemetryRefs.get("diameter").textContent = `${derived.diameterMm.toFixed(2)} mm`;
+    telemetryRefs.get("rho").textContent = derived.derived.resistivity_ohm_m === null
+      ? "—"
+      : `${(derived.derived.resistivity_ohm_m * 1e7).toFixed(3)} ×10⁻⁷ Ω·m`;
+
+    const critical = derived.faults.filter((fault) => fault.severity === "critical");
+    const criticalSignature = critical.map((fault) => fault.code).join("|");
+    if (criticalSignature && criticalSignature !== previousCriticalSignature) {
+      api.playSound("fault");
+    }
+    previousCriticalSignature = criticalSignature;
+
+    if (critical.length) {
+      statusEl.className = "mb-status fault";
+      statusEl.textContent = `FAULT • ${critical[0].message}`;
+      api.showToast(critical[0].message, true);
+    } else if (derived.atBalance) {
+      statusEl.className = "mb-status good";
+      statusEl.textContent = "NULL POINT • Galvanometer reads zero — ready to log the reading";
+    } else if (derived.pegged) {
+      statusEl.className = "mb-status warn";
+      statusEl.textContent = "PEGGED • Needle beyond ±30 div — move the jockey toward the null point";
+    } else if (!state.keyClosed) {
+      statusEl.className = "mb-status warn";
+      statusEl.textContent = "OPEN KEY • Close the plug key to send current through the bridge";
+    } else {
+      statusEl.className = "mb-status warn";
+      statusEl.textContent = `OFF BALANCE • Deflection ${signedDeflection} — adjust the jockey until the needle sits at 0`;
+    }
+
+    renderFaults(derived);
+    advisoryHost.replaceChildren();
+    for (const advisory of [...(derived.advisories || []), ...(derived.logBlockReason && !derived.atBalance ? [derived.logBlockReason] : [])]) {
+      advisoryHost.append(h("p", { class: "mb-advisory", text: advisory }));
+    }
+  }
+
+  return {
+    render,
+    resize() {
+      for (const instrument of instruments) instrument.resize();
+    },
+    destroy() {
+      for (const instrument of instruments) instrument.destroy();
+      style.remove();
+      root.remove();
+    }
+  };
+}

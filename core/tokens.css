@@ -103,7 +103,7 @@ input[type="number"], input[type="text"], select { min-height: 40px; border: 1px
 .grapher { overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
 .grapher-svg { display: block; width: 100%; height: auto; }
 .graph-title { font: 600 15px var(--font-sans); }
-.graph-tick { fill: var(--text-secondary); font: 11px var(--font-mono); }
+.graph-tick { fill: var(--text-primary); font: 11px var(--font-mono); }
 .graph-axis-label { fill: var(--text-secondary); font: 12px var(--font-sans); }
 .graph-point-label { fill: var(--text-secondary); font: 10px var(--font-mono); }
 .grapher-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 16px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font: 12px var(--font-mono); }

@@ -109,14 +109,14 @@ export function linearTicks({
   return ticks;
 }
 
-export function brassTerminal(cx, cy, label, polarity = "") {
+export function brassTerminal(cx, cy, label, polarity = "", labelDy = 28) {
   return group({ class: "binding-terminal" }, [
     circle(cx, cy, 12, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
     circle(cx, cy, 7, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }),
     circle(cx, cy, 2.5, { fill: "var(--inst-bezel)" }),
-    label ? text(label, cx, cy + 28, {
+    label ? text(label, cx, cy + labelDy, {
       fill: "var(--text-secondary)",
-      "font-size": 13,
+      "font-size": 14,
       "font-family": "var(--font-mono)",
       "text-anchor": "middle"
     }) : null,
@@ -139,7 +139,7 @@ export function instrumentTitle(title, subtitle, x = 24, y = 30) {
     }),
     subtitle ? text(subtitle, x, y + 22, {
       fill: "var(--text-secondary)",
-      "font-size": 13,
+      "font-size": 15,
       "font-family": "var(--font-mono)",
       "letter-spacing": "0.03em"
     }) : null

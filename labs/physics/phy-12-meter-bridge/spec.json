@@ -1,0 +1,251 @@
+{
+  "id": "phy-12-meter-bridge",
+  "title": "Meter Bridge: Unknown Resistance & Specific Resistance",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Current Electricity",
+  "aim": "To determine the unknown resistance X of a given wire using a metre bridge and hence find the specific resistance (resistivity) ρ of its material using a screw gauge for the wire diameter.",
+  "sign_convention": "Lengths are measured along the 100 cm bridge wire from the left (known-resistance) gap. R and X are positive resistances and the bridge is balanced when the centre-zero galvanometer reads zero deflection: X = R(100 − l)/l with l in cm.",
+  "instruments": [
+    "MeterBridge",
+    "CenterZeroGalvanometer",
+    "ResistanceBox",
+    "BatteryEliminator",
+    "PlugKey",
+    "WireRouter",
+    "ScrewGauge"
+  ],
+  "constants": {
+    "BRIDGE_WIRE_LENGTH_CM": {
+      "value": 100,
+      "unit": "cm",
+      "symbol": "L_wire",
+      "description": "Length of the uniform metre-bridge resistance wire between the two gaps."
+    },
+    "GALVANOMETER_RANGE_DIV": {
+      "value": 30,
+      "unit": "div",
+      "symbol": "theta_range",
+      "description": "Full deflection range of the centre-zero galvanometer on either side of zero."
+    },
+    "SCREW_GAUGE_PITCH_MM": {
+      "value": 0.5,
+      "unit": "mm",
+      "symbol": "p",
+      "description": "Pitch of the screw gauge: axial advance per full rotation of the circular scale."
+    },
+    "SCREW_GAUGE_CIRCULAR_DIVISIONS": {
+      "value": 50,
+      "unit": "div",
+      "symbol": "N",
+      "description": "Number of equal divisions on the circular scale of the screw gauge."
+    },
+    "SCREW_GAUGE_LEAST_COUNT_MM": {
+      "value": 0.01,
+      "unit": "mm",
+      "symbol": "LC",
+      "description": "Least count of the screw gauge = pitch / circular divisions = 0.5 mm / 50."
+    },
+    "TRUE_UNKNOWN_RESISTANCE_OHM": {
+      "value": 15,
+      "unit": "ohm",
+      "symbol": "X_true",
+      "description": "Hidden reference resistance used only to report percentage error."
+    },
+    "TRUE_RESISTIVITY_OHM_M": {
+      "value": 0.00000047123889803846896,
+      "unit": "ohm m",
+      "symbol": "rho_true",
+      "description": "Hidden reference resistivity of the constantan wire used only for percentage error."
+    }
+  },
+  "parameters": [
+    {
+      "key": "knownResistance",
+      "label": "Known resistance R (resistance box)",
+      "unit": "ohm",
+      "min": 2,
+      "max": 50,
+      "step": 0.1,
+      "default": 10,
+      "least_count": 0.1
+    },
+    {
+      "key": "balanceLength",
+      "label": "Jockey balancing length l",
+      "unit": "cm",
+      "min": 0,
+      "max": 100,
+      "step": 0.1,
+      "default": 40,
+      "least_count": 0.1
+    },
+    {
+      "key": "wireLengthCm",
+      "label": "Length L of the unknown wire coil",
+      "unit": "cm",
+      "min": 50,
+      "max": 150,
+      "step": 0.1,
+      "default": 100,
+      "least_count": 0.1
+    },
+    {
+      "key": "pitchReading",
+      "label": "Screw gauge pitch-scale divisions",
+      "unit": "div",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 0,
+      "least_count": 0.5
+    },
+    {
+      "key": "circularDivision",
+      "label": "Screw gauge circular-scale division",
+      "unit": "div",
+      "min": 0,
+      "max": 49,
+      "step": 1,
+      "default": 20,
+      "least_count": 0.01
+    },
+    {
+      "key": "zeroErrorMm",
+      "label": "Signed screw gauge zero error",
+      "unit": "mm",
+      "min": -0.03,
+      "max": 0.03,
+      "step": 0.01,
+      "default": 0,
+      "least_count": 0.01
+    }
+  ],
+  "outputs": [
+    {
+      "key": "X_ohm",
+      "label": "Unknown resistance X",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "rho_ohm_m",
+      "label": "Specific resistance rho",
+      "unit": "ohm m",
+      "precision": 4
+    },
+    {
+      "key": "diameter_mm",
+      "label": "Wire diameter d",
+      "unit": "mm",
+      "precision": 2
+    },
+    {
+      "key": "ratio",
+      "label": "Resistance-arm ratio l/(100 - l)",
+      "unit": "1",
+      "precision": 4
+    }
+  ],
+  "equations": [
+    {
+      "id": "meter-bridge-balance",
+      "expression": "X = R (100 - l) / l",
+      "latex": "X = R\\frac{100-l}{l}",
+      "variables": ["X", "R", "l"]
+    },
+    {
+      "id": "meter-bridge-ratio",
+      "expression": "l / (100 - l) = R / X",
+      "latex": "\\frac{l}{100-l} = \\frac{R}{X}",
+      "variables": ["l", "R", "X"]
+    },
+    {
+      "id": "specific-resistance",
+      "expression": "rho = X pi r^2 / L = X pi d^2 / (4 L)",
+      "latex": "\\rho = \\frac{X \\pi r^{2}}{L} = \\frac{X \\pi d^{2}}{4L}",
+      "variables": ["rho", "X", "r", "d", "L"]
+    },
+    {
+      "id": "percentage-error",
+      "expression": "percentage error = |X_measured - X_true| / X_true * 100",
+      "latex": "\\%\\,\\text{error} = \\frac{|X_{\\text{measured}} - X_{\\text{true}}|}{X_{\\text{true}}} \\times 100",
+      "variables": ["X_measured", "X_true"]
+    }
+  ],
+  "faults": [
+    {
+      "code": "galvanometer_pegged_one_side",
+      "trigger_description": "Jockey is more than about 25 cm from the null point, driving the galvanometer above 30 divisions.",
+      "severity": "warning",
+      "diagnostic_hint": "Move the jockey back toward the estimated null point; a pegged needle means the bridge is far from balance."
+    },
+    {
+      "code": "jockey_scraped_wire_heating",
+      "trigger_description": "Jockey is dragged along the resistance wire instead of being lifted (Jockey Scraped toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Lift the jockey before moving it. Scraping changes the wire cross-section and heats the wire, so the deflection drifts and no stable null exists."
+    },
+    {
+      "code": "loose_copper_strip_contact",
+      "trigger_description": "A loose copper strip or binding-post contact makes the circuit intermittent (Loose Contact toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Tighten the copper strip and all binding posts. Intermittent contact produces an unstable, jumping galvanometer reading that never settles at zero."
+    },
+    {
+      "code": "reversed_emf_polarity",
+      "trigger_description": "Battery eliminator leads are connected with reversed polarity (Reversed Polarity toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Interchange the battery terminals so conventional current enters the positive terminal through the key. With reversed polarity the galvanometer is driven hard to the negative side and cannot locate the null."
+    },
+    {
+      "code": "key_open_no_current",
+      "trigger_description": "The plug key is open, so no current flows through the bridge wire.",
+      "severity": "warning",
+      "diagnostic_hint": "Insert the plug in the key to close the circuit. An open key gives zero deflection at every jockey position, which is a false balance."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "R_ohm", "header": "Known R", "unit": "Ω", "derived": false, "decimals": 1 },
+      { "key": "l_cm", "header": "Balancing length ℓ", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "ratio", "header": "ℓ\u00A0/\u00A0(100\u00A0−\u00A0ℓ)", "unit": "1", "derived": true, "decimals": 3 },
+      { "key": "X_ohm", "header": "Unknown resistance X", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "diameter_mm", "header": "Wire diameter d", "unit": "mm", "derived": false, "decimals": 2 },
+      { "key": "L_cm", "header": "Wire length L", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "rho_ohm_m", "header": "Specific resistance ρ", "unit": "Ω·m", "derived": true }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "R_ohm",
+    "y_key": "ratio",
+    "x_label": "Known resistance R",
+    "y_label": "l / (100 - l)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = 1/X (ohm^-1), so X = 1 / slope"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"knownResistance\"]", "value": 15 },
+      { "type": "set_input", "selector": "[data-control=\"balanceLength\"]", "value": 50 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"knownResistance\"]", "value": 20 },
+      { "type": "set_input", "selector": "[data-control=\"balanceLength\"]", "value": 57.1 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"knownResistance\"]", "value": 30 },
+      { "type": "set_input", "selector": "[data-control=\"balanceLength\"]", "value": 66.7 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-stage=\"record\"]" },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}

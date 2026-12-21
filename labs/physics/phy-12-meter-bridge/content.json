@@ -1,0 +1,173 @@
+{
+  "lab_id": "phy-12-meter-bridge",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Current Electricity",
+    "section": "Metre bridge and resistivity by Ohm's law (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A one-metre uniform wire turns an unknown resistance into a length you can read with a ruler.",
+    "core_intuition": "The metre bridge is a practical form of the Wheatstone bridge. A uniform resistance wire of length 100 cm carries a jockey that taps the potential at a chosen length l. When the centre-zero galvanometer reads zero, the ratio of resistances in the two gaps equals the ratio of the wire lengths: R/X = l/(100 - l). Knowing R from the resistance box and reading l at balance gives X = R(100 - l)/l. Repeating for several R values and plotting l/(100 - l) against R gives a straight line whose slope is 1/X. The specific resistance of the wire material follows from X = rho L / A, where the diameter d is measured with a screw gauge (least count 0.01 mm) and the coil length L with a metre scale.",
+    "equation_ids": ["meter-bridge-balance", "meter-bridge-ratio", "specific-resistance", "percentage-error"],
+    "sign_convention_note": "Measure l along the wire from the left gap, where the known resistance R is connected. Both gaps behave as positive resistances, so the bridge balances when the galvanometer deflection is exactly zero; no negative lengths are used in this experiment.",
+    "key_takeaways": [
+      "At balance the galvanometer reads zero and X = R(100 - l)/l, with l measured in cm from the known-resistance end.",
+      "Keep l between 30 cm and 70 cm: very short lengths magnify end-resistance and contact errors.",
+      "The l/(100 - l) versus R graph is linear with slope 1/X, so X = 1/slope.",
+      "Screw gauge least count = pitch / circular divisions = 0.5 mm / 50 = 0.01 mm; subtract the signed zero error.",
+      "Resistivity rho = X pi d^2 / (4L) with d in metres and L in metres gives ohm metres."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Metre bridge", "role": "Wheatstone bridge with a 100 cm uniform constantan resistance wire and 10 major scale divisions per 10 cm", "range_or_spec": "wire length 100 cm, copper strips of negligible resistance" },
+    { "name": "Centre-zero galvanometer", "role": "Null detector connected between the jockey and the junction of the two gaps", "range_or_spec": "30-0-30 divisions, centre zero" },
+    { "name": "Decade resistance box", "role": "Supplies the known resistance R in the left gap", "range_or_spec": "2 ohm to 50 ohm in steps of 0.1 ohm" },
+    { "name": "Battery eliminator", "role": "Regulated 2 V DC source driving current through the bridge", "range_or_spec": "2 V DC, 1 A" },
+    { "name": "Plug key", "role": "Closes the circuit only while a reading is being taken", "range_or_spec": "One-way tapping key with plug" },
+    { "name": "Wire router leads", "role": "Red and blue flexible copper leads connecting source, gaps and galvanometer", "range_or_spec": "Low-resistance colour-coded leads" },
+    { "name": "Screw gauge", "role": "Measures the diameter d of the unknown wire", "range_or_spec": "Pitch 0.5 mm, 50 circular divisions, least count 0.01 mm" },
+    { "name": "Unknown resistance wire coil", "role": "Coil whose resistance X and material resistivity rho are to be determined", "range_or_spec": "Constantan wire, measured length L = 100.0 cm" }
+  ],
+  "procedure_steps": [
+    "Confirm the metre bridge wire is 100 cm long and uniform, and that all copper strips and binding posts are tight.",
+    "Connect the known resistance R from the resistance box in the left gap and the unknown coil X in the right gap.",
+    "Connect the battery eliminator through the closed plug key across the bridge ends, and the centre-zero galvanometer between the jockey and the junction of the gaps.",
+    "Set R = 10.0 ohm, close the plug key, and gently touch the jockey along the wire to find the length l where the galvanometer reads zero. Never drag the jockey while it touches the wire.",
+    "Record R and l, compute X = R(100 - l)/l, and repeat for at least five values of R between 2 ohm and 50 ohm.",
+    "For each trial, check that l lies between 30 cm and 70 cm; adjust R if the balance length falls outside this window.",
+    "Measure the diameter d of the wire with the screw gauge at three different places, correct each reading for zero error, and take the mean.",
+    "Measure the length L of the unknown wire coil with a metre scale and calculate rho = X pi d^2 / (4L).",
+    "Plot l/(100 - l) against R, draw the best-fit line, and obtain X = 1/slope. Compare with the trial-mean value."
+  ],
+  "precautions": [
+    "Keep the plug key closed only while taking an observation to avoid heating the bridge wire.",
+    "Always lift the jockey before moving it; dragging scrapes the wire and changes its resistance.",
+    "Ensure all terminals, copper strips and plugs are clean and tight so contact resistance stays negligible.",
+    "Choose R so that the balancing length lies between 30 cm and 70 cm for the smallest percentage error.",
+    "Read the metre bridge scale at eye level to avoid parallax, and correct the screw gauge readings for zero error.",
+    "Do not reverse the battery polarity or connect the galvanometer without checking the deflection direction first."
+  ],
+  "sources_of_error": [
+    "End resistances at the copper strips and binding posts are not strictly zero, which shifts the effective 100 cm length.",
+    "The bridge wire may be non-uniform in cross-section along its length.",
+    "Heating of the wire when current flows for a long time changes its resistance during readings.",
+    "Scraping the jockey on the wire alters its cross-section locally and produces erratic null points.",
+    "Screw gauge backlash and zero error affect the measured diameter, which enters rho as d squared."
+  ],
+  "worked_example": {
+    "given": {
+      "R": 10,
+      "l_cm": 40,
+      "diameter_mm": 0.2,
+      "L_cm": 100
+    },
+    "steps": [
+      "At balance, X = R(100 - l)/l = 10 x (100 - 40) / 40 = 10 x 60 / 40 = 15.0 ohm.",
+      "Wire radius r = d/2 = 0.20 mm / 2 = 0.10 mm = 1.0 x 10^-4 m.",
+      "Cross-sectional area A = pi r^2 = pi x (1.0 x 10^-4)^2 = 3.1416 x 10^-8 m^2.",
+      "Coil length L = 100 cm = 1.00 m, so rho = X A / L = 15.0 x 3.1416 x 10^-8 / 1.00 = 4.712 x 10^-7 ohm m.",
+      "Plotting l/(100 - l) = 40/60 = 0.667 against R = 10 ohm gives a slope of 1/X = 0.0667 ohm^-1, confirming X = 15.0 ohm."
+    ],
+    "final_answer": 4.7124e-7,
+    "unit": "ohm m"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is the metre bridge called a practical form of the Wheatstone bridge?",
+      "expected_concepts": ["Wheatstone bridge", "balance condition", "ratio of wire lengths"],
+      "model_answer": "The two gaps and the two parts of the uniform bridge wire form the four arms of a Wheatstone bridge. At balance the galvanometer carries no current, so R/X equals the ratio of the wire lengths l/(100 - l).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "In your latest trial, R was {{latest.R_ohm}} ohm and the jockey balanced at l = {{latest.l_cm}} cm. Show how this gives X = {{latest.X_ohm}} ohm.",
+      "expected_concepts": ["X = R(100 - l)/l", "substitution", "units"],
+      "model_answer": "Substitute into X = R(100 - l)/l = {{latest.R_ohm}} x (100 - {{latest.l_cm}}) / {{latest.l_cm}} = {{latest.X_ohm}} ohm, which matches the logged derived column.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Your recorded trials have balancing lengths such as {{latest.l_cm}} cm. Why should the balance point be kept between 30 cm and 70 cm?",
+      "expected_concepts": ["percentage error", "end resistance", "uniform sensitivity"],
+      "model_answer": "Near the ends l approaches 0 or 100 cm, so a small error in l causes a large percentage error in X and end resistances of the copper strips become significant. The middle region keeps the bridge sensitive and the percentage error small.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Why is the bridge wire made of manganin or constantan rather than copper?",
+      "expected_concepts": ["high resistivity", "low temperature coefficient", "uniform wire"],
+      "model_answer": "These alloys have a high resistivity and a very low temperature coefficient of resistance, so the wire does not heat appreciably and its resistance stays stable during the experiment.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v5",
+      "question": "If the galvanometer is replaced by a 60 W lamp in a balanced metre bridge, what happens when the jockey is moved slightly away from the null point?",
+      "expected_concepts": ["null point", "unbalanced bridge", "current through junction"],
+      "model_answer": "At balance no current flows through the junction, so the lamp stays off. Moving the jockey slightly makes the bridge unbalanced, a small current flows and the lamp glows dimly; farther away it may glow brightly and risk burning out.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Your mean unknown resistance is {{result.X_ohm}} ohm from the trials. If the battery polarity is reversed, does the null point change, and what happens to the galvanometer deflection?",
+      "expected_concepts": ["balance unchanged", "deflection reverses", "polarity"],
+      "model_answer": "The balance condition depends only on resistance ratios, so the null length is unchanged in theory. In practice reversing the battery reverses the deflection direction and in this simulation the reversed leads drive the galvanometer hard negative; the leads must be corrected.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "You measured a wire diameter of {{latest.diameter_mm}} mm with the screw gauge. How does the least count of the screw gauge limit the accuracy of rho?",
+      "expected_concepts": ["least count 0.01 mm", "d squared", "percentage error"],
+      "model_answer": "The screw gauge least count is pitch / circular divisions = 0.5 mm / 50 = 0.01 mm. Since rho depends on d^2, the percentage error in rho is about twice the percentage error in d, so the diameter must be measured at several places and averaged.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v8",
+      "question": "Why must the jockey be lifted before it is moved along the bridge wire?",
+      "expected_concepts": ["scraping", "wire cross-section", "heating", "drift"],
+      "model_answer": "Dragging the jockey scrapes the wire, changes its cross-section and produces local heating. The resistance per unit length then stops being uniform and the null point drifts, making readings unreliable.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Writing X = R l / (100 - l) for a bridge where R is in the left gap and l is measured from the left end.",
+      "correction": "The left gap R corresponds to length l, so R/X = l/(100 - l) and therefore X = R(100 - l)/l.",
+      "quick_check": "If R = 10 ohm and l = 40 cm, X = 10 x 60/40 = 15 ohm, not 6.67 ohm."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming the bridge remains balanced when the cell and galvanometer are interchanged in any unbalanced network.",
+      "correction": "In a Wheatstone bridge, interchanging the cell and galvanometer preserves the balance condition, but the null length is still set by the same resistance ratio; an unbalanced bridge remains unbalanced.",
+      "quick_check": "Balance requires P/Q = R/S regardless of which diagonal holds the cell."
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Ignoring the sign of the screw gauge zero error or adding it instead of subtracting it.",
+      "correction": "Corrected reading = observed reading - signed zero error. Positive zero error is subtracted; negative zero error is added.",
+      "quick_check": "Observed 0.20 mm with zero error +0.01 mm gives 0.19 mm."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Using diameter in mm and length in cm directly in rho = X pi d^2 / (4L).",
+      "correction": "Convert d to metres (multiply mm by 10^-3) and L to metres (multiply cm by 10^-2) before computing rho in ohm metres.",
+      "quick_check": "0.20 mm = 2.0 x 10^-4 m; L = 100 cm = 1.00 m."
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Believing a zero galvanometer reading always means the bridge is balanced.",
+      "correction": "An open plug key or a broken connection also gives zero deflection at every jockey position. Confirm current flows and the deflection changes on either side of the null before logging.",
+      "quick_check": "If the needle stays at zero for all jockey positions, check the plug key first."
+    }
+  ]
+}

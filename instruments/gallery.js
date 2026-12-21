@@ -3,13 +3,14 @@ import { addObservation, getObservations } from "../core/store.js";
 import { mountGrapher } from "../core/grapher.js";
 import {
   mountAnalogAmmeter, mountAnalogVoltmeter, mountCenterZeroGalvanometer,
-  mountSlidingRheostat, mountResistanceBox, mountWireRouter, mountMeterBridge
+  mountSlidingRheostat, mountResistanceBox, mountWireRouter, mountMeterBridge,
+  mountBatteryEliminator, mountPlugKey
 } from "./electrical/instruments.js";
 import { mountOpticalBench, mountRayTracer2D } from "./optics/instruments.js";
 import { mountVernierCaliper, mountScrewGauge } from "./optics/instruments.js";
 import {
   mountGraduatedBurette, mountConicalFlask, mountVolumetricPipette,
-  mountBunsenBurner, mountTestTubeRack
+  mountBunsenBurner, mountTestTubeRack, mountDropperBottle
 } from "./chemistry/instruments.js";
 import {
   mountCompoundMicroscope, mountSlidePrepTray, mountPotatoOsmometer
@@ -78,6 +79,22 @@ const definitions = [
       { key: "balanceLength", label: "Jockey position l", min: 0, max: 100, step: 0.1, unit: "cm" }
     ],
     note: "X = R(100 − l)/l; the null estimate updates with the known and unknown gaps."
+  },
+  {
+    id: "battery-eliminator", group: "Physics · Electrical", name: "Battery Eliminator", mount: mountBatteryEliminator,
+    initial: { voltage: 2, on: true, reversed: false },
+    controls: [
+      { key: "voltage", label: "Regulated output", min: 0.5, max: 12, step: 0.5, unit: "V" },
+      { key: "on", label: "Output on", type: "checkbox" },
+      { key: "reversed", label: "Reverse polarity", type: "checkbox" }
+    ],
+    note: "Regulated 2 V / 1 A DC supply with red and black terminals; reversed polarity flips the binding posts."
+  },
+  {
+    id: "plug-key", group: "Physics · Electrical", name: "Plug Key", mount: mountPlugKey,
+    initial: { closed: true },
+    controls: [{ key: "closed", label: "Plug inserted (closed)", type: "checkbox" }],
+    note: "One-way tapping key; lifting the plug breaks the circuit completely."
   },
   {
     id: "optical-bench", group: "Physics · Optics", name: "Optical Bench & Convex Lens", mount: mountOpticalBench,
@@ -160,16 +177,29 @@ const definitions = [
     note: "Independent glass tubes sit in a wooden rack with visible sample colours."
   },
   {
+    id: "dropper-bottle", group: "Chemistry · Glassware", name: "Dropper Bottle", mount: mountDropperBottle,
+    initial: { label: "DIL. H₂SO₄", fillLevel: 0.72, liquidColor: "#cfe8ff", lifted: false },
+    controls: [
+      { key: "fillLevel", label: "Fill level", min: 0, max: 1, step: 0.01, unit: "fraction" },
+      { key: "lifted", label: "Dropper lifted", type: "checkbox" }
+    ],
+    note: "Reagent bottle with boro-silicate pipette and rubber teat; used for acids, stains, and indicators."
+  },
+  {
     id: "compound-microscope", group: "Biology · Microscopy", name: "Compound Microscope", mount: mountCompoundMicroscope,
-    initial: { eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0 },
+    initial: { eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0, specimen: "onion", overstained: false, bubble: false, cracked: false },
     controls: [
       { key: "eyepiece", label: "Eyepiece magnification", min: 1, max: 20, step: 1, unit: "×" },
       { key: "objective", label: "Objective magnification", min: 1, max: 100, step: 1, unit: "×" },
       { key: "focus", label: "Fine focus", min: 0, max: 1, step: 0.001, unit: "plane" },
       { key: "stageX", label: "Stage X", min: -10, max: 10, step: 0.1, unit: "mm" },
-      { key: "stageY", label: "Stage Y", min: -10, max: 10, step: 0.1, unit: "mm" }
+      { key: "stageY", label: "Stage Y", min: -10, max: 10, step: 0.1, unit: "mm" },
+      { key: "specimen", label: "Specimen", type: "select", options: [["onion", "Onion epidermis"], ["mitosis", "Onion root tip • mitosis"]] },
+      { key: "coverslipMode", label: "Coverslip placement", type: "select", options: [["angled", "Angled at 45°"], ["dropped", "Dropped flat"]] },
+      { key: "stainMinutes", label: "Acetocarmine staining time", min: 1, max: 10, step: 0.5, unit: "min" },
+      { key: "slideCracked", label: "Slide cracked", type: "checkbox" }
     ],
-    note: "Total magnification = eyepiece × objective; focus blur is continuous around the focal plane."
+    note: "Total magnification = eyepiece × objective; focus blur is continuous around the focal plane. Stain >6 min collapses contrast; coarse knob at 40× cracks the slide."
   },
   {
     id: "slide-prep-tray", group: "Biology · Specimens", name: "Slide Prep Tray", mount: mountSlidePrepTray,
@@ -323,12 +353,12 @@ function makeIntro(actions = null) {
   const description = document.createElement("p");
   description.textContent = qaMode
     ? "Electrical, volumetric, and microscopy apparatus — log a reading, then open the practical record."
-    : "Nineteen parametric instruments for the NCERT/CBSE virtual laboratory. Every scale, wire, meniscus, ray, and focal plane is rendered locally with SVG or HiDPI Canvas 2D.";
+    : "Twenty-two parametric instruments for the NCERT/CBSE virtual laboratory. Every scale, wire, meniscus, ray, and focal plane is rendered locally with SVG or HiDPI Canvas 2D.";
   copy.append(eyebrow, title, description);
   if (actions) copy.append(actions);
   const stats = document.createElement("div");
   stats.className = "kit-stats";
-  for (const [value, label] of [["19", "instruments"], ["3", "subjects"], ["0", "dependencies"]]) {
+  for (const [value, label] of [[String(definitions.length), "instruments"], ["3", "subjects"], ["0", "dependencies"]]) {
     const stat = document.createElement("div");
     const strong = document.createElement("strong");
     strong.textContent = value;

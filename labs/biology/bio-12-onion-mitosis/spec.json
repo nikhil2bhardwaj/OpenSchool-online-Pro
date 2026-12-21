@@ -1,0 +1,271 @@
+{
+  "id": "bio-12-onion-mitosis",
+  "title": "Compound Microscopy: Stages of Mitosis in Onion Root Tip",
+  "class": 12,
+  "subject": "biology",
+  "chapter": "Cell Cycle & Cell Division — Class 11/12 Practical",
+  "aim": "To prepare a temporary acetocarmine-stained mount of an onion (Allium cepa) root tip, locate the meristematic zone under a compound microscope at 400× total magnification, identify and count cells in interphase, prophase, metaphase, anaphase and telophase in representative fields, and hence calculate the mitotic index.",
+  "sign_convention": "Total magnification is the product of eyepiece and objective magnifications (M_total = M_eye × M_objective; 10× eyepiece with a 40× objective gives 400×). The mitotic index is the number of dividing cells expressed as a percentage of all cells scored: MI = (N_dividing / N_total) × 100, where N_dividing = prophase + metaphase + anaphase + telophase. Dividing cells are scored only in the meristematic zone; cells in the elongation zone are all in interphase. A field is countable only when it is sharply focused, free of air bubbles, not overstained and contains at least five cells.",
+  "instruments": [
+    "CompoundMicroscope",
+    "SlidePrepTray",
+    "DropperBottle"
+  ],
+  "constants": {
+    "STANDARD_EYEPIECE_MAGNIFICATION": {
+      "value": 10,
+      "unit": "x",
+      "symbol": "M_eye",
+      "description": "Standard 10x eyepiece used while counting root tip cells at 400x total magnification."
+    },
+    "STANDARD_OBJECTIVE_MAGNIFICATION": {
+      "value": 40,
+      "unit": "x",
+      "symbol": "M_obj",
+      "description": "Standard 40x high-dry objective used to resolve mitotic stages."
+    },
+    "HIGH_EYEPIECE_MAGNIFICATION": {
+      "value": 15,
+      "unit": "x",
+      "symbol": "M_eye15",
+      "description": "15x eyepiece option; with the 40x objective it gives 600x total magnification."
+    },
+    "OIL_OBJECTIVE_MAGNIFICATION": {
+      "value": 100,
+      "unit": "x",
+      "symbol": "M_oil",
+      "description": "100x oil-immersion objective; gives 1000x-1500x and only a few cells per field."
+    },
+    "FIELD_RADIUS_AT_400X_UM": {
+      "value": 45,
+      "unit": "µm",
+      "symbol": "r_400",
+      "description": "Effective radius of the representative high-power field at 400x; field radius scales inversely with total magnification."
+    },
+    "MERISTEM_START_Y_UM": {
+      "value": 20,
+      "unit": "µm",
+      "symbol": "y_meristem",
+      "description": "Specimen Y coordinate above which root tip cells lie in the dividing meristem zone; below it cells elongate and do not divide."
+    },
+    "ACETOCARMINE_OPTIMAL_MIN": {
+      "value": 4,
+      "unit": "min",
+      "symbol": "t_stain",
+      "description": "Recommended acetocarmine staining time for crisp chromatin contrast."
+    },
+    "ACETOCARMINE_OVERSTAIN_MIN": {
+      "value": 6,
+      "unit": "min",
+      "symbol": "t_overstain",
+      "description": "Staining time above which acetocarmine overstains the root tip and collapses nuclear contrast."
+    },
+    "MIN_CELLS_TO_COUNT": {
+      "value": 5,
+      "unit": "cells",
+      "symbol": "N_min",
+      "description": "Minimum number of cells that must lie in the field for a representative mitotic index."
+    },
+    "STAGE_PAN_X_UM": {
+      "value": 16,
+      "unit": "µm",
+      "symbol": "dx_stage",
+      "description": "Specimen shift in micrometres per millimetre of stage X translation."
+    },
+    "STAGE_PAN_Y_UM": {
+      "value": 12,
+      "unit": "µm",
+      "symbol": "dy_stage",
+      "description": "Specimen shift in micrometres per millimetre of stage Y translation."
+    },
+    "FOCUS_TOLERANCE_400X": {
+      "value": 0.08,
+      "unit": "1",
+      "symbol": "delta_f",
+      "description": "Half-width of the sharp focal plane in normalised fine-focus units at 400x; it tightens as magnification rises."
+    }
+  },
+  "parameters": [
+    {
+      "key": "eyepiece",
+      "label": "Eyepiece magnification",
+      "unit": "x",
+      "min": 10,
+      "max": 15,
+      "step": 5,
+      "default": 10,
+      "least_count": 5
+    },
+    {
+      "key": "objective",
+      "label": "Objective magnification (40x high-dry / 100x oil)",
+      "unit": "x",
+      "min": 40,
+      "max": 100,
+      "step": 60,
+      "default": 40
+    },
+    {
+      "key": "fineFocus",
+      "label": "Fine focus (0.50 = sharp focal plane)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.5,
+      "least_count": 0.01
+    },
+    {
+      "key": "stageX",
+      "label": "Stage translation X",
+      "unit": "mm",
+      "min": -10,
+      "max": 10,
+      "step": 0.5,
+      "default": 8,
+      "least_count": 0.5
+    },
+    {
+      "key": "stageY",
+      "label": "Stage translation Y (meristem is positive)",
+      "unit": "mm",
+      "min": -10,
+      "max": 10,
+      "step": 0.5,
+      "default": 6.5,
+      "least_count": 0.5
+    },
+    {
+      "key": "stainMinutes",
+      "label": "Acetocarmine staining time",
+      "unit": "min",
+      "min": 1,
+      "max": 10,
+      "step": 0.5,
+      "default": 4,
+      "least_count": 0.5
+    }
+  ],
+  "outputs": [
+    {
+      "key": "totalMagnification",
+      "label": "Total magnification",
+      "unit": "x",
+      "precision": 0
+    },
+    {
+      "key": "totalCells",
+      "label": "Total cells scored in field",
+      "unit": "cells",
+      "precision": 0
+    },
+    {
+      "key": "dividingCells",
+      "label": "Dividing cells in field",
+      "unit": "cells",
+      "precision": 0
+    },
+    {
+      "key": "mitoticIndexPct",
+      "label": "Mitotic index",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "total-magnification",
+      "expression": "Total magnification = Eyepiece × Objective",
+      "latex": "M_{total} = M_{eye} \\times M_{objective}",
+      "variables": ["M_total", "M_eye", "M_objective"]
+    },
+    {
+      "id": "mitotic-index",
+      "expression": "Mitotic index (%) = (Dividing cells / Total cells) × 100",
+      "latex": "\\text{MI} = \\frac{N_{dividing}}{N_{total}} \\times 100",
+      "variables": ["MI", "N_dividing", "N_total"]
+    },
+    {
+      "id": "dividing-count",
+      "expression": "Dividing cells = Prophase + Metaphase + Anaphase + Telophase",
+      "latex": "N_{dividing} = N_P + N_M + N_A + N_T",
+      "variables": ["N_dividing", "N_P", "N_M", "N_A", "N_T"]
+    },
+    {
+      "id": "phase-frequency",
+      "expression": "Frequency of a phase (%) = (Cells in that phase / Dividing cells) × 100",
+      "latex": "f_{phase} = \\frac{N_{phase}}{N_{dividing}} \\times 100",
+      "variables": ["f_phase", "N_phase", "N_dividing"]
+    },
+    {
+      "id": "graph-slope-mi",
+      "expression": "Slope of Dividing cells vs Total cells = Mitotic index / 100",
+      "latex": "\\text{slope} = \\frac{N_{dividing}}{N_{total}} = \\frac{\\text{MI}}{100}",
+      "variables": ["slope", "MI", "N_dividing", "N_total"]
+    }
+  ],
+  "faults": [
+    {
+      "code": "coarse_knob_crash_40x_slide_crack",
+      "trigger_description": "The coarse focus knob is turned while a 40x or 100x objective is in position; the objective crashes into the coverslip and cracks the slide.",
+      "severity": "critical",
+      "diagnostic_hint": "Use only the fine focus knob at 40x and 100x: the working distance is less than a millimetre. Replace the cracked slide and re-mount a fresh root tip before counting."
+    },
+    {
+      "code": "air_bubble_artifact_coverslip",
+      "trigger_description": "The coverslip is dropped flat on the root tip instead of being lowered at 45 degrees with a needle, trapping an air bubble over the cells.",
+      "severity": "critical",
+      "diagnostic_hint": "Lower the coverslip at 45 degrees so it touches the stain, then support it with a needle and let it settle gently. An air bubble has a thick dark rim and refractile centre; remount the root tip to remove it."
+    },
+    {
+      "code": "overstained_acetocarmine_low_contrast",
+      "trigger_description": "Acetocarmine staining is continued beyond 6 minutes, so cytoplasm and chromatin merge into a deep crimson mass with low nuclear contrast.",
+      "severity": "critical",
+      "diagnostic_hint": "Stain the root tip for about 4 minutes (never more than 6 minutes), rinse in distilled water and warm gently without boiling. Replace the overstained tip with a freshly stained one."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "magnification", "header": "Total mag.", "unit": "x", "derived": true },
+      { "key": "totalCells", "header": "Total cells N", "unit": "1", "derived": true },
+      { "key": "interphaseCells", "header": "Interphase", "unit": "1", "derived": true },
+      { "key": "prophaseCells", "header": "Prophase", "unit": "1", "derived": true },
+      { "key": "metaphaseCells", "header": "Metaphase", "unit": "1", "derived": true },
+      { "key": "anaphaseCells", "header": "Anaphase", "unit": "1", "derived": true },
+      { "key": "telophaseCells", "header": "Telophase", "unit": "1", "derived": true },
+      { "key": "mitoticIndexPct", "header": "Mitotic index", "unit": "%", "derived": true }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "totalCells",
+    "y_key": "dividingCells",
+    "x_label": "Total cells scored N",
+    "y_label": "Dividing cells",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = Dividing cells / Total cells = Mitotic index / 100, so MI (%) = slope × 100 across the scored fields."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"stageX\"]", "value": -1 },
+      { "type": "set_input", "selector": "[data-control=\"stageY\"]", "value": 6 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"stageX\"]", "value": 2.5 },
+      { "type": "set_input", "selector": "[data-control=\"stageY\"]", "value": 5.5 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"stageX\"]", "value": 4.5 },
+      { "type": "set_input", "selector": "[data-control=\"stageY\"]", "value": 6 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"stainMinutes\"]", "value": 8 },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}

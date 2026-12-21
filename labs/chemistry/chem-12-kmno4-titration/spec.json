@@ -1,0 +1,231 @@
+{
+  "id": "chem-12-kmno4-titration",
+  "title": "KMnO₄ Titration: Oxalic Acid & Mohr's Salt",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Volumetric Analysis · d- and f-Block Elements",
+  "aim": "To standardise a potassium permanganate (KMnO₄) solution volumetrically against a primary standard — oxalic acid in warm dilute H₂SO₄ medium (self-indicator) or Mohr's salt at room temperature — and hence calculate the molarity and strength of the KMnO₄ solution.",
+  "sign_convention": "KMnO₄ is the titrant in the burette and the standard solution (M1, V1) is pipetted into the conical flask. In acidic medium MnO₄⁻ (n-factor 5) oxidises C₂O₄²⁻ (n-factor 2) and Fe²⁺ (n-factor 1): 2 M1 V1 = 5 M2 V2 for oxalic acid and M1 V1 = 5 M2 V2 for Mohr's salt, where M2 and V2 refer to KMnO₄. Because KMnO₄ is deeply coloured, every burette reading is taken at the upper meniscus.",
+  "instruments": [
+    "GraduatedBurette",
+    "ConicalFlask",
+    "VolumetricPipette",
+    "BunsenBurner",
+    "DropperBottle"
+  ],
+  "constants": {
+    "KMN04_TRUE_MOLARITY_M": {
+      "value": 0.02,
+      "unit": "mol/L",
+      "symbol": "M2_true",
+      "description": "Hidden reference molarity of the prepared KMnO₄ solution used only for percentage error."
+    },
+    "KMN04_MOLAR_MASS_G_MOL": {
+      "value": 158.034,
+      "unit": "g/mol",
+      "symbol": "M_KMnO4",
+      "description": "Molar mass of potassium permanganate used to convert molarity into strength in g/L."
+    },
+    "STANDARD_OXALIC_MOLARITY_M": {
+      "value": 0.1,
+      "unit": "mol/L",
+      "symbol": "M_ox",
+      "description": "Molarity of the standard oxalic acid solution pipetted into the flask."
+    },
+    "STANDARD_MOHR_MOLARITY_M": {
+      "value": 0.05,
+      "unit": "mol/L",
+      "symbol": "M_mohr",
+      "description": "Molarity of the standard Mohr's salt solution pipetted into the flask."
+    },
+    "BURETTE_CAPACITY_ML": {
+      "value": 50,
+      "unit": "mL",
+      "symbol": "V_burette",
+      "description": "Capacity of the graduated burette from the zero mark to the bottom graduation."
+    },
+    "BURETTE_LEAST_COUNT_ML": {
+      "value": 0.05,
+      "unit": "mL",
+      "symbol": "LC",
+      "description": "Least count of the graduated burette; readings are recorded to two decimal places."
+    },
+    "OXALIC_WARM_MIN_C": {
+      "value": 60,
+      "unit": "degC",
+      "symbol": "T_warm_min",
+      "description": "Lower end of the 60–70 °C warming window required before titrating oxalic acid."
+    },
+    "OXALIC_WARM_MAX_C": {
+      "value": 70,
+      "unit": "degC",
+      "symbol": "T_warm_max",
+      "description": "Upper end of the warming window; above 70 °C oxalic acid begins to decompose."
+    },
+    "ENDPOINT_MAX_EXCESS_ML": {
+      "value": 0.3,
+      "unit": "mL",
+      "symbol": "delta_V_max",
+      "description": "Largest excess of KMnO₄ beyond equivalence that still gives a pale persistent pink endpoint."
+    },
+    "ENDPOINT_TOLERANCE_ML": {
+      "value": 0.05,
+      "unit": "mL",
+      "symbol": "delta_V_tol",
+      "description": "Symmetry tolerance around equivalence treated as the pale-pink endpoint window."
+    },
+    "MENISCUS_OFFSET_ML": {
+      "value": 0.3,
+      "unit": "mL",
+      "symbol": "delta_V_meniscus",
+      "description": "Systematic difference between the lower-meniscus and upper-meniscus readings of deeply coloured KMnO₄."
+    }
+  },
+  "parameters": [
+    {
+      "key": "pipetteVolumeMl",
+      "label": "Standard solution pipetted V1 (volumetric pipette)",
+      "unit": "mL",
+      "min": 10,
+      "max": 25,
+      "step": 5,
+      "default": 20
+    },
+    {
+      "key": "buretteReadingMl",
+      "label": "Burette reading (volume of KMnO₄ delivered)",
+      "unit": "mL",
+      "min": 0,
+      "max": 50,
+      "step": 0.05,
+      "default": 0,
+      "least_count": 0.05
+    },
+    {
+      "key": "temperatureC",
+      "label": "Water-bath temperature of the flask (oxalic acid)",
+      "unit": "degC",
+      "min": 25,
+      "max": 80,
+      "step": 1,
+      "default": 65,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "titreVolumeMl",
+      "label": "Volume of KMnO4 used",
+      "unit": "mL",
+      "precision": 2
+    },
+    {
+      "key": "kmno4MolarityM",
+      "label": "Molarity of KMnO4",
+      "unit": "mol/L",
+      "precision": 4
+    },
+    {
+      "key": "kmno4StrengthGL",
+      "label": "Strength of KMnO4",
+      "unit": "g/L",
+      "precision": 3
+    }
+  ],
+  "equations": [
+    {
+      "id": "redox-oxalic",
+      "expression": "2 M1 V1 = 5 M2 V2",
+      "latex": "2 M_1 V_1 = 5 M_2 V_2",
+      "variables": ["M1", "V1", "M2", "V2"]
+    },
+    {
+      "id": "redox-mohr",
+      "expression": "M1 V1 = 5 M2 V2",
+      "latex": "M_1 V_1 = 5 M_2 V_2",
+      "variables": ["M1", "V1", "M2", "V2"]
+    },
+    {
+      "id": "kmno4-strength",
+      "expression": "strength (g/L) = M2 * 158.034",
+      "latex": "\\text{Strength} = M_2 \\times 158.034",
+      "variables": ["M2"]
+    },
+    {
+      "id": "titre-graph-slope",
+      "expression": "slope = V2 / V1 = 2 M1 / (5 M2)  (oxalic)  or  M1 / (5 M2)  (Mohr's salt)",
+      "latex": "\\text{slope} = \\frac{V_2}{V_1} = \\frac{2 M_1}{5 M_2}",
+      "variables": ["slope", "V1", "V2", "M1", "M2"]
+    }
+  ],
+  "faults": [
+    {
+      "code": "missing_dilute_h2so4_brown_mno2",
+      "trigger_description": "KMnO₄ is added to the flask while dilute H₂SO₄ has not been acidified into the medium.",
+      "severity": "critical",
+      "diagnostic_hint": "Add dilute H₂SO₄ dropwise with the dropper bottle before titrating. In neutral or alkaline medium MnO₄⁻ is reduced only to brown MnO₂, which clouds the flask and destroys any sharp endpoint."
+    },
+    {
+      "code": "temperature_too_low_oxalic_slow",
+      "trigger_description": "Oxalic acid is titrated below about 55 °C; the decolourisation is extremely slow before the first permanent pink drop.",
+      "severity": "critical",
+      "diagnostic_hint": "Warm the oxalic acid solution to 60–70 °C on the Bunsen burner before titrating. The reaction is autocatalysed by Mn²⁺ and stays sluggish at room temperature."
+    },
+    {
+      "code": "endpoint_overshoot_deep_magenta",
+      "trigger_description": "More than 0.30 mL of KMnO₄ has been added beyond the equivalence point, leaving a deep magenta solution.",
+      "severity": "critical",
+      "diagnostic_hint": "Deep magenta means excess KMnO₄ is present. Discard the flask, rinse it, pipette a fresh standard aliquot and repeat the titration dropwise near the endpoint."
+    },
+    {
+      "code": "wrong_meniscus_read_upper_vs_lower",
+      "trigger_description": "The burette is read at the lower meniscus even though KMnO₄ is deeply coloured and must be read at the upper meniscus.",
+      "severity": "warning",
+      "diagnostic_hint": "Read the upper meniscus of the deep purple KMnO₄ column. Lower-meniscus readings are systematically high by about 0.30 mL, which lowers the calculated molarity."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "standard", "header": "Standard solution", "unit": "1", "derived": false },
+      { "key": "pipetteVolumeMl", "header": "Standard pipetted V₁", "unit": "mL", "derived": false },
+      { "key": "finalReadingMl", "header": "Final burette reading", "unit": "mL", "derived": false, "decimals": 2 },
+      { "key": "titreVolumeMl", "header": "Volume of KMnO₄ used V₂", "unit": "mL", "derived": true, "decimals": 2 },
+      { "key": "kmno4MolarityM", "header": "Molarity of KMnO₄ M₂", "unit": "mol/L", "derived": true, "decimals": 4 },
+      { "key": "kmno4StrengthGL", "header": "Strength of KMnO₄", "unit": "g/L", "derived": true, "decimals": 3 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "pipetteVolumeMl",
+    "y_key": "titreVolumeMl",
+    "x_label": "Standard pipetted V1",
+    "y_label": "KMnO4 titre V2",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = V2/V1 = 2 M1/(5 M2) for oxalic acid (M1/(5 M2) for Mohr's salt), so M2 = 2 M1/(5 × slope) or M1/(5 × slope)."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "set_input", "selector": "[data-control=\"pipetteVolumeMl\"]", "value": 10 },
+      { "type": "set_input", "selector": "[data-control=\"buretteReadingMl\"]", "value": 20 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"pipetteVolumeMl\"]", "value": 15 },
+      { "type": "set_input", "selector": "[data-control=\"buretteReadingMl\"]", "value": 30 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"pipetteVolumeMl\"]", "value": 20 },
+      { "type": "set_input", "selector": "[data-control=\"buretteReadingMl\"]", "value": 40 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"pipetteVolumeMl\"]", "value": 25 },
+      { "type": "set_input", "selector": "[data-control=\"buretteReadingMl\"]", "value": 50 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-stage=\"record\"]" },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}

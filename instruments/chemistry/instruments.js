@@ -1,4 +1,4 @@
-import { rect, circle, line, path, text, svgRoot, clamp, linearTicks, instrumentTitle, formatNumber } from "../instrument_utils.js";
+import { rect, circle, line, path, text, svgRoot, group, clamp, linearTicks, instrumentTitle, formatNumber } from "../instrument_utils.js";
 import { prepareCanvasFrame } from "../../core/canvas_utils.js";
 import { buretteYForVolume, calculateBuretteGeometry, clampNumber, finiteNumber } from "../instrument_math.js";
 
@@ -25,23 +25,23 @@ function buretteSvg(state) {
     const y = buretteYForVolume(value, capacity);
     const major = index % 20 === 0;
     const medium = index % 2 === 0;
-    ticks.push(line(302, y, major ? 336 : medium ? 324 : 315, y, {
+    ticks.push(line(332, y, major ? 366 : medium ? 354 : 345, y, {
       stroke: major ? SCALE_INK : MINOR_INK,
       "stroke-width": major ? 1.8 : medium ? 1.2 : 0.9,
       opacity: major ? 1 : 0.8
     }));
-    if (major) ticks.push(text(value.toFixed(labelDigits), 298, y + 5, {
+    if (major) ticks.push(text(value.toFixed(labelDigits), 328, y + 5, {
       fill: SCALE_INK, "font-size": 15, "font-weight": 600, "font-family": MONO, "text-anchor": "end"
     }));
   }
-  const surfaceCurve = `M 302 ${wallY} Q 360 ${controlY} 418 ${wallY}`;
+  const surfaceCurve = `M 332 ${wallY} Q 360 ${controlY} 388 ${wallY}`;
   root.append(
     instrumentTitle("GRADUATED BURETTE", "0.05 mL LEAST COUNT • READ TO 0.01 mL"),
-    rect(260, 76, 200, 16, { rx: 7, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)" }),
-    rect(268, 82, 184, 312, { rx: 12, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
-    rect(271, 94, 5, 284, { rx: 2.5, fill: "#fff", opacity: 0.16 }),
-    rect(430, 96, 4, 282, { rx: 2, fill: "#fff", opacity: 0.08 }),
-    hasLiquid ? path(`${surfaceCurve} L 418 ${bottomY} L 302 ${bottomY} Z`, {
+    rect(290, 76, 140, 16, { rx: 7, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)" }),
+    rect(298, 82, 124, 312, { rx: 12, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
+    rect(301, 94, 5, 284, { rx: 2.5, fill: "#fff", opacity: 0.16 }),
+    rect(400, 96, 4, 282, { rx: 2, fill: "#fff", opacity: 0.08 }),
+    hasLiquid ? path(`${surfaceCurve} L 388 ${bottomY} L 332 ${bottomY} Z`, {
       fill: liquidColor, opacity: colored ? 0.94 : 0.6
     }) : null,
     hasLiquid ? path(surfaceCurve, {
@@ -54,10 +54,10 @@ function buretteSvg(state) {
     path(`M 350 ${bottomY + 40} L 350 ${bottomY + 60} L 358 ${bottomY + 82} L 362 ${bottomY + 82} L 370 ${bottomY + 60} L 370 ${bottomY + 40} Z`, {
       fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2
     }),
-    line(298, bottomY + 29, 422, bottomY + 29, { stroke: "var(--inst-brass)", "stroke-width": 6, "stroke-linecap": "round" }),
-    circle(428, bottomY + 29, 8, { fill: "var(--inst-brass)", stroke: "#6f5225" }),
+    line(328, bottomY + 29, 392, bottomY + 29, { stroke: "var(--inst-brass)", "stroke-width": 6, "stroke-linecap": "round" }),
+    circle(398, bottomY + 29, 8, { fill: "var(--inst-brass)", stroke: "#6f5225" }),
     empty ? circle(360, bottomY + 87, 3, { fill: colored ? "#e05a9a" : "rgba(190, 224, 255, 0.7)" }) : null,
-    line(302, readY, 520, readY, { stroke: "var(--accent-amber)", "stroke-width": 1.2, "stroke-dasharray": "4 4" }),
+    line(332, readY, 520, readY, { stroke: "var(--accent-amber)", "stroke-width": 1.2, "stroke-dasharray": "4 4" }),
     text(colored ? "UPPER EDGE" : "LOWER MENISCUS", 530, readY - 8, {
       fill: "var(--accent-amber)", "font-size": 15, "font-family": MONO
     }),
@@ -98,7 +98,7 @@ function flaskSvg(state) {
   const liquidY = baseY - fill * 115;
   const root = svgRoot("0 0 720 540", `Conical flask ${Math.round(fill * 100)} percent filled`);
   root.append(
-    instrumentTitle("CONICAL FLASK", "BORO SILICATE • 250 mL"),
+    instrumentTitle("CONICAL FLASK", "BOROSILICATE • 250 mL"),
     ellipseShadow(360, 456, 150, 18),
     path("M 302 90 L 302 240 L 170 420 Q 155 450 195 450 L 525 450 Q 565 450 550 420 L 418 240 L 418 90", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 4 }),
     path(`M 212 ${liquidY + 25} Q 360 ${liquidY - 20 + swirl * 8} 508 ${liquidY + 25} L 540 420 Q 550 438 520 438 L 200 438 Q 170 438 180 420 Z`, { fill: solutionColor, opacity: 0.72 }),
@@ -106,7 +106,7 @@ function flaskSvg(state) {
     path("M 290 112 L 290 238 L 190 392", { fill: "none", stroke: "#fff", "stroke-width": 9, opacity: 0.18, "stroke-linecap": "round" }),
     rect(286, 78, 148, 20, { rx: 8, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
     ...Array.from({ length: 4 }, (_, index) => line(index % 2 ? 470 : 490, 330 + index * 25, index % 2 ? 495 : 515, 330 + index * 25, { stroke: "var(--inst-glass-stroke)", "stroke-width": 1.5 })),
-    text("250 mL", 480, 320, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+    text("250 mL", 460, 320, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "end" }),
     text(`${Math.round(fill * 250)} mL`, 360, 500, { fill: "var(--accent-primary)", "font-size": 20, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" })
   );
   return root;
@@ -147,10 +147,10 @@ export function mountVolumetricPipette(container, initialState = {}) {
       path("M 330 100 L 330 165 Q 330 185 350 190 L 350 410 Q 350 435 360 450 Q 370 435 370 410 L 370 190 Q 390 185 390 165 L 390 100 Z", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
       path("M 350 190 L 350 410 Q 350 435 360 450 Q 370 435 370 410 L 370 190", state.delivered ? { fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 } : { fill: "rgba(170,220,255,.35)", stroke: "none" }),
       line(325, 165, 395, 165, { stroke: "var(--accent-positive)", "stroke-width": 2 }),
-      text(`${state.volume} mL`, 410, 170, { fill: "var(--accent-positive)", "font-size": 13, "font-family": MONO }),
+      text(`${state.volume} mL`, 410, 170, { fill: "var(--accent-positive)", "font-size": 17, "font-weight": 700, "font-family": MONO }),
       path("M 339 115 L 339 155", { stroke: "#fff", "stroke-width": 5, opacity: 0.25, "stroke-linecap": "round" }),
       circle(360, 450, state.delivered ? 3 : 5, { fill: state.delivered ? "var(--accent-primary)" : "rgba(170,220,255,.6)" }),
-      text(state.delivered ? "Deliver by free drainage; do not blow out." : "Fill above mark, then adjust meniscus exactly to mark.", 360, 510, { fill: "var(--text-secondary)", "font-size": 12, "text-anchor": "middle" })
+      text(state.delivered ? "Deliver by free drainage; do not blow out." : "Fill above mark, then adjust meniscus exactly to mark.", 360, 510, { fill: "var(--text-secondary)", "font-size": 13, "text-anchor": "middle" })
     );
     host.replaceChildren(root);
     return state;
@@ -176,21 +176,57 @@ export function mountBunsenBurner(container, initialState = {}) {
   let phase = 0;
   function draw() {
     if (disposed) return;
-    const width = canvas.clientWidth || 720;
+    const cssWidth = Math.max(140, canvas.clientWidth || 720);
+    const cssHeight = Math.max(130, canvas.clientHeight || 360);
+    const { ctx } = prepareCanvasFrame(canvas, cssWidth, cssHeight);
+    // Draw in a fixed 360-unit-tall design space, scaled uniformly so the
+    // burner reads cleanly both in the gallery and inside compact lab benches.
+    const scale = cssHeight / 360;
+    const width = cssWidth / scale;
     const height = 360;
-    const { ctx } = prepareCanvasFrame(canvas, width, height);
+    ctx.save();
+    ctx.scale(scale, scale);
     const cx = width / 2;
     const baseY = height - 50;
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg-bench");
-    ctx.fillRect(0, 0, width, height);
+    // Transparent canvas so the burner integrates onto the bench surface (no
+    // darker rectangular cutout box).
+    ctx.clearRect(0, 0, width, height);
+    // Circular/stepped metal base.
     ctx.fillStyle = "#2C3542";
-    ctx.fillRect(cx - 45, baseY - 80, 90, 80);
-    ctx.fillStyle = "#4A586E";
-    ctx.fillRect(cx - 38, baseY - 75, 8, 70);
-    ctx.fillStyle = "#C99A45";
-    ctx.fillRect(cx - 48, baseY - 88, 96, 10);
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") ctx.roundRect(cx - 52, baseY - 14, 104, 18, 6);
+    else ctx.rect(cx - 52, baseY - 14, 104, 18);
+    ctx.fill();
     ctx.fillStyle = "#1A1E24";
-    ctx.fillRect(cx - 18, baseY - 105, 36, 22);
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") ctx.roundRect(cx - 40, baseY - 4, 80, 10, 4);
+    else ctx.rect(cx - 40, baseY - 4, 80, 10);
+    ctx.fill();
+    // Metallic burner barrel (vertical tube).
+    const barrelGrad = ctx.createLinearGradient(cx - 12, 0, cx + 12, 0);
+    barrelGrad.addColorStop(0, "#6B7A8F");
+    barrelGrad.addColorStop(0.5, "#A9B8CC");
+    barrelGrad.addColorStop(1, "#4A586E");
+    ctx.fillStyle = barrelGrad;
+    ctx.fillRect(cx - 11, baseY - 108, 22, 96);
+    ctx.strokeStyle = "#9FB0C7";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - 11, baseY - 108, 22, 96);
+    // Adjustable air-hole collar.
+    ctx.fillStyle = "#C99A45";
+    ctx.fillRect(cx - 16, baseY - 62, 32, 12);
+    ctx.fillStyle = "#7a5a20";
+    for (let i = 0; i < 4; i += 1) {
+      ctx.beginPath();
+      ctx.arc(cx - 8 + i * 5.5, baseY - 56, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Gas inlet tube (horizontal) on the side.
+    ctx.fillStyle = "#4A586E";
+    ctx.fillRect(cx + 11, baseY - 92, 34, 8);
+    // Top nozzle rim.
+    ctx.fillStyle = "#1A1E24";
+    ctx.fillRect(cx - 13, baseY - 112, 26, 6);
     if (state.flame) {
       const openness = clampNumber(state.airOpening, 0, 1, 0);
       const flameHeight = 75 + openness * 90;
@@ -213,9 +249,10 @@ export function mountBunsenBurner(container, initialState = {}) {
     }
     const openness = clampNumber(state.airOpening, 0, 1, 0);
     ctx.fillStyle = "#9FB0C7";
-    ctx.font = "12px ui-monospace, monospace";
+    ctx.font = "600 16px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(state.flame ? `AIR OPENING ${Math.round(openness * 100)}% • ${openness > 0.5 ? "OXIDISING / BLUE" : "YELLOW SAFETY FLAME"}` : "FLAME OFF", cx, 28);
+    ctx.fillText(state.flame ? `AIR OPENING ${Math.round(openness * 100)}% • ${openness > 0.5 ? "OXIDISING / BLUE" : "YELLOW SAFETY FLAME"}` : "FLAME OFF", cx, 30);
+    ctx.restore();
   }
   function animate() {
     animationFrame = 0;
@@ -308,6 +345,58 @@ export function mountTestTubeRack(container, initialState = {}) {
       );
     }
     root.append(rect(100, 280, 520, 28, { rx: 6, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }), rect(100, 350, 520, 25, { rx: 6, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }));
+    host.replaceChildren(root);
+    return state;
+  }
+  render();
+  return { element: host, render, resize() {}, destroy() { host.remove(); }, getState: () => ({ ...state }) };
+}
+
+export function mountDropperBottle(container, initialState = {}) {
+  let state = { label: "DROPPER REAGENT", fillLevel: 0.72, liquidColor: "#cfe8ff", lifted: false, ...initialState };
+  const host = document.createElement("div");
+  container.append(host);
+  function render(patch = {}) {
+    state = { ...state, ...patch };
+    state.fillLevel = clampNumber(finiteNumber(state.fillLevel, 0.72), 0, 1, 0.72);
+    state.lifted = state.lifted === true;
+    const labelText = typeof state.label === "string" && state.label.trim() ? state.label.trim().slice(0, 26) : "DROPPER REAGENT";
+    const liquidColor = typeof state.liquidColor === "string" && state.liquidColor ? state.liquidColor : "#cfe8ff";
+    const root = svgRoot("0 0 420 300", `Dropper bottle ${labelText}, ${Math.round(state.fillLevel * 100)} percent full`);
+    const bodyTop = 118;
+    const bodyBottom = 262;
+    const liquidTop = bodyBottom - (bodyBottom - bodyTop - 8) * state.fillLevel;
+    const dropperShift = state.lifted ? -34 : 0;
+    root.append(
+      instrumentTitle("DROPPER BOTTLE", labelText.toUpperCase()),
+      path("M 150 262 L 150 128 Q 150 106 172 106 L 248 106 Q 270 106 270 128 L 270 262 Q 270 278 252 278 L 168 278 Q 150 278 150 262 Z", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
+      path("M 162 128 L 162 260", { stroke: "#fff", "stroke-width": 5, opacity: 0.22, "stroke-linecap": "round" }),
+      path("M 200 118 L 200 262", { stroke: "#fff", "stroke-width": 4, opacity: 0.14, "stroke-linecap": "round" }),
+      path("M 252 130 L 252 262", { stroke: "#fff", "stroke-width": 3, opacity: 0.12, "stroke-linecap": "round" }),
+      path("M 156 132 Q 210 124 264 132", { fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.28 }),
+      state.fillLevel > 0 ? path(`M 155 ${liquidTop} L 155 262 Q 155 273 170 273 L 250 273 Q 265 273 265 262 L 265 ${liquidTop} Q 210 ${liquidTop + 7} 155 ${liquidTop} Z`, { fill: liquidColor, opacity: 0.72 }) : null,
+      path("M 162 250 L 162 140", { stroke: "#fff", "stroke-width": 6, opacity: 0.18, "stroke-linecap": "round" }),
+      path("M 198 248 L 198 150", { stroke: "#fff", "stroke-width": 5, opacity: 0.12, "stroke-linecap": "round" }),
+      rect(186, 86, 48, 22, { rx: 5, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      group({ transform: `translate(0 ${dropperShift})` }, [
+        rect(194, 56, 32, 36, { rx: 12, fill: "#c0563b", stroke: "#7d3220", "stroke-width": 2 }),
+        rect(202, 90, 16, 10, { rx: 3, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 1.5 }),
+        path("M 204 100 L 204 236 L 208 262 L 212 236 L 212 100 Z", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+        path("M 206 190 L 206 248 L 208 260 L 210 248 L 210 190 Z", { fill: liquidColor, opacity: 0.85 })
+      ]),
+      // Label pill is drawn after the pipette stem so the text stays legible
+      // and sits on top of the stem with an opaque background.
+      rect(160, 168, 100, 48, { rx: 6, fill: "#f3efe3", stroke: "#b9ae93", "stroke-width": 1.5 }),
+      text(labelText.toUpperCase(), 210, 188, { fill: "#31180f", "font-size": 12, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
+      text(`Fill: ${Math.round(state.fillLevel * 100)}%`, 210, 206, { fill: "#6b4a34", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      state.lifted ? group({ class: "droplet" }, [
+        path("M 208 282 Q 202 290 208 294 Q 214 290 208 282 Z", { fill: liquidColor, stroke: "var(--inst-glass-stroke)", "stroke-width": 1 })
+      ]) : null,
+      text(state.lifted ? "DROPPER LIFTED • DROP FORMING" : "DROPPER SEATED IN BOTTLE", 210, 294, {
+        fill: state.lifted ? "var(--accent-amber)" : "var(--text-secondary)",
+        "font-size": 11, "font-family": MONO, "text-anchor": "middle"
+      })
+    );
     host.replaceChildren(root);
     return state;
   }

@@ -1,0 +1,188 @@
+{
+  "lab_id": "chem-12-kmno4-titration",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "d- and f-Block Elements / Volumetric Analysis",
+    "section": "Redox titration of KMnO4 against standard oxalic acid and Mohr's salt (CBSE Class 12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "One extra drop turns a colourless flask pale pink — that is the self-indicating endpoint of KMnO4, and 2 M1 V1 = 5 M2 V2 turns 40.00 mL into an exact molarity.",
+    "core_intuition": "KMnO4 is a secondary standard, so it must first be standardised against a primary standard: oxalic acid (n-factor 2, warmed to 60–70 °C) or Mohr's salt (n-factor 1, at room temperature) in dilute H2SO4. MnO4^- takes 5 electrons and is reduced to nearly colourless Mn2+; the first excess drop gives a pale pink that persists, so no external indicator is needed. Equivalents of standard and titrant are equal, which gives 2 M1 V1 = 5 M2 V2 for oxalic acid and M1 V1 = 5 M2 V2 for Mohr's salt, where M1, V1 belong to the pipetted standard and M2, V2 to KMnO4 from the burette. Acid, correct temperature, and dropwise addition near the endpoint decide whether a trial is valid.",
+    "equation_ids": [
+      "redox-oxalic",
+      "redox-mohr",
+      "kmno4-strength",
+      "titre-graph-slope"
+    ],
+    "sign_convention_note": "M1 and V1 always refer to the standard solution pipetted into the conical flask (0.1 M oxalic acid or 0.05 M Mohr's salt); M2 and V2 refer to KMnO4 in the burette. Burette readings are taken at the upper meniscus for deeply coloured KMnO4 and recorded to two decimal places with least count 0.05 mL.",
+    "key_takeaways": [
+      "Equivalents are equal at the endpoint: 2 M1 V1 = 5 M2 V2 for oxalic acid and M1 V1 = 5 M2 V2 for Mohr's salt.",
+      "KMnO4 is a secondary standard and a self-indicator: nearly colourless Mn2+ gives way to one persistent pale pink drop.",
+      "Dilute H2SO4 keeps Mn in the +7/+2 path; without it, brown MnO2 forms and no sharp endpoint exists.",
+      "Warm oxalic acid to 60–70 °C for Mn2+ autocatalysis; titrate Mohr's salt at room temperature.",
+      "Strength (g/L) = molarity × 158.034 g/mol; the V2 vs V1 graph has slope 2 M1/(5 M2) or M1/(5 M2)."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Graduated burette (50 mL)",
+      "role": "Delivers KMnO4 dropwise and measures the titre V2 at the upper meniscus",
+      "range_or_spec": "50 mL capacity; least count 0.05 mL; readings to 2 decimal places; class A boro-silicate"
+    },
+    {
+      "name": "Conical flask (250 mL)",
+      "role": "Holds the pipetted standard solution and acid; swirled during titration",
+      "range_or_spec": "250 mL iodine-flask or conical flask, rinsed with distilled water"
+    },
+    {
+      "name": "Volumetric pipette (10–25 mL)",
+      "role": "Transfers an exact volume V1 of standard solution into the flask",
+      "range_or_spec": "Single-mark, 20 mL nominal in this bench (10/15/20/25 mL options)"
+    },
+    {
+      "name": "Bunsen burner with wire gauze",
+      "role": "Warms the oxalic acid solution to 60–70 °C before titration",
+      "range_or_spec": "Smooth blue flame; heat until the flask is comfortably warm, never boil"
+    },
+    {
+      "name": "Dropper bottle (dilute H2SO4)",
+      "role": "Adds the acid medium dropwise before KMnO4 is run in",
+      "range_or_spec": "Dilute H2SO4 (~2 M); reagent bottle with boro-silicate dropper"
+    }
+  ],
+  "procedure_steps": [
+    "Rinse and fill the burette with the deep purple KMnO4 solution, remove air bubbles, and set the initial reading at 0.00 mL.",
+    "Rinse the 20 mL volumetric pipette with the standard solution and pipette exactly 20 mL into a clean 250 mL conical flask.",
+    "Add 20 mL of dilute H2SO4 from the dropper bottle so the medium is clearly acidic before any KMnO4 enters.",
+    "For oxalic acid only, warm the flask to 60–70 °C on the Bunsen burner; titrate Mohr's salt at room temperature.",
+    "Note the initial burette reading at the upper meniscus and run KMnO4 into the flask while swirling continuously.",
+    "Near the endpoint, add KMnO4 dropwise, rinsing the flask wall with distilled water, until one drop gives a pale pink that persists.",
+    "Read the final burette level at the upper meniscus immediately, record V2 to two decimal places, and log the trial.",
+    "Repeat with different pipetted volumes (10, 15, 20, 25 mL) until at least three concordant trials give a straight V2 vs V1 graph.",
+    "Compute the molarity M2 from 2 M1 V1 = 5 M2 V2 (or M1 V1 = 5 M2 V2) and strength = M2 × 158.034 g/L.",
+    "Inspect the Practical Record graph: slope should equal 2 M1/(5 M2) for oxalic acid or M1/(5 M2) for Mohr's salt."
+  ],
+  "precautions": [
+    "Always add dilute H2SO4 before KMnO4; in neutral or alkaline medium brown MnO2 precipitates and ruins the endpoint.",
+    "Warm oxalic acid to 60–70 °C — not boiling — because the reaction is autocatalysed by Mn2+ but decomposes above 70 °C.",
+    "Read the upper meniscus of KMnO4; it is deeply coloured and the lower meniscus is not visible.",
+    "Use a white tile behind the flask to detect the first pale pink tint that persists for at least 30 seconds.",
+    "Never run the last millilitres in a stream; add dropwise with continuous swirling to avoid overshooting the endpoint.",
+    "Keep the burette tip free of air bubbles and read at eye level to avoid parallax."
+  ],
+  "sources_of_error": [
+    "Parallax while reading the meniscus or reading the lower meniscus instead of the upper meniscus of coloured KMnO4 adds a systematic error.",
+    "Overshooting the pale pink endpoint adds excess KMnO4 beyond equivalence and overstates the titre V2.",
+    "Loss of Mn2+ autocatalysis at low temperature makes decolourisation slow and can cause local excess addition.",
+    "A drop of KMnO4 left on the flask wall outside the solution is not accounted for in the titre until it is rinsed down.",
+    "Air oxidation of Mohr's salt solution on standing lowers its effective Fe2+ concentration if it is not titrated promptly."
+  ],
+  "worked_example": {
+    "given": {
+      "standard_molarity_M": 0.1,
+      "standard_volume_mL": 20,
+      "titre_volume_mL": 40
+    },
+    "steps": [
+      "Write the redox relation for oxalic acid: 2 M1 V1 = 5 M2 V2, where M1 = 0.1 M and V1 = 20 mL.",
+      "Substitute the LHS: 2 × 0.1 × 20 = 4.",
+      "Solve for M2: M2 = 4 / (5 × 40) = 4 / 200 = 0.02 M.",
+      "Convert to strength: 0.02 mol/L × 158.034 g/mol = 3.16068 g/L ≈ 3.161 g/L."
+    ],
+    "final_answer": 0.02,
+    "unit": "mol/L"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is dilute H2SO4 added to the flask before titrating with KMnO4, and why is HCl not used?",
+      "expected_concepts": ["acidic medium", "Mn2+", "brown MnO2", "HCl reacts with KMnO4"],
+      "model_answer": "Dilute H2SO4 provides the acidic medium in which MnO4^- is reduced cleanly to nearly colourless Mn2+, giving a sharp pale pink endpoint. Without acid, brown MnO2 forms. HCl cannot be used because it is oxidised to Cl2 by KMnO4 and would also be a reductant.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why is oxalic acid warmed to 60–70 °C while Mohr's salt is titrated at room temperature?",
+      "expected_concepts": ["autocatalysis by Mn2+", "slow at room temperature", "Mohr's salt Fe2+ reacts readily", "decomposes above 70 °C"],
+      "model_answer": "The oxalate–permanganate reaction is autocatalysed by Mn2+ and is very slow at room temperature, so the solution is warmed to 60–70 °C to initiate it promptly. Above 70 °C oxalic acid begins to decompose. Mohr's salt (Fe2+) reacts readily with KMnO4 at room temperature, so heating is unnecessary.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "Why is KMnO4 called a self-indicator, and why is no external indicator added?",
+      "expected_concepts": ["intense purple colour", "Mn2+ colourless", "first excess drop pale pink", "no external indicator"],
+      "model_answer": "KMnO4 is intensely purple while Mn2+ formed in the reaction is nearly colourless. Before equivalence each drop decolourises; the first excess drop leaves a pale pink that persists, so KMnO4 marks its own endpoint and no external indicator is needed.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Why must the burette reading for KMnO4 be taken at the upper meniscus?",
+      "expected_concepts": ["deeply coloured", "lower meniscus not visible", "upper meniscus", "systematic error"],
+      "model_answer": "KMnO4 is deeply coloured, so the lower meniscus cannot be seen reliably. The reading is taken at the upper meniscus, touching the top of the concave curve; reading the lower meniscus instead overstates each reading by about 0.30 mL and biases the calculated molarity low.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v5",
+      "question": "For your logged trial with V1 = {{latest.pipetteVolumeMl}} mL of oxalic acid (0.1 M) and titre V2 = {{latest.titreVolumeMl}} mL, calculate the KMnO4 molarity.",
+      "expected_concepts": ["2 M1 V1 = 5 M2 V2", "substitute values", "molarity of KMnO4", "inverse with V2"],
+      "model_answer": "Substitute into 2 M1 V1 = 5 M2 V2: 2 × 0.1 × {{latest.pipetteVolumeMl}} = 5 × M2 × {{latest.titreVolumeMl}}, so M2 = 0.2 × {{latest.pipetteVolumeMl}} / (5 × {{latest.titreVolumeMl}}). The bench records {{latest.kmno4MolarityM}} mol/L for this trial, showing that M2 is inversely proportional to the titre V2.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Across your logged trials the mean KMnO4 molarity is {{result.kmno4MolarityM}} mol/L. What strength in g/L is this, and how close is it to the expected 0.0200 M standard?",
+      "expected_concepts": ["strength = molarity × 158.034", "grams per litre", "compare with 0.02 M", "percentage error"],
+      "model_answer": "Strength = molarity × molar mass of KMnO4 = {{result.kmno4MolarityM}} × 158.034 = {{result.kmno4StrengthGL}} g/L. The reference solution is 0.0200 M (3.161 g/L), so the percentage deviation is |{{result.kmno4MolarityM}} − 0.0200| / 0.0200 × 100.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "Your Practical Record graph of titre V2 against pipetted volume V1 has slope {{result.slope}}. Why should this graph be a straight line through the origin, and how does the slope yield M2?",
+      "expected_concepts": ["direct proportionality", "slope = V2/V1", "slope = 2 M1/(5 M2)", "M2 from slope"],
+      "model_answer": "For a fixed KMnO4 concentration, V2 is directly proportional to V1, so the graph is a straight line through the origin with slope V2/V1. For oxalic acid slope = 2 M1/(5 M2), hence M2 = 2 M1/(5 × slope); for Mohr's salt M2 = M1/(5 × slope). Your logged slope {{result.slope}} mL/mL gives a molarity of {{result.molarityFromSlope}} mol/L, which should agree with the mean titre calculation.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v8",
+      "question": "A trial at {{latest.temperatureC}} °C on the bench gave a logged titre of {{latest.titreVolumeMl}} mL. What would happen if the endpoint were overshot to deep magenta, and how would that affect the calculated molarity?",
+      "expected_concepts": ["excess KMnO4", "titre too high", "molarity inversely proportional to V2", "repeat fresh aliquot"],
+      "model_answer": "Deep magenta means excess KMnO4 beyond the pale pink endpoint, so the recorded titre V2 is too large. Since M2 = 2 M1 V1/(5 V2) is inversely proportional to V2, the calculated molarity would be too low. The trial must be rejected and repeated with a fresh pipetted aliquot, adding dropwise near the endpoint.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "KMnO4 is a primary standard, so its molarity can be found directly from the mass dissolved.",
+      "correction": "KMnO4 is a secondary standard: it is hygroscopic and slowly decomposes, so it is first standardised against a primary standard such as oxalic acid or Mohr's salt.",
+      "quick_check": "Name the primary standard used to standardise KMnO4 and state its two n-factors."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Use M1 V1 = M2 V2 directly for KMnO4 versus oxalic acid without n-factors.",
+      "correction": "Equivalents, not moles, are equal: MnO4^- takes 5 electrons and C2O4^2- gives 2, so 2 M1 V1 = 5 M2 V2. Only for Mohr's salt (n-factor 1) does M1 V1 = 5 M2 V2.",
+      "quick_check": "20 mL of 0.1 M oxalic acid needs how many mL of 0.02 M KMnO4? (Answer: 40.00 mL.)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Both oxalic acid and Mohr's salt must be warmed to 60–70 °C before titration.",
+      "correction": "Only oxalic acid needs warming for Mn2+ autocatalysis; Mohr's salt is titrated at room temperature because Fe2+ reacts readily and heating promotes air oxidation.",
+      "quick_check": "Which titration gives a brown precipitate if H2SO4 is omitted, and which is titrated cold?"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "A deep magenta endpoint and lower-meniscus readings are acceptable because the colour is easier to see.",
+      "correction": "The valid endpoint is a pale persistent pink; deep magenta means V2 is too high and M2 is biased low. KMnO4 is deeply coloured and must be read at the upper meniscus, since lower-meniscus readings add about 0.30 mL.",
+      "quick_check": "State the endpoint colour, the meniscus used for KMnO4, and the least count of the burette (0.05 mL)."
+    }
+  ]
+}
