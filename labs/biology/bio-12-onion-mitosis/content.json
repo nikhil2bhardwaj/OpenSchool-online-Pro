@@ -150,17 +150,17 @@
     },
     {
       "id": "v7",
-      "question": "Your Practical Record graph of dividing cells against total cells scored has slope {{result.slope}}. Show how this is related to the pooled mitotic index of {{result.mitoticIndexPct}} %.",
-      "expected_concepts": ["slope = dividing / total", "slope = MI / 100", "multiply by 100", "pooled counts vs ratio"],
-      "model_answer": "For each field, dividing cells = (MI/100) × total cells, so a plot of dividing cells on the y-axis against total cells on the x-axis has slope equal to the mean mitotic index as a fraction. Your slope is {{result.slope}}, so slope × 100 = {{result.mitoticIndexPct}} % when the relation is exact; small differences from the pooled ratio arise because the line is a least-squares fit over fields of different size.",
+      "question": "Your Practical Record graph of dividing cells against total cells scored has slope {{result.slope}}. Distinguish this regression slope from the pooled mitotic index of {{result.mitoticIndexPct}} %.",
+      "expected_concepts": ["slope = dividing / total", "slope = MI / 100", "least-squares fit vs pooled ratio", "field-to-field variation"],
+      "model_answer": "The regression slope is a least-squares fit of dividing cells vs total cells across logged fields, so it estimates the mean mitotic index as a fraction (slope × 100 ≈ {{result.mitoticIndexPct}} %). The pooled mitotic index instead divides total dividing cells by total cells pooled over all fields. They differ slightly because fields have different sizes and the fit weights them by total cell count, whereas the pooled ratio weights by cell count directly. Your slope is {{result.slope}}, giving about {{result.mitoticIndexPct}} %.",
       "difficulty": "olympiad_jee_neet",
       "uses_student_readings": true
     },
     {
       "id": "v8",
-      "question": "Your logged fields average {{result.magnification}}× with the 10× eyepiece. What happens to the field of view and cell counts if you switch to the 100× oil-immersion objective, and why is 400× preferred for the mitotic index?",
+      "question": "Your logged fields average {{result.magnification}}×. What happens to the field of view and cell counts if you switch to the 100× oil-immersion objective, and why is 400× preferred for the mitotic index?",
       "expected_concepts": ["higher total magnification", "smaller field of view", "fewer cells per field", "400× gives representative sample"],
-      "model_answer": "Total magnification = eyepiece × objective, so a 10× eyepiece with a 100× objective gives 1000×. Magnification and field of view are inversely related: the visible area shrinks so much that only about three cells remain in the field, far too few to calculate a reliable mitotic index. At 400× (10× × 40×) roughly 18–20 cells are visible with enough resolution to identify every stage, making it the preferred counting magnification.",
+      "model_answer": "Total magnification = eyepiece × objective, so switching to a 100× objective at the same eyepiece gives {{result.magnification}}× scaled by the objective change (up to 1500× with a 15× eyepiece). Magnification and field of view are inversely related: the visible area shrinks so much that only about three cells remain in the field, far too few to calculate a reliable mitotic index. At 400× (10× × 40×) roughly 18–20 cells are visible with enough resolution to identify every stage, making it the preferred counting magnification. Your current mean magnification is {{result.magnification}}×.",
       "difficulty": "olympiad_jee_neet",
       "uses_student_readings": true
     }

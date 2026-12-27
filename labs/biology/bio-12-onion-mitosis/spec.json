@@ -222,6 +222,40 @@
       "trigger_description": "Acetocarmine staining is continued beyond 6 minutes, so cytoplasm and chromatin merge into a deep crimson mass with low nuclear contrast.",
       "severity": "critical",
       "diagnostic_hint": "Stain the root tip for about 4 minutes (never more than 6 minutes), rinse in distilled water and warm gently without boiling. Replace the overstained tip with a freshly stained one."
+    },
+    {
+      "code": "understained_acetocarmine_pale_contrast",
+      "trigger_description": "Acetocarmine staining is stopped before 2.5 minutes, so chromatin stays pale and mitotic stages cannot be resolved.",
+      "severity": "warning",
+      "diagnostic_hint": "Stain the root tip for at least 2.5 minutes (optimum about 4 minutes) so chromatin turns deep magenta and chromosome morphology becomes visible."
+    },
+    {
+      "code": "elongation_zone_non_dividing",
+      "trigger_description": "The scored field lies in the elongation zone, where cells are elongated, vacuolated and rarely divide, giving a zero mitotic index.",
+      "severity": "warning",
+      "diagnostic_hint": "Move the stage upward into the meristem just behind the root cap; score only dividing meristematic cells."
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Mitotic index from a single field",
+      "given": "10× eyepiece, 40× objective, 80 cells scored: 4 prophase, 3 metaphase, 2 anaphase, 1 telophase.",
+      "steps": [
+        "Total magnification = 10 × 40 = 400×.",
+        "Dividing cells = 4 + 3 + 2 + 1 = 10.",
+        "Mitotic index = (10 / 80) × 100 = 12.5%."
+      ],
+      "final_answer": "MI = 12.5 %"
+    },
+    {
+      "title": "Meristem vs elongation zone",
+      "given": "A 400× field in the meristem has 18 cells with 4 dividing; an elongation-zone field has 16 cells.",
+      "steps": [
+        "Meristem MI = (4 / 18) × 100 = 22.22%.",
+        "Elongation-zone MI = (0 / 16) × 100 = 0% (all interphase).",
+        "Only meristem fields are pooled for the mitotic index."
+      ],
+      "final_answer": "Meristem MI ≈ 22.2 %; elongation MI = 0 %"
     }
   ],
   "observation_table": {

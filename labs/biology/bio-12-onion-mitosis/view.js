@@ -1,25 +1,25 @@
 // Pure 2D SVG/Canvas view for the Class 12 onion root tip mitosis lab.
-// Renders the compound microscope, slide prep tray and acetocarmine dropper,
-// drives the simulation via api.dispatch, and shows telemetry + faults.
-import {
-  mountCompoundMicroscope, mountSlidePrepTray
-} from "../../../instruments/biology/instruments.js";
-import { mountDropperBottle } from "../../../instruments/chemistry/instruments.js";
+// Renders a 960x560 compound-microscope bench with HiDPI Canvas cell field,
+// drag-to-pan stage handle, 130px optical loupe, and acetocarmine stain animation.
 import { evaluate } from "./sim.js";
+import { clampNumber } from "../../../instruments/instrument_math.js";
+import {
+  prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize
+} from "../../../core/canvas_utils.js";
+import {
+  svgRoot, circle, text, line, rect, group, path, el
+} from "../../../instruments/instrument_utils.js";
 
-const FAULT_TITLES = {
-  coarse_knob_crash_40x_slide_crack: "COARSE FOCUS CRACKED THE SLIDE",
-  air_bubble_artifact_coverslip: "AIR BUBBLE ARTEFACT",
-  overstained_acetocarmine_low_contrast: "OVERSTAINED — LOW CONTRAST"
-};
+const SVG_NS = "http://www.w3.org/2000/svg";
 
-const PHASE_LABELS = {
-  interphase: "Interphase",
-  prophase: "Prophase",
-  metaphase: "Metaphase",
-  anaphase: "Anaphase",
-  telophase: "Telophase"
-};
+function getCssVar(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback || "";
+  } catch {
+    return fallback || "";
+  }
+}
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -39,141 +39,249 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-// Simple schematic of the five mitotic stages for the concept primer.
+const FAULT_TITLES = {
+  coarse_knob_crash_40x_slide_crack: "COARSE FOCUS CRACKED THE SLIDE",
+  air_bubble_artifact_coverslip: "AIR BUBBLE ARTEFACT",
+  overstained_acetocarmine_low_contrast: "OVERSTAINED — LOW CONTRAST",
+  understained_acetocarmine_pale_contrast: "UNDERSTAINED — PALE CONTRAST",
+  elongation_zone_non_dividing: "ELONGATION ZONE — NON-DIVIDING"
+};
+
+const STYLE_TEXT = `
+.bio2-lab { display: grid; gap: 14px; min-width: 0; }
+.bio2-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.bio2-bench { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); overflow: hidden; min-width: 0; }
+.bio2-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+.bio2-bench-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bio2-bench-title strong { font-size: 12px; color: var(--text-primary); letter-spacing: .02em; }
+.bio2-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+.bio2-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 20%, #1a2532, var(--bg-bench) 78%); min-width: 0; }
+.bio2-canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 560; }
+.bio2-canvas-wrap svg { width: 100%; height: 100%; display: block; }
+.bio2-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.bio2-cell-cap { text-align: center; font: 10px/1.3 var(--font-mono); color: var(--text-muted); margin-top: 4px; }
+.bio2-drawer { display: grid; gap: 10px; min-width: 0; }
+.bio2-section { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.bio2-section h3 { margin: 0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
+.bio2-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bio2-seg-btn { min-height: 34px; padding: 4px 8px; font-size: 12px; line-height: 1.25; color: var(--text-secondary); border: 1px solid var(--border-subtle); background: var(--bg-bench); border-radius: var(--radius-md); cursor: pointer; }
+.bio2-seg-btn.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #0B0F14; font-weight: 700; }
+.bio2-control { display: grid; gap: 2px; min-width: 0; }
+.bio2-control-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-secondary); }
+.bio2-control-head output { color: var(--accent-primary); font-family: var(--font-mono); white-space: nowrap; }
+.bio2-control input[type="range"] { margin: 0; }
+.bio2-toggles { display: grid; gap: 8px; }
+.bio2-toggle { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.bio2-toggle input { width: 17px; height: 17px; accent-color: var(--accent-primary); flex: none; }
+.bio2-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 11px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font: 11.5px/1.45 var(--font-mono); color: var(--text-secondary); background: var(--bg-bench); }
+.bio2-status.good { border-color: var(--accent-success); color: var(--accent-success); }
+.bio2-status.warn { border-color: var(--accent-amber); color: var(--accent-amber); }
+.bio2-status.fault { border-color: var(--accent-fault); color: var(--accent-fault); }
+.bio2-telemetry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bio2-telemetry div { padding: 7px 9px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-bench); min-width: 0; }
+.bio2-telemetry span { display: block; font-size: 10.5px; letter-spacing: .02em; color: var(--text-muted); }
+.bio2-telemetry strong { display: block; font: 600 12.5px var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bio2-faults { display: grid; gap: 8px; }
+.bio2-fault { border: 1px solid var(--accent-fault); border-radius: var(--radius-md); padding: 10px 12px; background: rgba(244, 63, 94, .08); font-size: 12px; color: var(--text-primary); }
+.bio2-fault.warning { border-color: var(--accent-amber); background: rgba(245, 158, 11, .08); }
+.bio2-fault strong { display: block; color: var(--accent-fault); font-size: 11px; letter-spacing: .05em; }
+.bio2-fault.warning strong { color: var(--accent-amber); }
+.bio2-fault p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
+.bio2-advisory { margin: 0; font-size: 12px; color: var(--accent-amber); line-height: 1.45; }
+.bio2-help { margin: 0; font-size: 11px; line-height: 1.4; color: var(--text-muted); }
+@media (max-width: 1000px) { .bio2-layout { grid-template-columns: minmax(0, 1fr); } }
+`;
+
 export function primerDiagram() {
-  const root = svgRoot(
-    "0 0 720 300",
-    "Stages of mitosis in an onion root tip: interphase, prophase, metaphase, anaphase, telophase — scored as dividing cells.",
-    "primer-diagram"
-  );
+  const root = svgRoot("0 0 960 300", "Stages of mitosis in an onion root tip", "primer-diagram");
+  // 5 cell cards
   const stages = [
-    ["INTERPHASE", "round nucleus • nucleolus", "#a31545"],
-    ["PROPHASE", "chromatin condenses", "#a31545"],
-    ["METAPHASE", "chromosomes at equator", "#a31545"],
-    ["ANAPHASE", "chromatids to poles", "#a31545"],
-    ["TELOPHASE", "two daughter nuclei", "#a31545"]
+    ["INTERPHASE", "round nucleus • nucleolus", (g) => {
+      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(circle(0, -6, 10, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
+      g.append(circle(0, -6, 3, { fill: "var(--accent-amber)" }));
+    }],
+    ["PROPHASE", "condensing threads", (g) => {
+      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        g.append(line(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 18, Math.sin(a) * 18, { stroke: "var(--accent-positive)", "stroke-width": 1.5 }));
+      }
+    }],
+    ["METAPHASE", "chromosomes at equator", (g) => {
+      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(line(-24, 0, 24, 0, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+      for (let i = -2; i <= 2; i++) {
+        g.append(rect(i * 6 - 2, -3, 4, 6, { fill: "var(--accent-positive)", stroke: "none" }));
+      }
+    }],
+    ["ANAPHASE", "chromatids to poles", (g) => {
+      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      for (let s = -1; s <= 1; s += 2) {
+        for (let i = 0; i < 2; i++) {
+          g.append(rect(s * (10 + i * 6) - 2, -2, 4, 4, { fill: "var(--accent-positive)" }));
+        }
+      }
+    }],
+    ["TELOPHASE", "cell plate forming", (g) => {
+      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(circle(-12, 0, 8, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
+      g.append(circle(12, 0, 8, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
+      g.append(line(-20, 0, 20, 0, { stroke: "var(--accent-success)", "stroke-width": 2, "stroke-dasharray": "3 2" }));
+    }]
   ];
-  const cx = [100, 260, 420, 580, 740];
-  stages.forEach(([name, note, color], i) => {
-    const x = cx[i];
-    root.append(
-      circle(x, 130, 34, { fill: color, opacity: 0.12, stroke: color, "stroke-width": 2 }),
-      circle(x, 130, 10, { fill: color }),
-      text(x, 90, name, { fill: "var(--text-primary)", "font-size": 12, "font-family": "var(--font-mono)", "font-weight": 700, "text-anchor": "middle" }),
-      text(x, 174, note, { fill: "var(--text-secondary)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
-      i < 4 ? line(x + 38, 130, cx[i + 1] - 38, 130, { stroke: "var(--border-subtle)", "stroke-width": 1.2, "stroke-dasharray": "4 4" }) : null
-    );
+  const xs = [100, 290, 480, 670, 860];
+  stages.forEach(([name, note, draw], i) => {
+    const cx = xs[i];
+    const cy = 150;
+    const g = group({ transform: `translate(${cx}, ${cy})` });
+    draw(g);
+    root.append(g);
+    root.append(text(name, cx, cy - 52, { fill: "var(--text-primary)", "font-size": 13, "font-family": "var(--font-mono)", "font-weight": 700, "text-anchor": "middle" }));
+    root.append(text(note, cx, cy + 52, { fill: "var(--text-secondary)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }));
+    if (i < 4) {
+      root.append(line(cx + 38, cy, xs[i + 1] - 38, cy, { stroke: "var(--border-subtle)", "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
+    }
   });
-  root.append(text(360, 232, "MITOTIC INDEX = (prophase + metaphase + anaphase + telophase) ÷ total cells × 100", { fill: "var(--text-muted)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle" }));
+  root.append(text("MITOTIC INDEX = (prophase + metaphase + anaphase + telophase) ÷ total cells × 100", 480, 260, { fill: "var(--text-muted)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" }));
   return root;
 }
 
-const STYLE_TEXT = `
-.bio-lab { display: grid; gap: 14px; min-width: 0; }
-.bio-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; min-width: 0; }
-.bio-bench { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); overflow: hidden; min-width: 0; display: grid; gap: 0; }
-.bio-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
-.bio-bench-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.bio-bench-title strong { font-size: 12px; color: var(--text-primary); letter-spacing: .02em; }
-.bio-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
-.bio-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 20%, #1a2532, var(--bg-bench) 78%); display: grid; gap: 12px; align-items: start; min-width: 0; }
-@media (min-width: 1000px) {
-  .bio-stage { grid-template-columns: 1.5fr 0.7fr; }
-}
-.bio-microscope-cell { min-width: 0; display: grid; gap: 6px; align-items: start; }
-/* Microscope wrap: compact schematic stacked above the large live FOV canvas. */
-.bio-microscope-wrap { min-width: 0; display: grid; gap: 8px; align-items: start; grid-template-rows: auto 1fr; }
-.bio-microscope-wrap > div { display: grid; gap: 8px; align-items: start; min-width: 0; }
-.bio-microscope-wrap svg { max-height: 220px; width: auto; display: block; }
-.bio-microscope-wrap .instrument-canvas { max-height: none; width: 100%; margin: 0; height: auto; min-height: 300px; }
-.bio-specimen-cell { min-width: 0; display: grid; gap: 10px; align-items: start; }
-.bio-instrument { min-width: 0; display: flex; align-items: center; justify-content: center; }
-.bio-instrument > div { width: 100%; min-width: 0; }
-.bio-instrument .instrument-svg { width: 100%; height: auto; display: block; }
-.bio-cell-cap { text-align: center; font: 10px/1.3 var(--font-mono); color: var(--text-muted); }
-.bio-drawer { display: grid; gap: 8px; min-width: 0; }
-.bio-section { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); padding: 10px; display: grid; gap: 6px; min-width: 0; }
-.bio-section h3 { margin: 0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
-.bio-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.bio-seg-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.bio-seg-btn { min-height: 34px; padding: 4px 8px; font-size: 12px; line-height: 1.25; color: var(--text-secondary); border: 1px solid var(--border-subtle); background: var(--bg-bench); border-radius: var(--radius-md); cursor: pointer; }
-.bio-seg-label { font: 600 10px/1.2 var(--font-mono); color: var(--text-secondary); letter-spacing: .05em; margin-bottom: 2px; grid-column: 1 / -1; }
-.bio-seg-btn.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #0B0F14; font-weight: 700; }
-.bio-control { display: grid; gap: 2px; min-width: 0; }
-.bio-control-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-secondary); }
-.bio-control-head output { color: var(--accent-primary); font-family: var(--font-mono); white-space: nowrap; }
-.bio-control input[type="range"] { margin: 0; }
-.bio-coarse { display: grid; gap: 8px; }
-.bio-coarse button { min-height: 40px; font: 600 13px var(--font-mono); }
-.bio-toggles { display: grid; gap: 8px; }
-.bio-toggle { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
-.bio-toggle input { width: 17px; height: 17px; accent-color: var(--accent-primary); flex: none; }
-.bio-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 11px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); font: 11.5px/1.45 var(--font-mono); color: var(--text-secondary); background: var(--bg-bench); }
-.bio-status.good { border-color: var(--accent-success); color: var(--accent-success); }
-.bio-status.warn { border-color: var(--accent-amber); color: var(--accent-amber); }
-.bio-status.fault { border-color: var(--accent-fault); color: var(--accent-fault); }
-.bio-telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.bio-telemetry div { padding: 5px 7px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-bench); min-width: 0; }
-.bio-telemetry span { display: block; font-size: 10.5px; letter-spacing: .02em; color: var(--text-muted); }
-.bio-telemetry strong { display: block; font: 600 12.5px var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.bio-faults { display: grid; gap: 8px; }
-.bio-fault { border: 1px solid var(--accent-fault); border-radius: var(--radius-md); padding: 10px 12px; background: rgba(244, 63, 94, .08); font-size: 12px; color: var(--text-primary); }
-.bio-fault strong { display: block; color: var(--accent-fault); font-size: 11px; letter-spacing: .05em; }
-.bio-fault p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
-.bio-advisory { margin: 0; font-size: 12px; color: var(--accent-amber); line-height: 1.45; }
-.bio-help { margin: 0; font-size: 11px; line-height: 1.4; color: var(--text-muted); }
-@media (max-width: 1000px) {
-  .bio-layout { grid-template-columns: minmax(0, 1fr); }
-  .bio-stage { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 600px) {
-  .bio-seg-3 { grid-template-columns: 1fr 1fr; }
-}
-`;
-
 export function mount(container, api) {
-  const root = h("div", { class: "bio-lab" });
+  const root = h("div", { class: "bio2-lab" });
   const style = h("style", { text: STYLE_TEXT });
   document.head.append(style);
   container.append(root);
 
-  const microscopeHost = h("div", { class: "bio-instrument" });
-  const slideHost = h("div", { class: "bio-instrument" });
-  const dropperHost = h("div", { class: "bio-instrument" });
+  // SVG bench
+  const boardSvg = document.createElementNS(SVG_NS, "svg");
+  boardSvg.setAttribute("viewBox", "0 0 960 560");
+  boardSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  boardSvg.classList.add("instrument-svg");
 
-  const bench = h("section", { class: "bio-bench", "aria-label": "Compound microscope bench — onion root tip mitosis" },
-    h("div", { class: "bio-bench-head" },
-      h("div", { class: "bio-bench-title" },
+  // microscope chassis
+  const chassis = document.createElementNS(SVG_NS, "g");
+  // eyepiece
+  chassis.append(el("rect", { x: 440, y: 40, width: 80, height: 60, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  chassis.append(el("text", { x: 480, y: 75, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "EYEPIECE" }));
+  // body tube
+  chassis.append(el("rect", { x: 460, y: 100, width: 40, height: 120, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  // stage
+  chassis.append(el("rect", { x: 200, y: 380, width: 560, height: 24, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  // base
+  chassis.append(el("rect", { x: 260, y: 500, width: 440, height: 24, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  // objective turret
+  chassis.append(el("circle", { cx: 480, cy: 260, r: 34, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }));
+  chassis.append(el("text", { x: 480, y: 264, fill: "var(--inst-ink)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "OBJ" }));
+  boardSvg.append(chassis);
+
+  // field of view circle
+  const fovG = document.createElementNS(SVG_NS, "g");
+  fovG.append(el("circle", { cx: 480, cy: 260, r: 150, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }));
+  fovG.append(el("text", { x: 480, y: 100, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "FIELD OF VIEW" }));
+  boardSvg.append(fovG);
+
+  // magnification badge
+  const magBadge = el("text", { x: 820, y: 60, fill: "var(--accent-primary)", "font-size": 16, "font-family": "var(--font-mono)", "font-weight": 700, "text-anchor": "middle", textContent: "400×" });
+  boardSvg.append(magBadge);
+
+  // stain timer indicator
+  const stainText = el("text", { x: 820, y: 90, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Stain: 4.0 min" });
+  boardSvg.append(stainText);
+
+  // fault badge
+  const faultBadge = el("text", { x: 480, y: 540, fill: "var(--accent-fault)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "" });
+  boardSvg.append(faultBadge);
+
+  // stage pan handle (interactive)
+  const handleG = document.createElementNS(SVG_NS, "g");
+  handleG.setAttribute("transform", "translate(120, 420)");
+  const handleRect = el("rect", { x: -18, y: -12, width: 36, height: 24, rx: 6, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+  handleRect.setAttribute("data-interactive-handle", "");
+  handleRect.setAttribute("tabindex", "0");
+  handleRect.setAttribute("role", "slider");
+  handleRect.setAttribute("aria-label", "Stage pan X / Y");
+  handleRect.setAttribute("aria-valuemin", "-10");
+  handleRect.setAttribute("aria-valuemax", "10");
+  handleRect.style.cursor = "grab";
+  handleG.append(handleRect);
+  handleG.append(el("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "PAN" }));
+  boardSvg.append(handleG);
+
+  // scale bar
+  boardSvg.append(el("line", { x1: 200, y1: 520, x2: 300, y2: 520, stroke: "var(--text-secondary)", "stroke-width": 2 }));
+  boardSvg.append(el("text", { x: 250, y: 512, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "100 µm" }));
+
+  // loupe
+  const loupeG = document.createElementNS(SVG_NS, "g");
+  loupeG.setAttribute("data-loupe", "true");
+  loupeG.setAttribute("data-loupe-value", "");
+  const loupeR = 65;
+  const loupeCx = 820, loupeCy = 260;
+  const clipIdL = `bio-loupe-clip-${Math.random().toString(36).slice(2)}`;
+  const defsL = document.createElementNS(SVG_NS, "defs");
+  const clipL = document.createElementNS(SVG_NS, "clipPath");
+  clipL.setAttribute("id", clipIdL);
+  const clipCircleL = document.createElementNS(SVG_NS, "circle");
+  clipCircleL.setAttribute("cx", loupeCx); clipCircleL.setAttribute("cy", loupeCy); clipCircleL.setAttribute("r", String(loupeR - 8));
+  clipL.append(clipCircleL);
+  defsL.append(clipL);
+  boardSvg.append(defsL);
+  loupeG.append(el("circle", { cx: loupeCx, cy: loupeCy, r: loupeR, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }));
+  const loupeScaleG = document.createElementNS(SVG_NS, "g");
+  loupeScaleG.setAttribute("clip-path", `url(#${clipIdL})`);
+  loupeG.append(loupeScaleG);
+  // magnified cell schematic
+  loupeScaleG.append(el("rect", { x: loupeCx - 30, y: loupeCy - 20, width: 60, height: 40, rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+  loupeScaleG.append(el("circle", { cx: loupeCx, cy: loupeCy, r: 8, fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
+  loupeScaleG.append(el("circle", { cx: loupeCx, cy: loupeCy, r: 3, fill: "var(--accent-amber)" }));
+  // ticks
+  for (let i = 0; i <= 10; i++) {
+    const y = loupeCy - 40 + i * 8;
+    loupeScaleG.append(el("line", { x1: loupeCx + 32, y1: y, x2: loupeCx + (i % 5 === 0 ? 44 : 38), y2: y, stroke: "var(--text-secondary)", "stroke-width": i % 5 === 0 ? 1.2 : 0.6 }));
+  }
+  const loupeReadout = el("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Interphase" });
+  loupeG.append(loupeReadout);
+  boardSvg.append(loupeG);
+
+  // canvas wrap
+  const canvas = document.createElement("canvas");
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.zIndex = "2";
+  canvas.style.pointerEvents = "none";
+  const canvasWrap = document.createElement("div");
+  canvasWrap.className = "bio2-canvas-wrap";
+  canvasWrap.append(boardSvg, canvas);
+
+  const bench = h("section", { class: "bio2-bench", "aria-label": "Compound microscope bench — onion root tip mitosis" },
+    h("div", { class: "bio2-bench-head" },
+      h("div", { class: "bio2-bench-title" },
         h("span", { class: "badge teal", text: "Microscopy Bench" }),
         h("strong", { text: "Acetocarmine-stained onion root tip" })
       ),
-      h("span", { class: "bio-bench-hint", text: "Fine focus only at 40× / 100× — coarse knob cracks the slide" })
+      h("span", { class: "bio2-bench-hint", text: "Fine focus only at 40× / 100× — coarse knob cracks the slide" })
     ),
-    h("div", { class: "bio-stage" },
-      h("div", { class: "bio-microscope-cell" },
-        microscopeHost
-      ),
-      h("div", { class: "bio-specimen-cell" },
-        slideHost,
-        dropperHost
-      )
+    h("div", { class: "bio2-stage" },
+      canvasWrap,
+      h("span", { class: "bio2-cell-cap", text: "Drag stage handle or use arrows to pan the tissue; loupe shows magnified cell" })
     )
   );
 
-  const statusEl = h("div", { class: "bio-status", role: "status", "aria-live": "polite" });
-  const faultHost = h("div", { class: "bio-faults", role: "alert" });
+  // controls drawer (minimal)
+  const statusEl = h("div", { class: "bio2-status", role: "status", "aria-live": "polite" });
+  const faultHost = h("div", { class: "bio2-faults", role: "alert" });
   const advisoryHost = h("div");
 
   const sliders = new Map();
   function makeSlider({ key, label, unit, min, max, step, digits }) {
     const output = h("output", { "data-output": key });
-    const input = h("input", {
-      type: "range", min, max, step, value: 0,
-      "aria-label": label, "data-control": key
-    });
+    const input = h("input", { type: "range", min, max, step, value: 0, "aria-label": label, "data-control": key });
     const format = (value) => `${Number(value).toFixed(digits)}${unit ? ` ${unit}` : ""}`;
-    const control = h("label", { class: "bio-control" },
-      h("span", { class: "bio-control-head" }, h("span", { text: label }), output),
+    const control = h("label", { class: "bio2-control" },
+      h("span", { class: "bio2-control-head" }, h("span", { text: label }), output),
       input
     );
     input.addEventListener("input", () => {
@@ -185,81 +293,214 @@ export function mount(container, api) {
     return control;
   }
 
-  // Segmented button group helper.
-  function makeSeg(groupKey, options, stateKey) {
-    return options.map(([value, label]) => {
-      const button = h("button", { type: "button", class: "bio-seg-btn", "data-seg": groupKey, "data-value": value, text: label });
-      button.addEventListener("click", () => {
-        api.dispatch({ type: "set", key: stateKey, value });
-        api.playSound("click");
-      });
-      return button;
-    });
-  }
-
-  const eyepieceButtons = makeSeg("eyepiece", [[10, "10×"], [15, "15×"]], "eyepiece");
-  const objectiveButtons = makeSeg("objective", [[40, "40×"], [100, "100×"]], "objective");
-  const coverslipButtons = makeSeg("coverslipMode", [["angled", "Angled 45°"], ["dropped", "Dropped flat"]], "coverslipMode");
-
-  const coarseButton = h("button", {
-    type: "button", class: "danger", "data-qa": "coarse-knob", text: "Coarse knob (cracks slide at high power)",
-    onclick: () => { api.dispatch({ type: "coarseKnob" }); api.playSound("click"); }
+  const eyepieceButtons = [[10, "10×"], [15, "15×"]].map(([value, label]) => {
+    const button = h("button", { type: "button", class: "bio2-seg-btn", "data-seg": "eyepiece", "data-value": value, text: label });
+    button.addEventListener("click", () => { api.dispatch({ type: "set", key: "eyepiece", value }); api.playSound("click"); });
+    return button;
   });
-  const resetFaultsButton = h("button", {
-    type: "button", class: "danger", "data-qa": "reset-fault", text: "Reset Faults / Replace Slide",
-    onclick: () => { api.dispatch({ type: "resetFaults" }); api.playSound("click"); api.showToast("Faults cleared — remount a fresh root tip"); }
+  const objectiveButtons = [[40, "40×"], [100, "100×"]].map(([value, label]) => {
+    const button = h("button", { type: "button", class: "bio2-seg-btn", "data-seg": "objective", "data-value": value, text: label });
+    button.addEventListener("click", () => { api.dispatch({ type: "set", key: "objective", value }); api.playSound("click"); });
+    return button;
   });
 
-  const controlsSection = h("section", { class: "bio-section" },
+  const controlsSection = h("section", { class: "bio2-section" },
     h("h3", { text: "Optics & Stage" }),
-    h("div", { class: "bio-seg", role: "group", "aria-label": "Eyepiece" },
-      h("span", { class: "bio-seg-label", text: "EYEPIECE" }),
-      eyepieceButtons
+    h("div", { class: "bio2-seg", role: "group", "aria-label": "Eyepiece" },
+      h("span", { class: "bio2-seg-label", text: "EYEPIECE" }), eyepieceButtons
     ),
-    h("div", { class: "bio-seg", role: "group", "aria-label": "Objective" },
-      h("span", { class: "bio-seg-label", text: "OBJECTIVE" }),
-      objectiveButtons
+    h("div", { class: "bio2-seg", role: "group", "aria-label": "Objective" },
+      h("span", { class: "bio2-seg-label", text: "OBJECTIVE" }), objectiveButtons
     ),
     makeSlider({ key: "stageX", label: "Stage X", unit: "mm", min: -10, max: 10, step: 0.5, digits: 1 }),
     makeSlider({ key: "stageY", label: "Stage Y (meristem ↑)", unit: "mm", min: -10, max: 10, step: 0.5, digits: 1 }),
-    makeSlider({ key: "fineFocus", label: "Fine focus (0.50 = sharp)", unit: "a.u.", min: 0, max: 1, step: 0.01, digits: 2 }),
-    h("div", { class: "bio-coarse" }, coarseButton),
-    h("h3", { text: "Mount" }),
-    h("div", { class: "bio-seg-3", role: "group", "aria-label": "Coverslip & stain" }, coverslipButtons),
-    makeSlider({ key: "stainMinutes", label: "Staining time", unit: "min", min: 1, max: 10, step: 0.5, digits: 1 }),
-    h("p", { class: "bio-help", text: "Stain 3–5 min. Over 6 min collapses contrast. Lower coverslip at 45° to avoid bubbles." })
+    makeSlider({ key: "fineFocus", label: "Fine focus", unit: "a.u.", min: 0, max: 1, step: 0.01, digits: 2 }),
+    makeSlider({ key: "stainMinutes", label: "Staining time", unit: "min", min: 1, max: 10, step: 0.5, digits: 1 })
   );
 
   const telemetryRefs = new Map();
-  const telemetry = h("div", { class: "bio-telemetry" },
-    [["totalMagnification", "Total magnification"],
-     ["zone", "Specimen zone"],
-     ["totalCells", "Total cells"],
-     ["dividingCells", "Dividing cells"],
-     ["mitoticIndexPct", "Mitotic index"],
-     ["focusPercent", "Focus"]].map(([key, label]) => {
+  const telemetry = h("div", { class: "bio2-telemetry" },
+    [["totalMagnification", "Total magnification"], ["zone", "Specimen zone"], ["totalCells", "Total cells"], ["mitoticIndexPct", "Mitotic index"]].map(([key, label]) => {
       const valueEl = h("strong", { text: "—" });
       telemetryRefs.set(key, valueEl);
       return h("div", {}, h("span", { text: label }), valueEl);
     })
   );
 
-  const drawer = h("aside", { class: "bio-drawer", "aria-label": "Microscopy controls and telemetry" },
+  const drawer = h("aside", { class: "bio2-drawer", "aria-label": "Microscopy controls and telemetry" },
     statusEl, faultHost, advisoryHost, controlsSection, telemetry
   );
-  root.append(h("div", { class: "bio-layout" }, bench, drawer));
+  root.append(h("div", { class: "bio2-layout" }, bench, drawer));
 
   const initial = api.getState();
-  const microscope = mountCompoundMicroscope(microscopeHost, {
-    eyepiece: initial.eyepiece, objective: initial.objective, focus: initial.fineFocus,
-    stageX: initial.stageX, stageY: initial.stageY, specimen: "mitosis",
-    overstained: false, bubble: false, cracked: false,
-    cells: null, fieldRadiusUm: null
+
+  let currentDerived = evaluate(initial);
+  let currentStageX = initial.stageX;
+  let currentStageY = initial.stageY;
+  let dragging = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragStartStageX = 0, dragStartStageY = 0;
+
+  // canvas
+  let canvasLifecycle = null;
+  const drawCanvas = (cvs, cssW, cssH, elapsed) => {
+    const surface = prepareCanvasFrame(cvs, cssW, cssH);
+    const { ctx, width, height } = surface;
+    const scale = Math.min(width / 960, height / 560);
+    const ox = (width - 960 * scale) / 2;
+    const oy = (height - 560 * scale) / 2;
+    const toX = (vx) => ox + vx * scale;
+    const toY = (vy) => oy + vy * scale;
+
+    const cellColor = getCssVar("--inst-glass-stroke", "rgba(210,232,255,0.55)");
+    const chromColor = getCssVar("--accent-positive", "#EF4444");
+    const wallColor = getCssVar("--accent-primary", "#2DD4BF");
+    const stainAlpha = (currentDerived.stainMinutes || 4) < 2.5 ? 0.35 : 0.85;
+
+    // field aperture clip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(toX(480), toY(260), 150 * scale, 0, Math.PI * 2);
+    ctx.clip();
+
+    // brick-like cell rows
+    const panX = (currentStageX || 0) * 16;
+    const panY = (currentStageY || 0) * 12;
+    const radius = currentDerived.fieldRadiusUm || 45;
+    const cells = currentDerived.fieldCells || [];
+    const elongation = currentDerived.zone === "elongation";
+
+    for (const cell of cells) {
+      const cx = toX(480 + (cell.x * radius) * (960 / 960) * 0 + (cell.x * 120));
+      // simpler: map normalized cell coords to FOV pixels
+      const px = toX(480 + cell.x * 130);
+      const py = toY(260 + cell.y * 130);
+      const w = Math.max(4, (elongation ? 12 : 17) * scale * 0.6);
+      const hgt = Math.max(3, (elongation ? 15 : 12) * scale * 0.6);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(cell.angle || 0);
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = wallColor;
+      ctx.lineWidth = 1.2 * scale;
+      ctx.strokeRect(-w / 2, -hgt / 2, w, hgt);
+      // nucleus
+      ctx.globalAlpha = stainAlpha;
+      ctx.fillStyle = chromColor;
+      if (cell.phase === "interphase") {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2, 4 * scale), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (cell.phase === "prophase") {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2, 4 * scale), 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.arc((i - 1) * 3 * scale, 0, 1.5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (cell.phase === "metaphase") {
+        ctx.fillRect(-6 * scale, -1.5 * scale, 12 * scale, 3 * scale);
+      } else if (cell.phase === "anaphase") {
+        ctx.fillRect(-8 * scale, -1 * scale, 5 * scale, 2 * scale);
+        ctx.fillRect(3 * scale, -1 * scale, 5 * scale, 2 * scale);
+      } else if (cell.phase === "telophase") {
+        ctx.beginPath();
+        ctx.arc(-4 * scale, 0, 3 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(4 * scale, 0, 3 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // stain diffusion wave animation
+    const t = (elapsed % 2000) / 2000;
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = chromColor;
+    ctx.beginPath();
+    ctx.arc(toX(480), toY(260), 40 * scale + t * 80 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  };
+
+  canvasLifecycle = withCanvasLifecycle(canvas, drawCanvas, { animate: true });
+
+  const resizeCanvasFn = () => {
+    const rect = canvasWrap.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      try { canvasLifecycle.resize(); } catch (_) {}
+    }
+  };
+  const roDisconnect = observeCanvasResize(canvas, () => resizeCanvasFn());
+  canvasLifecycle.start();
+
+  // handle events
+  function updateHandleReadout() {
+    handleRect.setAttribute("aria-valuenow", String(currentStageX));
+    handleRect.setAttribute("aria-valuetext", `X ${Number(currentStageX).toFixed(1)} mm, Y ${Number(currentStageY).toFixed(1)} mm`);
+  }
+
+  function onPointerDown(e) {
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartStageX = currentStageX;
+    dragStartStageY = currentStageY;
+    handleRect.style.cursor = "grabbing";
+    try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  function onPointerMove(e) {
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    const newX = clampNumber(dragStartStageX + dx / 30, -10, 10);
+    const newY = clampNumber(dragStartStageY - dy / 30, -10, 10);
+    const snappedX = Math.round(newX * 2) / 2;
+    const snappedY = Math.round(newY * 2) / 2;
+    api.dispatch({ type: "set", key: "stageX", value: snappedX });
+    api.dispatch({ type: "set", key: "stageY", value: snappedY });
+    api.playSound("click");
+  }
+  function onPointerUp(e) {
+    dragging = false;
+    handleRect.style.cursor = "grab";
+    try { handleG.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  handleRect.addEventListener("pointerdown", onPointerDown);
+  handleRect.addEventListener("pointermove", onPointerMove);
+  handleRect.addEventListener("pointerup", onPointerUp);
+  handleRect.addEventListener("pointercancel", onPointerUp);
+  boardSvg.addEventListener("pointermove", onPointerMove);
+  boardSvg.addEventListener("pointerup", onPointerUp);
+  document.addEventListener("pointermove", onPointerMove);
+  document.addEventListener("pointerup", onPointerUp);
+
+  function keyHandler(e) {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON")) return;
+    let dx = 0, dy = 0;
+    if (e.key === "ArrowRight") dx = 0.5;
+    else if (e.key === "ArrowLeft") dx = -0.5;
+    else if (e.key === "ArrowUp") dy = 0.5;
+    else if (e.key === "ArrowDown") dy = -0.5;
+    if (dx !== 0 || dy !== 0) {
+      e.preventDefault();
+      const newX = clampNumber(currentStageX + dx, -10, 10);
+      const newY = clampNumber(currentStageY + dy, -10, 10);
+      api.dispatch({ type: "set", key: "stageX", value: newX });
+      api.dispatch({ type: "set", key: "stageY", value: newY });
+      api.playSound("click");
+    }
+  }
+  handleRect.addEventListener("keydown", keyHandler);
+
+  const resetFaultsButton = h("button", { type: "button", class: "danger", "data-qa": "reset-fault", text: "Reset Faults / Replace Slide",
+    onclick: () => { api.dispatch({ type: "resetFaults" }); api.playSound("click"); api.showToast("Faults cleared — remount a fresh root tip"); }
   });
-  microscope.element.classList.add("bio-microscope-wrap");
-  const slide = mountSlidePrepTray(slideHost, { stain: "acetocarmine", coverslip: true, bubble: false });
-  const dropper = mountDropperBottle(dropperHost, { label: "ACETOCARMINE", fillLevel: 0.6, liquidColor: "#a31545", lifted: false });
-  const instruments = [microscope, slide, dropper];
 
   function syncControls(state) {
     for (const [key, control] of sliders) {
@@ -279,23 +520,18 @@ export function mount(container, api) {
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     }
-    for (const button of coverslipButtons) {
-      const active = button.dataset.value === state.coverslipMode;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
-    }
   }
 
   function renderFaults(derived) {
     faultHost.replaceChildren();
     if (!derived.faults.length) {
-      faultHost.append(resetFaultsButton);
       resetFaultsButton.hidden = true;
+      faultHost.append(resetFaultsButton);
       return;
     }
     resetFaultsButton.hidden = false;
     for (const fault of derived.faults) {
-      faultHost.append(h("div", { class: "bio-fault", "data-fault": fault.code },
+      faultHost.append(h("div", { class: `bio2-fault${fault.severity === "warning" ? " warning" : ""}`, "data-fault": fault.code },
         h("strong", { text: FAULT_TITLES[fault.code] || fault.code.toUpperCase() }),
         h("p", { text: `${fault.message} ${fault.hint}` })
       ));
@@ -303,91 +539,77 @@ export function mount(container, api) {
     faultHost.append(resetFaultsButton);
   }
 
+  let previousFaultSignature = "";
   function render(state, providedDerived) {
     const derived = providedDerived || evaluate(state);
     syncControls(state);
 
-    microscope.render({
-      eyepiece: state.eyepiece, objective: state.objective, focus: state.fineFocus,
-      stageX: state.stageX, stageY: state.stageY, specimen: "mitosis",
-      overstained: derived.overstained, bubble: derived.bubble, cracked: derived.cracked,
-      cells: derived.fieldCells, fieldRadiusUm: derived.fieldRadiusUm
-    });
-    slide.render({ stain: "acetocarmine", coverslip: true, bubble: derived.bubble });
-    dropper.render({ label: "ACETOCARMINE", fillLevel: 0.6, liquidColor: "#a31545", lifted: false });
+    currentDerived = derived;
+    currentStageX = state.stageX;
+    currentStageY = state.stageY;
 
-    const totalMag = derived.totalMagnification;
-    const dividing = derived.dividingCells;
-    const total = derived.totalCells;
-    telemetryRefs.get("totalMagnification").textContent = `${totalMag}×`;
+    // update SVG readouts
+    magBadge.textContent = `${derived.totalMagnification}×`;
+    stainText.textContent = `Stain: ${Number(state.stainMinutes).toFixed(1)} min`;
+    const critical = derived.faults.find((f) => f.severity === "critical");
+    const faultSig = derived.faults.map((f) => f.code).join("|");
+    if (faultSig && faultSig !== previousFaultSignature) {
+      api.playSound("fault");
+    }
+    previousFaultSignature = faultSig;
+    faultBadge.textContent = critical ? FAULT_TITLES[critical.code] || critical.code.toUpperCase() : (derived.faults.length ? FAULT_TITLES[derived.faults[0].code] || derived.faults[0].code.toUpperCase() : "");
+    loupeReadout.textContent = derived.fieldCells && derived.fieldCells.length ? (derived.fieldCells.find(c => c.phase !== "interphase")?.phase || "interphase") : "interphase";
+    loupeReadout.textContent = (loupeReadout.textContent || "interphase").charAt(0).toUpperCase() + (loupeReadout.textContent || "interphase").slice(1);
+    updateHandleReadout();
+
+    // telemetry
+    telemetryRefs.get("totalMagnification").textContent = `${derived.totalMagnification}×`;
     telemetryRefs.get("zone").textContent = derived.zoneLabel;
-    telemetryRefs.get("totalCells").textContent = String(total);
-    telemetryRefs.get("dividingCells").textContent = String(dividing);
+    telemetryRefs.get("totalCells").textContent = String(derived.totalCells);
     telemetryRefs.get("mitoticIndexPct").textContent = `${derived.mitoticIndexPct.toFixed(2)} %`;
-    telemetryRefs.get("focusPercent").textContent = `${derived.focusPercent}%`;
 
-    const critical = derived.faults.find((fault) => fault.severity === "critical");
+    // status
     if (critical) {
-      statusEl.className = "bio-status fault";
+      statusEl.className = "bio2-status fault";
       statusEl.textContent = `FAULT • ${critical.message}`;
-      api.showToast(critical.message, true);
     } else if (derived.canLog) {
-      statusEl.className = "bio-status good";
-      statusEl.textContent = `FIELD VALID • ${total} cells, ${dividing} dividing — MI ${derived.mitoticIndexPct.toFixed(2)}% — log the reading`;
+      statusEl.className = "bio2-status good";
+      statusEl.textContent = `FIELD VALID • ${derived.totalCells} cells, ${derived.dividingCells} dividing — MI ${derived.mitoticIndexPct.toFixed(2)}%`;
     } else if (derived.logBlockReason) {
-      statusEl.className = "bio-status warn";
+      statusEl.className = "bio2-status warn";
       statusEl.textContent = `BLOCKED • ${derived.logBlockReason}`;
     } else {
-      statusEl.className = "bio-status";
+      statusEl.className = "bio2-status";
       statusEl.textContent = "ADJUST • Bring the field into focus over the meristem";
     }
 
     renderFaults(derived);
     advisoryHost.replaceChildren();
     if (!derived.canLog && !critical && derived.logBlockReason) {
-      advisoryHost.append(h("p", { class: "bio-advisory", text: derived.logBlockReason }));
+      advisoryHost.append(h("p", { class: "bio2-advisory", text: derived.logBlockReason }));
     }
-    advisoryHost.append(h("p", { class: "bio-help", text: "Log ≥3 meristem fields at 400×; the record graphs dividing vs total cells." }));
+    advisoryHost.append(h("p", { class: "bio2-help", text: "Log ≥3 meristem fields at 400×; the record graphs dividing vs total cells." }));
   }
 
   return {
     render,
     resize() {
-      for (const instrument of instruments) instrument.resize();
+      try { canvasLifecycle && canvasLifecycle.resize(); } catch (_) {}
     },
     destroy() {
-      for (const instrument of instruments) instrument.destroy();
+      try { canvasLifecycle && canvasLifecycle.destroy(); } catch (_) {}
+      try { roDisconnect && roDisconnect(); } catch (_) {}
+      try { handleRect.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
+      try { handleRect.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { handleRect.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { handleRect.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
+      try { handleRect.removeEventListener("keydown", keyHandler); } catch (_) {}
+      try { boardSvg.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { boardSvg.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { document.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { document.removeEventListener("pointerup", onPointerUp); } catch (_) {}
       style.remove();
       root.remove();
     }
   };
-}
-
-// Needed by the primer panel (buildPrimerPanel calls view.primerDiagram).
-function svgRoot(viewBox, ariaLabel, className) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", viewBox);
-  svg.setAttribute("aria-label", ariaLabel);
-  svg.setAttribute("class", className || "");
-  svg.style.cssText = "width:100%;height:auto;display:block;";
-  return svg;
-}
-function circle(cx, cy, r, attrs) {
-  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-  c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r);
-  for (const [k, v] of Object.entries(attrs || {})) c.setAttribute(k, v === true ? "" : String(v));
-  return c;
-}
-function text(x, y, content, attrs) {
-  const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  t.setAttribute("x", x); t.setAttribute("y", y);
-  for (const [k, v] of Object.entries(attrs || {})) t.setAttribute(k, v === true ? "" : String(v));
-  t.textContent = content;
-  return t;
-}
-function line(x1, y1, x2, y2, attrs) {
-  const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-  l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-  for (const [k, v] of Object.entries(attrs || {})) l.setAttribute(k, v === true ? "" : String(v));
-  return l;
 }

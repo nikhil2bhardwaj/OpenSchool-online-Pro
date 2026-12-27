@@ -177,12 +177,19 @@ export function step(state, action) {
     return { ...state, slideCracked: true };
   }
   if (action.type === "resetFaults") {
-    const overstained = finiteNumber(state.stainMinutes, OPTIMAL_STAIN_MIN) > OVERSTAIN_MIN + 1e-9;
+    const stainMinutes = snapToStep(finiteNumber(state.stainMinutes, OPTIMAL_STAIN_MIN), NUMBER_BOUNDS.stainMinutes);
+    const overstained = stainMinutes > OVERSTAIN_MIN + 1e-9;
+    const understained = stainMinutes < 2.5 - 1e-9;
+    const stageY = snapToStep(finiteNumber(state.stageY, DEFAULT_STAGE_Y), NUMBER_BOUNDS.stageY);
+    const radius = fieldRadiusUm(normalizeEyepiece(state.eyepiece), normalizeObjective(state.objective));
+    const panY = stageY * PAN_Y;
+    const elongation = panY + radius <= MERISTEM_Y + 1e-9;
     return {
       ...state,
       slideCracked: false,
       coverslipMode: "angled",
-      stainMinutes: overstained ? OPTIMAL_STAIN_MIN : state.stainMinutes
+      stainMinutes: overstained || understained ? OPTIMAL_STAIN_MIN : stainMinutes,
+      stageY: elongation ? DEFAULT_STAGE_Y : stageY
     };
   }
   if (action.type === "set") {
@@ -288,6 +295,7 @@ export function evaluate(state) {
   const focusPercent = Math.round(clampNumber(1 - focusError / focusTolerance, 0, 1, 1) * 100);
 
   const overstained = stainMinutes > OVERSTAIN_MIN + 1e-9;
+  const understained = stainMinutes < 2.5 - 1e-9;
   const bubble = coverslipMode === "dropped";
   const cracked = slideCracked;
 
@@ -322,6 +330,22 @@ export function evaluate(state) {
       hint: `Stain for ${CONSTANTS.ACETOCARMINE_OPTIMAL_MIN.value} minutes (never above ${OVERSTAIN_MIN} minutes). Overstained cytoplasm and chromosomes merge into one deep crimson mass, so stages cannot be scored.`
     });
   }
+  if (understained) {
+    faults.push({
+      code: "understained_acetocarmine_pale_contrast",
+      severity: "warning",
+      message: "Root tip is understained — chromatin is too pale to score.",
+      hint: `Stain for at least 2.5 minutes (optimum ${CONSTANTS.ACETOCARMINE_OPTIMAL_MIN.value} minutes). Pale nuclei and faint chromosomes cannot be assigned to a mitotic stage.`
+    });
+  }
+  if (zone === "elongation") {
+    faults.push({
+      code: "elongation_zone_non_dividing",
+      severity: "warning",
+      message: "Field lies in the elongation zone — cells are elongated, vacuolated and rarely divide.",
+      hint: "Move the stage upward (positive Y) into the meristem just behind the root cap; elongation-zone cells remain in interphase and give a zero mitotic index."
+    });
+  }
 
   let logBlockReason = null;
   const critical = faults.find((fault) => fault.severity === "critical");
@@ -347,6 +371,7 @@ export function evaluate(state) {
     stainMinutes,
     stainOptimal: !overstained && stainMinutes >= 2.5 && stainMinutes <= OVERSTAIN_MIN + 1e-9,
     overstained,
+    understained,
     coverslipMode,
     bubble,
     cracked,
