@@ -4,17 +4,25 @@
  *
  * Verifies hard mechanical upgrade requirements in headless Playwright:
  *   a) Main bench SVG uses viewBox="0 0 960 560" (responsive 960x560 coordinate frame).
- *   b) At least one interactive bench handle ([data-interactive-handle] with tabindex="0"
- *      and meaningful ARIA attributes, NOT a range slider) responds to BOTH a simulated
- *      pointer drag (pointerdown -> pointermove -> pointerup) AND a keyboard arrow key
- *      (ArrowRight/ArrowUp/ArrowLeft/ArrowDown) by mutating the live instrument/sim readout.
+ *   b) At least one interactive bench handle ([data-interactive-handle]) must be
+ *      integrated INSIDE svg[viewBox="0 0 960 560"] (not a detached DOM coin),
+ *      have its bounding box contained by that SVG's bounding box, must NOT use
+ *      the placeholder glyph "↔" as its trimmed text, carry tabindex="0" and
+ *      meaningful ARIA attributes (NOT a range slider), and respond to BOTH a
+ *      simulated pointer drag (pointerdown -> pointermove -> pointerup) AND a
+ *      keyboard arrow key (ArrowRight/ArrowUp/ArrowLeft/ArrowDown) by mutating
+ *      the live instrument/sim readout.
  *   c) For measurement/precision instruments (Vernier, Screw Gauge, Spherometer, Meter Bridge,
  *      Burette, Travelling Microscope, Optical Bench), an optical precision loupe
- *      ([data-loupe] >= 100px diameter) renders and updates on interaction.
+ *      ([data-loupe] >= 100px diameter) must be visually contained inside the 960x560
+ *      bench SVG/stage bounding box, stay inside the 900px desktop fold, render real
+ *      magnified scale geometry (>= 6 SVG line/path/rect/circle primitives OR a non-empty
+ *      drawn <canvas> inside [data-loupe]), and update on interaction.
  *   d) For continuous-phenomena labs/instruments (liquids/meniscus/swirl, flames, waves/rays,
  *      blur/microscopy, falling ball/pendulum/capillary), at least one non-empty HiDPI
  *      <canvas> (width > 0 && height > 0, drawn pixels) is mounted and wired through
- *      core/canvas_utils.js.
+ *      core/canvas_utils.js, and every bench <canvas> must overlap the 960x560 bench
+ *      <svg> bounding box by >= 50% of its own area (no disjoint stacked canvas strips).
  *
  * Usage:
  *   node qa/check_upgrade_standard.mjs --lab <lab-id>
@@ -54,6 +62,11 @@ const CONTINUOUS_LAB_RE =
 
 const CANVAS_UTILS_IMPORT_RE = /canvas_utils\.js/;
 const ES_IMPORT_RE = /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
+
+const DESKTOP_VIEWPORT = Object.freeze({ width: 1440, height: 900 });
+const DESKTOP_FOLD_PX = 900;
+const MIN_LOUPE_SVG_PRIMITIVES = 6;
+const MIN_CANVAS_SVG_OVERLAP = 0.5;
 
 function startStaticServer(rootDir) {
   return new Promise((resolve, reject) => {
@@ -274,7 +287,7 @@ function loupeChanged(before, after) {
 async function runCheck(browser, baseUrl, target) {
   const missingRequirements = [];
   const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
+    viewport: DESKTOP_VIEWPORT,
     deviceScaleFactor: 2
   });
   const page = await context.newPage();
@@ -361,13 +374,45 @@ async function runCheck(browser, baseUrl, target) {
       }
     }
 
-    // (b) Interactive bench handle: [data-interactive-handle] with tabindex="0" + ARIA,
-    //     NOT a range slider, responds to BOTH pointer drag AND keyboard arrow key.
+    // (b) Interactive bench handle: [data-interactive-handle] integrated INSIDE
+    //     svg[viewBox="0 0 960 560"] (bbox inside SVG, no detached "↔" coin),
+    //     tabindex="0" + ARIA, NOT a range slider, responds to BOTH pointer drag
+    //     AND keyboard arrow key.
     const handleMeta = await page.evaluate((selector) => {
       const root = document.querySelector(selector);
+      const norm = (vb) => (vb || "").trim().replace(/[\s,]+/g, " ");
+      const round = (n) => Math.round(n * 10) / 10;
       const nodes = Array.from(root.querySelectorAll("[data-interactive-handle]"));
       return nodes.map((el, index) => {
         const rect = el.getBoundingClientRect();
+        const svgAncestor = el.closest("svg");
+        const svg960 =
+          el.closest('svg[viewBox="0 0 960 560"]') ||
+          (svgAncestor && norm(svgAncestor.getAttribute("viewBox")) === "0 0 960 560" ? svgAncestor : null);
+        const in960Svg = Boolean(svg960);
+        let insideSvgBBox = false;
+        let svgRect = null;
+        if (svg960) {
+          const sr = svg960.getBoundingClientRect();
+          const tol = 1;
+          svgRect = {
+            left: round(sr.left),
+            top: round(sr.top),
+            right: round(sr.right),
+            bottom: round(sr.bottom),
+            width: round(sr.width),
+            height: round(sr.height)
+          };
+          insideSvgBBox =
+            sr.width > 0 &&
+            sr.height > 0 &&
+            rect.left >= sr.left - tol &&
+            rect.right <= sr.right + tol &&
+            rect.top >= sr.top - tol &&
+            rect.bottom <= sr.bottom + tol;
+        }
+        const trimmedText = (el.textContent || "").trim();
+        const bannedGlyph = trimmedText === "\u2194";
         const isRangeSlider = el.tagName === "INPUT" && el.getAttribute("type") === "range";
         const tabindex = el.getAttribute("tabindex");
         const hasAriaLabel = Boolean(
@@ -380,7 +425,7 @@ async function runCheck(browser, baseUrl, target) {
           el.getAttribute("aria-valuenow") !== null
         );
         const visible = rect.width > 0 && rect.height > 0;
-        const accessible = tabindex === "0" && (hasAriaLabel || hasRoleOrValueNow) && hasAriaLabel;
+        const accessible = tabindex === "0" && hasAriaLabel;
         return {
           index,
           tag: el.tagName.toLowerCase(),
@@ -390,35 +435,87 @@ async function runCheck(browser, baseUrl, target) {
           hasAriaLabel,
           hasRoleOrValueNow,
           accessible,
-          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          in_960_svg: in960Svg,
+          inside_svg_bbox: insideSvgBBox,
+          banned_glyph: bannedGlyph,
+          text_content: trimmedText.slice(0, 30),
+          svg_rect: svgRect,
+          rect: {
+            x: round(rect.x),
+            y: round(rect.y),
+            left: round(rect.left),
+            top: round(rect.top),
+            right: round(rect.right),
+            bottom: round(rect.bottom),
+            width: round(rect.width),
+            height: round(rect.height)
+          },
           ariaLabel: el.getAttribute("aria-label") || null,
           role: el.getAttribute("role") || null
         };
       });
     }, target.rootSelector);
 
-    const eligibleHandles = handleMeta.filter((h) => h.visible && !h.isRangeSlider && h.accessible);
+    const handlePolicyViolations = handleMeta.filter(
+      (h) => !h.in_960_svg || !h.inside_svg_bbox || h.banned_glyph
+    );
+    const eligibleHandles = handleMeta.filter(
+      (h) =>
+        h.in_960_svg &&
+        h.inside_svg_bbox &&
+        !h.banned_glyph &&
+        h.visible &&
+        !h.isRangeSlider &&
+        h.accessible
+    );
     let anyHandlePassed = false;
     let anyLoupeUpdatedDuringInteraction = false;
     const handleAttempts = [];
+    const handleIssues = (h) => {
+      const issues = [];
+      if (!h.in_960_svg) issues.push('outside svg[viewBox="0 0 960 560"]');
+      else if (!h.inside_svg_bbox) issues.push("bbox outside 960x560 SVG bounding box");
+      if (h.banned_glyph) issues.push('trimmed text content is banned placeholder glyph "↔"');
+      if (h.isRangeSlider) issues.push("is <input type='range'>");
+      if (!h.visible) issues.push("not visible");
+      if (h.tabindex !== "0") issues.push(`tabindex=${h.tabindex ?? "missing"}`);
+      if (!h.hasAriaLabel) issues.push("missing aria-label/aria-labelledby/aria-valuetext");
+      return issues;
+    };
 
     if (handleMeta.length === 0) {
       missingRequirements.push(
-        `[b] Missing interactive bench handle ([data-interactive-handle] with tabindex="0" and ARIA attributes)`
-      );
-    } else if (eligibleHandles.length === 0) {
-      const reasons = handleMeta.slice(0, 5).map((h) => {
-        const issues = [];
-        if (h.isRangeSlider) issues.push("is <input type='range'>");
-        if (!h.visible) issues.push("not visible");
-        if (h.tabindex !== "0") issues.push(`tabindex=${h.tabindex ?? "missing"}`);
-        if (!h.hasAriaLabel) issues.push("missing aria-label/aria-labelledby/aria-valuetext");
-        return `<${h.tag}> (${issues.join(", ")})`;
-      });
-      missingRequirements.push(
-        `[b] Found ${handleMeta.length} [data-interactive-handle] element(s), none valid: ${reasons.join("; ")}`
+        `[b] Missing interactive bench handle ([data-interactive-handle] inside svg[viewBox="0 0 960 560"] with tabindex="0" and ARIA attributes)`
       );
     } else {
+      if (handlePolicyViolations.length > 0) {
+        const reasons = handlePolicyViolations.slice(0, 5).map((h) => {
+          const policy = [];
+          if (!h.in_960_svg) {
+            policy.push('outside svg[viewBox="0 0 960 560"]');
+          } else if (!h.inside_svg_bbox) {
+            const svgDims = h.svg_rect
+              ? `${h.svg_rect.left},${h.svg_rect.top}-${h.svg_rect.right},${h.svg_rect.bottom}`
+              : "n/a";
+            policy.push(
+              `bbox outside 960x560 SVG bounds (handle ${h.rect.left},${h.rect.top}-${h.rect.right},${h.rect.bottom}; svg ${svgDims})`
+            );
+          }
+          if (h.banned_glyph) policy.push('trimmed text content is "↔"');
+          return `#${h.index} <${h.tag}> (${policy.join(", ")})`;
+        });
+        missingRequirements.push(
+          `[b] Disallowed detached/placeholder [data-interactive-handle]: handles must be integrated inside svg[viewBox="0 0 960 560"] with their bounding box inside that SVG and must not use "↔" glyph (found ${handlePolicyViolations.length}/${handleMeta.length}: ${reasons.join("; ")})`
+        );
+      }
+      if (eligibleHandles.length === 0) {
+        const reasons = handleMeta
+          .slice(0, 5)
+          .map((h) => `<${h.tag}> #${h.index} (${handleIssues(h).join(", ") || "ineligible"})`);
+        missingRequirements.push(
+          `[b] No eligible interactive bench handle (${handleMeta.length} found): requires SVG-integrated, visible, non-range, tabindex="0", ARIA-labelled; ${reasons.join("; ")}`
+        );
+      } else {
       const locator = page.locator(`${target.rootSelector} [data-interactive-handle]`);
       const maxToProbe = Math.min(eligibleHandles.length, target.mode === "gallery" ? 5 : 3);
       for (let i = 0; i < maxToProbe; i += 1) {
@@ -492,47 +589,150 @@ async function runCheck(browser, baseUrl, target) {
         }
       }
 
-      if (!anyHandlePassed) {
-        const dragOk = handleAttempts.some((a) => a.drag_mutated);
-        const kbOk = handleAttempts.some((a) => a.keyboard_mutated);
-        const parts = [];
-        if (!dragOk) parts.push("pointer drag (pointerdown->pointermove->pointerup) did not mutate live readout");
-        if (!kbOk) parts.push("keyboard arrow keys (ArrowRight/ArrowUp) did not mutate live readout");
-        missingRequirements.push(`[b] Interactive handle failed: ${parts.join(" AND ")}`);
+        if (!anyHandlePassed) {
+          const dragOk = handleAttempts.some((a) => a.drag_mutated);
+          const kbOk = handleAttempts.some((a) => a.keyboard_mutated);
+          const parts = [];
+          if (!dragOk) parts.push("pointer drag (pointerdown->pointermove->pointerup) did not mutate live readout");
+          if (!kbOk) parts.push("keyboard arrow keys (ArrowRight/ArrowUp) did not mutate live readout");
+          missingRequirements.push(`[b] Interactive handle failed: ${parts.join(" AND ")}`);
+        }
       }
     }
 
     checks.interactive_handle = {
       required: true,
-      passed: anyHandlePassed,
+      passed: handleMeta.length > 0 && handlePolicyViolations.length === 0 && anyHandlePassed,
       details: {
         total_handles: handleMeta.length,
         eligible_handles: eligibleHandles.length,
+        policy_violations: handlePolicyViolations.map((h) => ({
+          index: h.index,
+          tag: h.tag,
+          in_960_svg: h.in_960_svg,
+          inside_svg_bbox: h.inside_svg_bbox,
+          banned_glyph: h.banned_glyph,
+          text_content: h.text_content,
+          rect: h.rect,
+          svg_rect: h.svg_rect
+        })),
         attempts: handleAttempts
       }
     };
 
-    // (c) Precision optical loupe ([data-loupe] >= 100px diameter) & updates on interaction
+    // (c) Precision optical loupe: must be visually contained inside the 960x560
+    //     bench SVG/stage bounds, inside the 900px desktop fold, render real
+    //     magnified scale geometry (>= 6 SVG primitives OR non-empty canvas),
+    //     and update on handle interaction.
     if (target.requiresLoupe) {
-      const loupeInfo = await page.evaluate((selector) => {
+      const loupeInfo = await page.evaluate(({ selector, foldPx, minPrimitives }) => {
         const root = document.querySelector(selector);
+        const norm = (vb) => (vb || "").trim().replace(/[\s,]+/g, " ");
+        const round = (n) => Math.round(n * 10) / 10;
+        const benchSvgs = Array.from(root.querySelectorAll("svg"))
+          .filter((svg) => {
+            if (svg.closest("[data-loupe]")) return false;
+            if (svg.closest("[data-grapher], .grapher, .chart")) return false;
+            if (norm(svg.getAttribute("viewBox")) !== "0 0 960 560") return false;
+            const r = svg.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          })
+          .map((svg) => {
+            const r = svg.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+          });
+
         const loupes = Array.from(root.querySelectorAll("[data-loupe]")).map((el) => {
           const rect = el.getBoundingClientRect();
+          const tol = 1;
+          const containedInBench = benchSvgs.some(
+            (s) =>
+              rect.left >= s.left - tol &&
+              rect.right <= s.right + tol &&
+              rect.top >= s.top - tol &&
+              rect.bottom <= s.bottom + tol
+          );
+          const clippedAtFold = rect.top < 0 || rect.bottom > foldPx;
+          const svgPrimitives = Array.from(el.querySelectorAll("line, path, rect, circle")).filter(
+            (node) => node.namespaceURI === "http://www.w3.org/2000/svg"
+          );
+          const primitiveCount = svgPrimitives.length;
+          const canvas = el.querySelector("canvas");
+          let canvasDrawn = false;
+          let canvasInfo = null;
+          if (canvas) {
+            const crect = canvas.getBoundingClientRect();
+            let nonEmpty = false;
+            if (canvas.width > 0 && canvas.height > 0) {
+              try {
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                  const stride = Math.max(4, Math.floor(img.length / (4 * 25000)) * 4);
+                  for (let i = 3; i < img.length; i += stride) {
+                    if (img[i] > 0) {
+                      nonEmpty = true;
+                      break;
+                    }
+                  }
+                }
+              } catch {
+                nonEmpty = false;
+              }
+            }
+            canvasDrawn = nonEmpty && crect.width > 0 && crect.height > 0;
+            canvasInfo = {
+              width: canvas.width,
+              height: canvas.height,
+              css_width: round(crect.width),
+              css_height: round(crect.height),
+              non_empty_pixels: nonEmpty,
+              drawn: canvasDrawn
+            };
+          }
+          const hasRealMagnifiedGeometry = primitiveCount >= minPrimitives || canvasDrawn;
+          const meets100px = rect.width >= 100 && rect.height >= 100;
+          const hasContent = el.children.length > 0 || (el.textContent || "").trim().length > 0;
+          const insideBench = benchSvgs.length > 0 && containedInBench;
+          const valid = meets100px && hasContent && insideBench && !clippedAtFold && hasRealMagnifiedGeometry;
           return {
-            width: Math.round(rect.width * 10) / 10,
-            height: Math.round(rect.height * 10) / 10,
-            meets_100px: rect.width >= 100 && rect.height >= 100,
-            has_content: el.children.length > 0 || (el.textContent || "").trim().length > 0
+            width: round(rect.width),
+            height: round(rect.height),
+            rect: {
+              left: round(rect.left),
+              top: round(rect.top),
+              right: round(rect.right),
+              bottom: round(rect.bottom)
+            },
+            meets_100px: meets100px,
+            has_content: hasContent,
+            inside_bench_svg: insideBench,
+            clipped_at_900_fold: clippedAtFold,
+            svg_primitive_count: primitiveCount,
+            has_drawn_canvas: canvasDrawn,
+            canvas: canvasInfo,
+            real_magnified_geometry: hasRealMagnifiedGeometry,
+            valid
           };
         });
         return {
           count: loupes.length,
-          valid_count: loupes.filter((l) => l.meets_100px && l.has_content).length,
+          valid_count: loupes.filter((l) => l.valid).length,
+          invalid_count: loupes.filter((l) => !l.valid).length,
+          bench_svg_count: benchSvgs.length,
           loupes: loupes.slice(0, 10)
         };
-      }, target.rootSelector);
+      }, {
+        selector: target.rootSelector,
+        foldPx: DESKTOP_FOLD_PX,
+        minPrimitives: MIN_LOUPE_SVG_PRIMITIVES
+      });
 
-      const loupePassed = loupeInfo.valid_count > 0 && anyLoupeUpdatedDuringInteraction;
+      const loupePassed =
+        loupeInfo.count > 0 &&
+        loupeInfo.valid_count > 0 &&
+        loupeInfo.invalid_count === 0 &&
+        anyLoupeUpdatedDuringInteraction;
       checks.optical_loupe = {
         required: true,
         passed: loupePassed,
@@ -544,12 +744,34 @@ async function runCheck(browser, baseUrl, target) {
 
       if (loupeInfo.count === 0) {
         missingRequirements.push(
-          `[c] Precision/measurement target missing optical loupe ([data-loupe], >= 100px diameter)`
+          `[c] Precision/measurement target missing optical loupe ([data-loupe], >= 100px diameter, visually inside the 960x560 bench bounds)`
         );
-      } else if (loupeInfo.valid_count === 0) {
-        const dims = loupeInfo.loupes.map((l) => `${l.width}x${l.height}px`).join(", ");
+      } else if (loupeInfo.invalid_count > 0) {
+        const describeLoupe = (l) => {
+          const issues = [];
+          if (!l.meets_100px) issues.push(`diameter ${l.width}x${l.height}px < 100px`);
+          if (!l.inside_bench_svg) {
+            issues.push("not visually contained inside the 960x560 bench SVG/stage bounding box");
+          }
+          if (l.clipped_at_900_fold) {
+            issues.push(
+              `clipped at 900px desktop fold (rect.top=${l.rect.top}, rect.bottom=${l.rect.bottom}; require top >= 0 and bottom <= 900)`
+            );
+          }
+          if (!l.real_magnified_geometry) {
+            issues.push(
+              `fake/text-only loupe banned: needs >= ${MIN_LOUPE_SVG_PRIMITIVES} SVG line/path/rect/circle primitives OR a non-empty drawn <canvas> inside [data-loupe] (found ${l.svg_primitive_count} primitives, drawn_canvas=${l.has_drawn_canvas})`
+            );
+          }
+          if (!l.has_content) issues.push("no rendered content");
+          return issues.join("; ");
+        };
+        const summary = loupeInfo.loupes
+          .filter((l) => !l.valid)
+          .map((l, idx) => `[data-loupe] #${idx}: ${describeLoupe(l)}`)
+          .join(" | ");
         missingRequirements.push(
-          `[c] Optical loupe ([data-loupe]) must be >= 100px diameter with rendered content (found: ${dims})`
+          `[c] Optical loupe rule(s) violated (${loupeInfo.invalid_count}/${loupeInfo.count} invalid): ${summary}`
         );
       } else if (!anyLoupeUpdatedDuringInteraction) {
         missingRequirements.push(
@@ -558,13 +780,44 @@ async function runCheck(browser, baseUrl, target) {
       }
     }
 
-    // (d) Continuous-phenomena HiDPI <canvas> wired via core/canvas_utils.js
+    // (d) Continuous-phenomena HiDPI <canvas> wired via core/canvas_utils.js,
+    //     integrated with the 960x560 bench SVG (no disjoint stacked strips).
     if (target.requiresCanvas) {
       const importCheck = checkCanvasUtilsImportGraph(target.entryFile);
-      const canvasInfo = await page.evaluate((selector) => {
+      const canvasInfo = await page.evaluate(({ selector, minOverlap }) => {
         const root = document.querySelector(selector);
+        const norm = (vb) => (vb || "").trim().replace(/[\s,]+/g, " ");
+        const round = (n) => Math.round(n * 10) / 10;
+        const benchSvgs = Array.from(root.querySelectorAll("svg"))
+          .filter((svg) => {
+            if (svg.closest("[data-loupe]")) return false;
+            if (svg.closest("[data-grapher], .grapher, .chart")) return false;
+            if (norm(svg.getAttribute("viewBox")) !== "0 0 960 560") return false;
+            const r = svg.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          })
+          .map((svg) => {
+            const r = svg.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+          });
+
         const canvases = Array.from(root.querySelectorAll("canvas")).map((canvas) => {
           const rect = canvas.getBoundingClientRect();
+          const canvasArea = rect.width * rect.height;
+          let maxOverlapRatio = 0;
+          if (canvasArea > 0) {
+            for (const svgRect of benchSvgs) {
+              const ix1 = Math.max(rect.left, svgRect.left);
+              const iy1 = Math.max(rect.top, svgRect.top);
+              const ix2 = Math.min(rect.right, svgRect.right);
+              const iy2 = Math.min(rect.bottom, svgRect.bottom);
+              const overlapArea = Math.max(0, ix2 - ix1) * Math.max(0, iy2 - iy1);
+              const ratio = overlapArea / canvasArea;
+              if (ratio > maxOverlapRatio) maxOverlapRatio = ratio;
+            }
+          }
+          maxOverlapRatio = Math.round(maxOverlapRatio * 1000) / 1000;
+          const integrated = maxOverlapRatio >= minOverlap;
           let nonEmptyPixels = false;
           if (canvas.width > 0 && canvas.height > 0) {
             try {
@@ -588,26 +841,58 @@ async function runCheck(browser, baseUrl, target) {
             rect.height > 0 &&
             canvas.width >= rect.width * 1.5 &&
             canvas.height >= rect.height * 1.5;
+          const backingOk =
+            canvas.width > 0 &&
+            canvas.height > 0 &&
+            rect.width > 0 &&
+            rect.height > 0 &&
+            nonEmptyPixels &&
+            isHiDpi;
           return {
             width: canvas.width,
             height: canvas.height,
-            css_width: Math.round(rect.width * 10) / 10,
-            css_height: Math.round(rect.height * 10) / 10,
+            css_width: round(rect.width),
+            css_height: round(rect.height),
+            canvas_rect: {
+              left: round(rect.left),
+              top: round(rect.top),
+              right: round(rect.right),
+              bottom: round(rect.bottom),
+              width: round(rect.width),
+              height: round(rect.height)
+            },
+            svg_overlap_ratio: maxOverlapRatio,
+            integrated_with_bench_svg: integrated,
             is_hidpi: isHiDpi,
-            non_empty_pixels: nonEmptyPixels
+            non_empty_pixels: nonEmptyPixels,
+            valid: backingOk && integrated
           };
         });
-        const validCount = canvases.filter(
-          (c) => c.width > 0 && c.height > 0 && c.css_width > 0 && c.css_height > 0 && c.non_empty_pixels && c.is_hidpi
-        ).length;
         return {
           count: canvases.length,
-          valid_count: validCount,
+          valid_count: canvases.filter((c) => c.valid).length,
+          disjoint_count: canvases.filter((c) => !c.integrated_with_bench_svg).length,
+          invalid_backing_count: canvases.filter(
+            (c) =>
+              !(
+                c.width > 0 &&
+                c.height > 0 &&
+                c.css_width > 0 &&
+                c.css_height > 0 &&
+                c.non_empty_pixels &&
+                c.is_hidpi
+              )
+          ).length,
+          bench_svg_count: benchSvgs.length,
           canvases: canvases.slice(0, 10)
         };
-      }, target.rootSelector);
+      }, { selector: target.rootSelector, minOverlap: MIN_CANVAS_SVG_OVERLAP });
 
-      const canvasPassed = importCheck.used && canvasInfo.valid_count > 0;
+      const canvasPassed =
+        importCheck.used &&
+        canvasInfo.count > 0 &&
+        canvasInfo.valid_count > 0 &&
+        canvasInfo.disjoint_count === 0;
       checks.hidpi_canvas = {
         required: true,
         passed: canvasPassed,
@@ -627,13 +912,44 @@ async function runCheck(browser, baseUrl, target) {
         missingRequirements.push(
           `[d] Continuous-phenomena target missing HiDPI <canvas> element`
         );
-      } else if (canvasInfo.valid_count === 0) {
-        const desc = canvasInfo.canvases
-          .map((c) => `${c.width}x${c.height} (css ${c.css_width}x${c.css_height}, hidpi=${c.is_hidpi}, drawn=${c.non_empty_pixels})`)
-          .join("; ");
-        missingRequirements.push(
-          `[d] No valid non-empty HiDPI <canvas> found (deviceScaleFactor=2): ${desc}`
-        );
+      } else {
+        if (canvasInfo.disjoint_count > 0) {
+          const bad = canvasInfo.canvases
+            .filter((c) => !c.integrated_with_bench_svg)
+            .map(
+              (c) =>
+                `canvas ${c.width}x${c.height} css ${c.css_width}x${c.css_height} at (${c.canvas_rect.left},${c.canvas_rect.top})-(${c.canvas_rect.right},${c.canvas_rect.bottom}) overlaps 960x560 bench SVG by ${Math.round(c.svg_overlap_ratio * 1000) / 10}% of canvas area (require >= ${MIN_CANVAS_SVG_OVERLAP * 100}%)`
+            )
+            .join("; ");
+          missingRequirements.push(
+            `[d] Disjoint stacked canvas strip banned: every bench <canvas> must intersect the 960x560 bench <svg> bounding box by at least 50% of the canvas's own bounding box area (${bad})`
+          );
+        }
+        if (
+          canvasInfo.invalid_backing_count > 0 &&
+          (canvasInfo.valid_count === 0 || canvasInfo.disjoint_count > 0)
+        ) {
+          const desc = canvasInfo.canvases
+            .filter(
+              (c) =>
+                !(
+                  c.width > 0 &&
+                  c.height > 0 &&
+                  c.css_width > 0 &&
+                  c.css_height > 0 &&
+                  c.non_empty_pixels &&
+                  c.is_hidpi
+                )
+            )
+            .map(
+              (c) =>
+                `${c.width}x${c.height} (css ${c.css_width}x${c.css_height}, hidpi=${c.is_hidpi}, drawn=${c.non_empty_pixels})`
+            )
+            .join("; ");
+          missingRequirements.push(
+            `[d] HiDPI backing store rule violated: bench <canvas> must have width>0, height>0, drawn non-blank pixels, and backing store >= 1.5x CSS size at deviceScaleFactor=2 (${desc || "invalid canvas backing store"})`
+          );
+        }
       }
     }
   } finally {
