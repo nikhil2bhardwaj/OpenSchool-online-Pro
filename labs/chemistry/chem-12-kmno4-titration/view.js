@@ -35,7 +35,8 @@ function svgEl(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null) continue;
-    node.setAttribute(key, String(value));
+    if (key === "text" || key === "textContent") node.textContent = value;
+    else node.setAttribute(key, String(value));
   }
   return node;
 }
@@ -54,9 +55,19 @@ const ENDPOINT_LABELS = {
   brown_mno2: "Brown MnO2"
 };
 
-const KMNO4_COLOR = "#7a1b6c";
+// geometry (all centered on x = 400)
+const B_LEFT = 383, B_RIGHT = 417, B_TOP = 60, B_BOTTOM = 430;
+const CENTER_X = 400;
+const STOPCOCK_Y = 432;
+const HANDLE_Y = 440;
+const NOZZLE_TIP_Y = 466;
+const FLASK_NECK_LEFT = 380, FLASK_NECK_RIGHT = 420, FLASK_NECK_TOP = 380, FLASK_NECK_BOTTOM = 410;
+const FLASK_BASE_LEFT = 346, FLASK_BASE_RIGHT = 454, FLASK_BASE_Y = 488;
+const FLASK_INNER_BOTTOM = 484;
+const TILE_X = 310, TILE_Y = 488, TILE_W = 180, TILE_H = 14;
 
 const STYLE_TEXT = `
+:root { --ck-kmno4: #7a1b6c; --ck-flask-solution: #dbeafe; --ck-flask-acid: #8a5426; }
 .ck-lab { display: grid; gap: 14px; min-width: 0; }
 .ck-layout { display: grid; grid-template-columns: minmax(0, 1fr) 356px; gap: 16px; align-items: start; }
 .ck-bench { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); overflow: hidden; min-width: 0; }
@@ -109,7 +120,6 @@ const STYLE_TEXT = `
 
 export function primerDiagram() {
   const root = svgEl("svg", { viewBox: "0 0 720 320", class: "primer-diagram" });
-  // reuse simple schematic
   root.append(
     svgEl("text", { x: 24, y: 28, fill: "var(--text-primary)", "font-size": 16, "font-weight": 650, textContent: "REDOX TITRATION — SELF-INDICATING ENDPOINT" }),
   );
@@ -130,33 +140,24 @@ export function mount(container, api) {
 
   // retort stand
   const standG = document.createElementNS(SVG_NS, "g");
-  // base
   standG.append(svgEl("rect", { x: 230, y: 500, width: 120, height: 14, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.5 }));
-  // rod
   standG.append(svgEl("rect", { x: 286, y: 80, width: 8, height: 420, rx: 4, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1 }));
-  // clamp
   standG.append(svgEl("rect", { x: 270, y: 110, width: 40, height: 12, rx: 4, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1 }));
   boardSvg.append(standG);
 
   // burette tube
   const buretteG = document.createElementNS(SVG_NS, "g");
-  const buretteLeft = 298, buretteRight = 332, buretteTop = 60, buretteBottom = 430;
-  buretteG.append(svgEl("rect", { x: buretteLeft, y: buretteTop, width: buretteRight - buretteLeft, height: buretteBottom - buretteTop, rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }));
-  // liquid rect (will update)
-  const liquidRect = svgEl("rect", { x: buretteLeft + 2, y: buretteTop + 20, width: buretteRight - buretteLeft - 4, height: 300, fill: KMNO4_COLOR, opacity: 0.85 });
+  buretteG.append(svgEl("rect", { x: B_LEFT, y: B_TOP, width: B_RIGHT - B_LEFT, height: B_BOTTOM - B_TOP, rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }));
+  const liquidRect = svgEl("rect", { x: B_LEFT + 2, y: B_TOP + 20, width: B_RIGHT - B_LEFT - 4, height: 300, fill: "var(--ck-kmno4)", opacity: 0.85 });
   buretteG.append(liquidRect);
-  // meniscus top
-  const meniscusPath = svgEl("path", { d: `M ${buretteLeft + 2} ${buretteTop + 20} Q ${ (buretteLeft+buretteRight)/2 } ${buretteTop + 28} ${buretteRight - 2} ${buretteTop + 20}`, fill: "none", stroke: "#e05a9a", "stroke-width": 1.5 });
+  const meniscusPath = svgEl("path", { d: `M ${B_LEFT + 2} ${B_TOP + 20} Q ${ (B_LEFT+B_RIGHT)/2 } ${B_TOP + 28} ${B_RIGHT - 2} ${B_TOP + 20}`, fill: "none", stroke: "#e05a9a", "stroke-width": 1.5 });
   buretteG.append(meniscusPath);
-  // graduations
   const gradG = document.createElementNS(SVG_NS, "g");
   for (let i = 0; i <= 50; i += 5) {
-    const y = buretteTop + (i / 50) * (buretteBottom - buretteTop - 30) + 15;
-    const isMajor = true;
-    gradG.append(svgEl("line", { x1: buretteRight, y1: y, x2: buretteRight + (i % 10 === 0 ? 10 : 6), y2: y, stroke: "var(--text-secondary)", "stroke-width": 1 }));
+    const y = B_TOP + (i / 50) * (B_BOTTOM - B_TOP - 30) + 15;
+    gradG.append(svgEl("line", { x1: B_RIGHT, y1: y, x2: B_RIGHT + (i % 10 === 0 ? 10 : 6), y2: y, stroke: "var(--text-secondary)", "stroke-width": 1 }));
     if (i % 10 === 0) {
-      const t = svgEl("text", { x: buretteRight + 14, y: y + 4, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", textContent: String(i) });
-      gradG.append(t);
+      gradG.append(svgEl("text", { x: B_RIGHT + 14, y: y + 4, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", textContent: String(i) }));
     }
   }
   buretteG.append(gradG);
@@ -164,67 +165,101 @@ export function mount(container, api) {
 
   // stopcock
   const stopcockG = document.createElementNS(SVG_NS, "g");
-  stopcockG.setAttribute("transform", `translate(315, ${buretteBottom + 2})`);
+  stopcockG.setAttribute("transform", `translate(${CENTER_X}, ${B_BOTTOM + 2})`);
   stopcockG.append(svgEl("rect", { x: -14, y: 0, width: 28, height: 18, rx: 4, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.5 }));
-  // nozzle
   stopcockG.append(svgEl("path", { d: "M -4 18 L -2 34 L 2 34 L 4 18 Z", fill: "var(--inst-glass-stroke)", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
   boardSvg.append(stopcockG);
 
   // interactive handle (lever) on stopcock
   const handleG = document.createElementNS(SVG_NS, "g");
-  handleG.setAttribute("data-interactive-handle", "");
-  handleG.setAttribute("tabindex", "0");
-  handleG.setAttribute("role", "slider");
-  handleG.setAttribute("aria-label", "Stopcock / burette reading");
-  handleG.setAttribute("aria-valuemin", "0");
-  handleG.setAttribute("aria-valuemax", "50");
-  handleG.style.cursor = "grab";
-  handleG.setAttribute("transform", "translate(315, 440)");
+  handleG.setAttribute("transform", `translate(${CENTER_X}, ${HANDLE_Y})`);
   const handleRect = svgEl("rect", { x: -16, y: -10, width: 32, height: 20, rx: 6, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+  handleRect.setAttribute("data-interactive-handle", "");
+  handleRect.setAttribute("tabindex", "0");
+  handleRect.setAttribute("role", "slider");
+  handleRect.setAttribute("aria-label", "Stopcock / burette reading");
+  handleRect.setAttribute("aria-valuemin", "0");
+  handleRect.setAttribute("aria-valuemax", "50");
+  handleRect.style.cursor = "grab";
   handleG.append(handleRect);
-  const handleText = svgEl("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 10, "font-weight": 700, "text-anchor": "middle", textContent: "STOPCOCK" });
+  const handleText = svgEl("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 10, "font-weight": 700, "text-anchor": "middle", textContent: "STOPCOCK", "pointer-events": "none" });
   handleG.append(handleText);
-  boardSvg.append(handleG);
 
-  // white tile
-  boardSvg.append(svgEl("rect", { x: 470, y: 470, width: 180, height: 14, rx: 4, fill: "#f4f1ea", stroke: "var(--border-subtle)", "stroke-width": 1 }));
+  // white tile beneath flask base
+  boardSvg.append(svgEl("rect", { x: TILE_X, y: TILE_Y, width: TILE_W, height: TILE_H, rx: 4, fill: "var(--inst-face)", stroke: "var(--border-subtle)", "stroke-width": 1 }));
 
   // conical flask
   const flaskG = document.createElementNS(SVG_NS, "g");
-  flaskG.append(svgEl("path", { d: "M 520 380 L 520 410 L 480 470 Q 472 488 492 488 L 588 488 Q 608 488 600 470 L 560 410 L 560 380 Z", fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }));
-  // liquid fill (will update)
-  const flaskLiquid = svgEl("path", { d: "M 500 450 Q 540 440 580 450 L 596 478 Q 600 484 588 484 L 492 484 Q 480 484 484 478 Z", fill: "#dbeafe", opacity: 0.7 });
+  const flaskPathD = `M ${FLASK_NECK_LEFT} ${FLASK_NECK_TOP} L ${FLASK_NECK_LEFT} ${FLASK_NECK_BOTTOM} L ${FLASK_BASE_LEFT} ${FLASK_BASE_Y} Q ${FLASK_BASE_LEFT - 8} ${FLASK_BASE_Y + 18} ${FLASK_BASE_LEFT + 10} ${FLASK_BASE_Y + 18} L ${FLASK_BASE_RIGHT - 10} ${FLASK_BASE_Y + 18} Q ${FLASK_BASE_RIGHT + 8} ${FLASK_BASE_Y + 18} ${FLASK_BASE_RIGHT} ${FLASK_BASE_Y} L ${FLASK_NECK_RIGHT} ${FLASK_NECK_BOTTOM} L ${FLASK_NECK_RIGHT} ${FLASK_NECK_TOP} Z`;
+  flaskG.append(svgEl("path", { d: flaskPathD, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }));
+  // clipPath for liquid
+  const defs = document.createElementNS(SVG_NS, "defs");
+  const clipId = `km-flask-clip-${Math.random().toString(36).slice(2)}`;
+  const clip = document.createElementNS(SVG_NS, "clipPath");
+  clip.setAttribute("id", clipId);
+  const clipPathEl = document.createElementNS(SVG_NS, "path");
+  clipPathEl.setAttribute("d", flaskPathD);
+  clip.append(clipPathEl);
+  defs.append(clip);
+  boardSvg.append(defs);
+
+  // liquid rect clipped to flask silhouette
+  const flaskLiquid = svgEl("rect", {
+    x: FLASK_BASE_LEFT, y: FLASK_INNER_BOTTOM, width: FLASK_BASE_RIGHT - FLASK_BASE_LEFT, height: 0,
+    fill: "var(--ck-flask-solution)", opacity: 0.7, "clip-path": `url(#${clipId})`
+  });
+  flaskLiquid.setAttribute("data-flask-liquid", "");
   flaskG.append(flaskLiquid);
-  flaskG.append(svgEl("rect", { x: 516, y: 372, width: 48, height: 12, rx: 5, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }));
+  // surface ellipse
+  const flaskSurface = svgEl("ellipse", { cx: CENTER_X, cy: FLASK_INNER_BOTTOM, rx: 50, ry: 6, fill: "none", stroke: "var(--ck-flask-solution)", "stroke-width": 1.5, opacity: 0.9 });
+  flaskSurface.setAttribute("data-flask-surface", "");
+  flaskG.append(flaskSurface);
+  flaskG.append(svgEl("rect", { x: FLASK_NECK_LEFT + 4, y: FLASK_NECK_TOP - 8, width: FLASK_NECK_RIGHT - FLASK_NECK_LEFT - 8, height: 12, rx: 5, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }));
   boardSvg.append(flaskG);
+  boardSvg.append(handleG);
 
   // labels
-  boardSvg.append(svgEl("text", { x: 315, y: 45, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "KMnO₄ burette — read upper meniscus" }));
-  boardSvg.append(svgEl("text", { x: 540, y: 360, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Conical flask + dil. H₂SO₄" }));
+  boardSvg.append(svgEl("text", { x: CENTER_X, y: 45, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "KMnO₄ burette — read upper meniscus" }));
+  boardSvg.append(svgEl("text", { x: CENTER_X, y: FLASK_NECK_TOP - 20, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Conical flask + dil. H₂SO₄" }));
 
-  // loupe
+  // loupe (vertical burette upper meniscus)
   const loupeG = document.createElementNS(SVG_NS, "g");
   loupeG.setAttribute("data-loupe", "true");
   loupeG.setAttribute("data-loupe-value", "");
   const loupeR = 65;
   const loupeCx = 820, loupeCy = 150;
-  const clipId = `km-loupe-clip-${Math.random().toString(36).slice(2)}`;
-  const defs = document.createElementNS(SVG_NS, "defs");
-  const clip = document.createElementNS(SVG_NS, "clipPath");
-  clip.setAttribute("id", clipId);
-  const clipCircle = document.createElementNS(SVG_NS, "circle");
-  clipCircle.setAttribute("cx", loupeCx); clipCircle.setAttribute("cy", loupeCy); clipCircle.setAttribute("r", String(loupeR - 8));
-  clip.append(clipCircle);
-  defs.append(clip);
-  boardSvg.append(defs);
+  const clipIdL = `km-loupe-clip-${Math.random().toString(36).slice(2)}`;
+  const defsL = document.createElementNS(SVG_NS, "defs");
+  const clipL = document.createElementNS(SVG_NS, "clipPath");
+  clipL.setAttribute("id", clipIdL);
+  const clipCircleL = document.createElementNS(SVG_NS, "circle");
+  clipCircleL.setAttribute("cx", loupeCx); clipCircleL.setAttribute("cy", loupeCy); clipCircleL.setAttribute("r", String(loupeR - 8));
+  clipL.append(clipCircleL);
+  defsL.append(clipL);
+  boardSvg.append(defsL);
   const loupeBg = svgEl("circle", { cx: loupeCx, cy: loupeCy, r: loupeR, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 });
   loupeG.append(loupeBg);
   const loupeScaleG = document.createElementNS(SVG_NS, "g");
-  loupeScaleG.setAttribute("clip-path", `url(#${clipId})`);
+  loupeScaleG.setAttribute("clip-path", `url(#${clipIdL})`);
   loupeG.append(loupeScaleG);
-  const hairline = svgEl("line", { x1: loupeCx, y1: loupeCy - loupeR + 6, x2: loupeCx, y2: loupeCy + loupeR - 26, stroke: "var(--accent-fault)", "stroke-width": 1 });
+  // vertical glass bore walls
+  loupeScaleG.append(svgEl("rect", { x: loupeCx - 12, y: loupeCy - 48, width: 24, height: 96, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 1.5 }));
+  const loupeLiquid = svgEl("rect", { x: loupeCx - 11, y: loupeCy - 48, width: 22, height: 48, fill: "var(--ck-kmno4)", opacity: 0.85 });
+  loupeLiquid.setAttribute("data-loupe-liquid", "");
+  loupeScaleG.append(loupeLiquid);
+  // upper meniscus curve
+  const loupeMeniscus = svgEl("path", { d: `M ${loupeCx - 11} ${loupeCy - 48 + 48} Q ${loupeCx} ${loupeCy - 48 + 48 + 6} ${loupeCx + 11} ${loupeCy - 48 + 48}`, fill: "none", stroke: "#e05a9a", "stroke-width": 1.5 });
+  loupeMeniscus.setAttribute("data-loupe-meniscus", "");
+  loupeScaleG.append(loupeMeniscus);
+  // eye-level hairline
+  const hairline = svgEl("line", { x1: loupeCx - loupeR + 6, y1: loupeCy, x2: loupeCx + loupeR - 6, y2: loupeCy, stroke: "var(--accent-fault)", "stroke-width": 1, "stroke-dasharray": "4 3" });
+  hairline.setAttribute("data-loupe-hairline", "");
   loupeG.append(hairline);
-  const loupeReadout = svgEl("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "0.00 mL" });
+  // wrong-meniscus indicator (shown when readingMode lower)
+  const wrongLine = svgEl("line", { x1: loupeCx - loupeR + 6, y1: loupeCy + 8, x2: loupeCx + loupeR - 6, y2: loupeCy + 8, stroke: "var(--accent-amber)", "stroke-width": 1, "stroke-dasharray": "2 3", opacity: 0.0 });
+  wrongLine.setAttribute("data-loupe-wrong", "");
+  loupeG.append(wrongLine);
+  const loupeReadout = svgEl("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "0.00 mL" });
   loupeG.append(loupeReadout);
   boardSvg.append(loupeG);
 
@@ -344,60 +379,92 @@ export function mount(container, api) {
 
   const initial = api.getState();
 
-  // state for canvas
   let currentReading = Number(initial.buretteReadingMl) || 0;
   let currentDerived = evaluate(initial);
   let currentAcid = initial.acidAdded !== false;
   let currentStandard = initial.standard || "oxalic";
+  let currentFlaskLiquidTopY = FLASK_INNER_BOTTOM;
 
-  // handle drag state
   let dragging = false;
   let dragStartX = 0;
   let dragStartReading = 0;
 
   function updateHandle(reading) {
-    const angle = (reading / 50) * 60 - 30; // -30..30 deg
-    handleG.setAttribute("transform", `translate(315, 440) rotate(${angle})`);
-    handleG.setAttribute("aria-valuenow", String(reading));
-    handleG.setAttribute("aria-valuetext", `${Number(reading).toFixed(2)} mL`);
+    const angle = (reading / 50) * 60 - 30;
+    handleG.setAttribute("transform", `translate(${CENTER_X}, ${HANDLE_Y}) rotate(${angle})`);
+    handleRect.setAttribute("aria-valuenow", String(reading));
+    handleRect.setAttribute("aria-valuetext", `${Number(reading).toFixed(2)} mL`);
   }
 
   function updateBuretteLiquid(reading) {
     const frac = clampNumber((50 - reading) / 50, 0, 1);
-    const liqHeight = 15 + frac * (buretteBottom - buretteTop - 40);
-    const topY = buretteBottom - liqHeight;
+    const liqHeight = 15 + frac * (B_BOTTOM - B_TOP - 40);
+    const topY = B_BOTTOM - liqHeight;
     liquidRect.setAttribute("y", topY);
     liquidRect.setAttribute("height", liqHeight);
-    meniscusPath.setAttribute("d", `M ${buretteLeft + 2} ${topY} Q ${ (buretteLeft+buretteRight)/2 } ${topY + 8} ${buretteRight - 2} ${topY}`);
+    meniscusPath.setAttribute("d", `M ${B_LEFT + 2} ${topY} Q ${ (B_LEFT+B_RIGHT)/2 } ${topY + 8} ${B_RIGHT - 2} ${topY}`);
   }
 
-  function updateFlask(derived) {
-    const color = derived.flaskColor || "#dbeafe";
+  function updateFlask(state, derived) {
+    const s = state || {};
+    const acidAdded = s.acidAdded !== false;
+    const pipette = Number(s.pipetteVolumeMl) || 0;
+    const burette = Number(s.buretteReadingMl) || 0;
+    const totalVolMl = pipette + (acidAdded ? 20 : 0) + burette;
+    const frac = clampNumber(totalVolMl / 250, 0, 1);
+    const liquidHeight = frac * (FLASK_INNER_BOTTOM - FLASK_NECK_BOTTOM);
+    const topY = FLASK_INNER_BOTTOM - liquidHeight;
+    currentFlaskLiquidTopY = topY;
+    const color = (derived && derived.flaskColor) || (acidAdded ? "var(--ck-flask-solution)" : "var(--ck-flask-acid)");
+    flaskLiquid.setAttribute("y", topY);
+    flaskLiquid.setAttribute("height", Math.max(0, FLASK_INNER_BOTTOM - topY));
     flaskLiquid.setAttribute("fill", color);
+    flaskLiquid.setAttribute("data-liquid-height", String(Math.max(0, FLASK_INNER_BOTTOM - topY)));
+    flaskSurface.setAttribute("cy", topY);
+    // loupe liquid column height scales with reading
   }
 
-  function updateLoupe(reading) {
+  function updateLoupe(reading, readingMode) {
     loupeScaleG.replaceChildren();
-    const scale = 2.2;
-    // magnified scale ticks around reading
-    const base = Math.floor(reading);
-    for (let i = base - 6; i <= base + 6; i++) {
-      if (i < 0 || i > 50) continue;
-      const px = loupeCx + (i - reading) * 12;
-      if (px < loupeCx - loupeR + 8 || px > loupeCx + loupeR - 8) continue;
-      const tick = document.createElementNS(SVG_NS, "line");
-      tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - 18);
-      tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + 18);
-      tick.setAttribute("stroke", "var(--text-secondary)"); tick.setAttribute("stroke-width", i % 5 === 0 ? 1.5 : 0.8);
-      loupeScaleG.append(tick);
-      if (i % 5 === 0) {
-        const t = document.createElementNS(SVG_NS, "text");
-        t.setAttribute("x", px); t.setAttribute("y", loupeCy + 32);
-        t.setAttribute("fill", "var(--text-primary)"); t.setAttribute("font-size", "10");
-        t.setAttribute("font-family", "var(--font-mono)"); t.setAttribute("text-anchor", "middle");
-        t.textContent = i.toFixed(1);
-        loupeScaleG.append(t);
+    // vertical glass bore
+    loupeScaleG.append(svgEl("rect", { x: loupeCx - 12, y: loupeCy - 48, width: 24, height: 96, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 1.5 }));
+    const range = 96;
+    const topY = loupeCy - 48;
+    // meniscus position: reading 0 -> top, 50 -> bottom
+    const meniscusY = topY + (clampNumber(reading, 0, 50) / 50) * range;
+    const liquidHeight = (loupeCy + 48) - meniscusY;
+    // liquid column
+    const liq = svgEl("rect", { x: loupeCx - 11, y: meniscusY, width: 22, height: Math.max(0, liquidHeight), fill: "var(--ck-kmno4)", opacity: 0.85 });
+    liq.setAttribute("data-loupe-liquid", "");
+    loupeScaleG.append(liq);
+    // upper meniscus curve
+    const men = svgEl("path", { d: `M ${loupeCx - 11} ${meniscusY} Q ${loupeCx} ${meniscusY + 6} ${loupeCx + 11} ${meniscusY}`, fill: "none", stroke: "#e05a9a", "stroke-width": 1.5 });
+    men.setAttribute("data-loupe-meniscus", "");
+    loupeScaleG.append(men);
+    // graduations: vertical axis 0 top, 50 bottom
+    for (let i = 0; i <= 50; i += 1) {
+      const y = topY + (i / 50) * range;
+      const major = i % 5 === 0;
+      const tickLen = major ? 8 : 4;
+      loupeScaleG.append(svgEl("line", { x1: loupeCx + 12, y1: y, x2: loupeCx + 12 + tickLen, y2: y, stroke: "var(--text-secondary)", "stroke-width": major ? 1.2 : 0.6 }));
+      if (major) {
+        loupeScaleG.append(svgEl("text", { x: loupeCx + 12 + tickLen + 3, y: y + 3, fill: "var(--text-secondary)", "font-size": 9, "font-family": "var(--font-mono)", textContent: String(i) }));
       }
+    }
+    // 0 at top, 50 at bottom labels
+    loupeScaleG.append(svgEl("text", { x: loupeCx - 16, y: topY + 4, fill: "var(--text-muted)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "end", textContent: "0" }));
+    loupeScaleG.append(svgEl("text", { x: loupeCx - 16, y: loupeCy + 48, fill: "var(--text-muted)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "end", textContent: "50" }));
+    // hairline at upper meniscus
+    hairline.setAttribute("y1", meniscusY);
+    hairline.setAttribute("y2", meniscusY);
+    // wrong meniscus indicator
+    if (readingMode === "lower") {
+      wrongLine.setAttribute("opacity", "1");
+      const offsetPx = (0.3 / 50) * range;
+      wrongLine.setAttribute("y1", meniscusY + offsetPx + 4);
+      wrongLine.setAttribute("y2", meniscusY + offsetPx + 4);
+    } else {
+      wrongLine.setAttribute("opacity", "0");
     }
     loupeReadout.textContent = `${Number(reading).toFixed(2)} mL`;
     loupeG.setAttribute("data-loupe-value", Number(reading).toFixed(2));
@@ -405,39 +472,62 @@ export function mount(container, api) {
 
   // canvas
   let canvasLifecycle = null;
+  let isDripping = false;
   const drawCanvas = (cvs, cssW, cssH, elapsed) => {
     const surface = prepareCanvasFrame(cvs, cssW, cssH);
     const { ctx, width, height } = surface;
-    const cx = 315 * (width / 960);
-    const cy = 440 * (height / 560);
-    // falling drops if reading increasing? just animate drops when acid? 
-    const dropY = 430 + (elapsed % 600) / 600 * 60;
-    const purple = getCssVar("--accent-primary", "#2DD4BF"); // fallback
-    // use kmno4 color
-    ctx.fillStyle = getCssVar("--inst-brass", "#C99A45"); // placeholder not used
-    // draw a few drops
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = KMNO4_COLOR;
-    for (let i = 0; i < 3; i++) {
-      const t = (elapsed / 400 + i * 0.33) % 1;
-      const x = 315 * (width / 960) + (i - 1) * 3;
-      const y = (430 + t * 40) * (height / 560);
-      ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+    const scale = Math.min(width / 960, height / 560);
+    const ox = (width - 960 * scale) / 2;
+    const oy = (height - 560 * scale) / 2;
+    const toX = (vx) => ox + vx * scale;
+    const toY = (vy) => oy + vy * scale;
+
+    const purple = getCssVar("--ck-kmno4", "#7a1b6c");
+    const flaskSol = getCssVar("--ck-flask-solution", "#dbeafe");
+
+    // falling drops
+    if (currentReading < 50) {
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = purple;
+      for (let i = 0; i < 3; i++) {
+        const t = (elapsed / 400 + i * 0.33) % 1;
+        const x = toX(CENTER_X + (i - 1) * 3);
+        const y = toY(NOZZLE_TIP_Y + t * (currentFlaskLiquidTopY - NOZZLE_TIP_Y));
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    // swirl rings in flask
-    const flaskX = 540 * (width / 960);
-    const flaskY = 455 * (height / 560);
-    const swirlColor = currentDerived.flaskColor || "#dbeafe";
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = swirlColor;
-    ctx.lineWidth = 1.5;
-    for (let r = 6; r <= 24; r += 6) {
-      const phase = (elapsed / 300 + r) % (Math.PI * 2);
+
+    // swirl rings inside flask liquid
+    const liquidTop = currentFlaskLiquidTopY;
+    const base = FLASK_INNER_BOTTOM;
+    if (base > liquidTop) {
+      // clip to flask polygon
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(flaskX, flaskY, r * (width / 960), (r * 0.5) * (height / 560), phase, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(toX(FLASK_NECK_LEFT), toY(FLASK_NECK_TOP));
+      ctx.lineTo(toX(FLASK_NECK_LEFT), toY(FLASK_NECK_BOTTOM));
+      ctx.lineTo(toX(FLASK_BASE_LEFT), toY(FLASK_BASE_Y));
+      ctx.quadraticCurveTo(toX(FLASK_BASE_LEFT - 8), toY(FLASK_BASE_Y + 18), toX(FLASK_BASE_LEFT + 10), toY(FLASK_BASE_Y + 18));
+      ctx.lineTo(toX(FLASK_BASE_RIGHT - 10), toY(FLASK_BASE_Y + 18));
+      ctx.quadraticCurveTo(toX(FLASK_BASE_RIGHT + 8), toY(FLASK_BASE_Y + 18), toX(FLASK_BASE_RIGHT), toY(FLASK_BASE_Y));
+      ctx.lineTo(toX(FLASK_NECK_RIGHT), toY(FLASK_NECK_BOTTOM));
+      ctx.lineTo(toX(FLASK_NECK_RIGHT), toY(FLASK_NECK_TOP));
+      ctx.closePath();
+      ctx.clip();
+      const cx = toX(CENTER_X);
+      const cy = toY((liquidTop + base) / 2);
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = flaskSol;
+      ctx.lineWidth = 1.5 * scale;
+      for (let r = 6; r <= 24; r += 6) {
+        const phase = (elapsed / 300 + r) % (Math.PI * 2);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * scale, (r * 0.5) * scale, phase, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   };
@@ -458,9 +548,8 @@ export function mount(container, api) {
     dragging = true;
     dragStartX = e.clientX;
     dragStartReading = currentReading;
-    handleG.style.cursor = "grabbing";
-    try { handleG.setPointerCapture(e.pointerId); } catch (_) {}
-    e.preventDefault();
+    handleRect.style.cursor = "grabbing";
+    try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch (_) {}
   }
   function onPointerMove(e) {
     if (!dragging) return;
@@ -472,13 +561,18 @@ export function mount(container, api) {
   }
   function onPointerUp(e) {
     dragging = false;
-    handleG.style.cursor = "grab";
+    handleRect.style.cursor = "grab";
     try { handleG.releasePointerCapture(e.pointerId); } catch (_) {}
   }
-  handleG.addEventListener("pointerdown", onPointerDown);
-  handleG.addEventListener("pointermove", onPointerMove);
-  handleG.addEventListener("pointerup", onPointerUp);
-  handleG.addEventListener("pointercancel", onPointerUp);
+  handleRect.addEventListener("pointerdown", onPointerDown);
+  handleRect.addEventListener("pointermove", onPointerMove);
+  handleRect.addEventListener("pointerup", onPointerUp);
+  handleRect.addEventListener("pointercancel", onPointerUp);
+  // fallback listeners on the board so drags still register if pointer capture is unavailable
+  boardSvg.addEventListener("pointermove", onPointerMove);
+  boardSvg.addEventListener("pointerup", onPointerUp);
+  document.addEventListener("pointermove", onPointerMove);
+  document.addEventListener("pointerup", onPointerUp);
 
   function keyHandler(e) {
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON")) return;
@@ -492,15 +586,13 @@ export function mount(container, api) {
       api.playSound("click");
     }
   }
-  handleG.addEventListener("keydown", keyHandler);
-  // also host-level for safety
-  // root.addEventListener("keydown", keyHandler);
+  handleRect.addEventListener("keydown", keyHandler);
 
   // initial visuals
   updateHandle(initial.buretteReadingMl);
   updateBuretteLiquid(initial.buretteReadingMl);
-  updateFlask(currentDerived);
-  updateLoupe(initial.buretteReadingMl);
+  updateFlask(initial, currentDerived);
+  updateLoupe(initial.buretteReadingMl, initial.readingMode);
 
   let previousCriticalSignature = "";
 
@@ -547,8 +639,8 @@ export function mount(container, api) {
 
     updateHandle(currentReading);
     updateBuretteLiquid(currentReading);
-    updateFlask(derived);
-    updateLoupe(currentReading);
+    updateFlask(state, derived);
+    updateLoupe(currentReading, state.readingMode);
 
     const telemetryRefsLocal = telemetryRefs;
     telemetryRefsLocal.get("endpoint").textContent = derived.atEndpoint ? "Pale pink ✓" : (ENDPOINT_LABELS[derived.endpointState] || derived.endpointState);
@@ -557,7 +649,6 @@ export function mount(container, api) {
     telemetryRefsLocal.get("strength").textContent = derived.kmno4StrengthGL === null ? "—" : `${derived.kmno4StrengthGL.toFixed(3)} g/L`;
 
     statusEl.textContent = derived.flaskLabel;
-    // status class
     const critical = derived.faults.filter((f) => f.severity === "critical");
     const criticalSignature = critical.map((f) => f.code).join("|");
     if (criticalSignature && criticalSignature !== previousCriticalSignature) {
@@ -597,11 +688,15 @@ export function mount(container, api) {
     destroy() {
       try { canvasLifecycle && canvasLifecycle.destroy(); } catch (_) {}
       try { roDisconnect && roDisconnect(); } catch (_) {}
-      try { handleG.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
-      try { handleG.removeEventListener("pointermove", onPointerMove); } catch (_) {}
-      try { handleG.removeEventListener("pointerup", onPointerUp); } catch (_) {}
-      try { handleG.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
-      try { handleG.removeEventListener("keydown", keyHandler); } catch (_) {}
+      try { handleRect.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
+      try { handleRect.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { handleRect.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { handleRect.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
+      try { handleRect.removeEventListener("keydown", keyHandler); } catch (_) {}
+      try { boardSvg.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { boardSvg.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { document.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { document.removeEventListener("pointerup", onPointerUp); } catch (_) {}
       style.remove();
       root.remove();
     }
