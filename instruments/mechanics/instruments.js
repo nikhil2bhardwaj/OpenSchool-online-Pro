@@ -113,7 +113,7 @@ function buildLoupe(state, options) {
   hline.setAttribute("stroke", "var(--accent-fault)"); hline.setAttribute("stroke-width", "1");
   content.append(hline);
   const vline = document.createElementNS(SVG_NS, "line");
-  vline.setAttribute("x1", "0"); vline.setAttribute("y1", String(-(r-8))); vline.setAttribute("x2", "0"); vline.setAttribute("y2", String(r-8));
+  vline.setAttribute("x1", "0"); vline.setAttribute("y1", String(-(r-8))); vline.setAttribute("x2", "0"); vline.setAttribute("y2", String(r-30));
   vline.setAttribute("stroke", "var(--accent-fault)"); vline.setAttribute("stroke-width", "1");
   content.append(vline);
 
@@ -402,7 +402,7 @@ export const mountVernierCaliper = makeMount(
       text("VERNIER 0", zeroX, 306, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       text(`TR = ${correctedReading.toFixed(3)} cm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 25, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
       text(`Observed ${reading.observedReading.toFixed(3)} \u2212 ZE (${reading.zeroError.toFixed(3)}) when corrected`, 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", "translate(700,230)"); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${coincidenceX},230)`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
     );
     return root;
   },
@@ -769,7 +769,7 @@ export const mountCapillaryTubeRig = makeMount(
       text(`h = ${state.riseCm} cm`, cx, cy + height + 25, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       state.greasy ? text("GREASY TUBE", cx, cy - 15, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
       state.airBubble ? text("AIR BUBBLE", cx + 60, cy + height / 2, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700 }) : null,
-      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + height})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx + 40},${cy + height - 8})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
     );
     return root;
   },
@@ -802,8 +802,11 @@ export const mountCapillaryTubeRig = makeMount(
       ctx.quadraticCurveTo(cx, baseY - 8 + shimmer, cx + 18, baseY + shimmer);
       ctx.stroke();
       // subtle liquid column
-      ctx.fillStyle = "var(--accent-primary)";
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = getCssVar("--accent-primary", "");
       ctx.fillRect(cx - 16, top, 32, tubeH);
+      ctx.restore();
     }
   }
 );
@@ -859,7 +862,8 @@ export const mountStokesViscosityTube = makeMount(
       ctx.rect(cx - tubeR, top, tubeR * 2, travel);
       ctx.clip();
       // fluid streamlines
-      ctx.strokeStyle = "var(--inst-glass-stroke)";
+      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
+      ctx.globalAlpha = 0.4;
       ctx.lineWidth = 1;
       for (let i = -tubeR + 6; i < tubeR; i += 8) {
         ctx.beginPath();
@@ -876,7 +880,8 @@ export const mountStokesViscosityTube = makeMount(
       ctx.beginPath();
       ctx.arc(cx, y, ballR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "var(--inst-ink)";
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = getCssVar("--inst-ink", "");
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -1036,10 +1041,16 @@ export const mountArchimedesRig = makeMount(
     canvasLabel: "Archimedes buoyancy canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = 480;
-      ctx.fillStyle = "var(--inst-glass-fill)";
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = getCssVar("--inst-glass-fill", "");
       ctx.fillRect(cx - 60, 200, 120, 280);
-      ctx.strokeStyle = "var(--inst-glass-stroke)";
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
       ctx.strokeRect(cx - 60, 200, 120, 280);
+      ctx.restore();
       ctx.fillStyle = getCssVar("--inst-brass", "");
       ctx.beginPath();
       ctx.arc(cx, 300, 12, 0, Math.PI * 2);
@@ -1062,16 +1073,28 @@ export const mountSoundReflectionRig = makeMount(
     const srcY = cy - L * Math.sin(radI);
     const detX = cx + L * Math.cos(radR);
     const detY = cy - L * Math.sin(radR);
+    const iDx = cx - srcX, iDy = cy - srcY, iLen = Math.hypot(iDx, iDy) || 1;
+    const iNx = (-iDy / iLen) * 9, iNy = (iDx / iLen) * 9;
+    const rDx = detX - cx, rDy = detY - cy, rLen = Math.hypot(rDx, rDy) || 1;
+    const rNx = (-rDy / rLen) * 9, rNy = (rDx / rLen) * 9;
     const root = svgRoot(VIEWBOX, "Sound reflection rig");
     // rotated cylindrical tubes (thicker strokes) pivoted at wall
     root.append(
       instrumentTitle("SOUND REFLECTION", "i = r"),
-      // incident tube (shaded cylindrical polygon + core ray)
-      path(`M ${srcX} ${srcY} L ${cx} ${cy}`, { stroke: "var(--accent-primary)", "stroke-width": 6, opacity: 0.25 }),
-      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 3 }),
-      // reflected tube
-      path(`M ${cx} ${cy} L ${detX} ${detY}`, { stroke: "var(--accent-amber)", "stroke-width": 6, opacity: 0.25 }),
-      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 3 }),
+      // incident cylindrical tube (shaded wall body + inner bore + end caps)
+      path(`M ${srcX + iNx} ${srcY + iNy} L ${cx + iNx} ${cy + iNy} L ${cx - iNx} ${cy - iNy} L ${srcX - iNx} ${srcY - iNy} Z`, { fill: "var(--accent-primary)", opacity: 0.18, stroke: "none" }),
+      path(`M ${srcX + iNx} ${srcY + iNy} L ${cx + iNx} ${cy + iNy}`, { stroke: "var(--accent-primary)", "stroke-width": 1.5, opacity: 0.6 }),
+      path(`M ${srcX - iNx} ${srcY - iNy} L ${cx - iNx} ${cy - iNy}`, { stroke: "var(--accent-primary)", "stroke-width": 1.5, opacity: 0.6 }),
+      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+      circle(srcX, srcY, 9, { fill: "var(--accent-primary)", opacity: 0.4, stroke: "var(--accent-primary)", "stroke-width": 1.5 }),
+      // reflected cylindrical tube
+      path(`M ${cx + rNx} ${cy + rNy} L ${detX + rNx} ${detY + rNy} L ${detX - rNx} ${detY - rNy} L ${cx - rNx} ${cy - rNy} Z`, { fill: "var(--accent-amber)", opacity: 0.18, stroke: "none" }),
+      path(`M ${cx + rNx} ${cy + rNy} L ${detX + rNx} ${detY + rNy}`, { stroke: "var(--accent-amber)", "stroke-width": 1.5, opacity: 0.6 }),
+      path(`M ${cx - rNx} ${cy - rNy} L ${detX - rNx} ${detY - rNy}`, { stroke: "var(--accent-amber)", "stroke-width": 1.5, opacity: 0.6 }),
+      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
+      circle(detX, detY, 9, { fill: "var(--accent-amber)", opacity: 0.4, stroke: "var(--accent-amber)", "stroke-width": 1.5 }),
+      // open end-cap rings at reflecting wall
+      circle(cx, cy, 10, { fill: "none", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       circle(srcX, srcY, 18, { fill: "var(--accent-primary)" }),
       text("Source", srcX, srcY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       circle(detX, detY, 18, { fill: "var(--accent-amber)" }),
@@ -1083,7 +1106,7 @@ export const mountSoundReflectionRig = makeMount(
       state.bafflePresent ? rect(cx - 6, cy - 180, 12, 360, { fill: "var(--inst-brass)", stroke: "var(--inst-wood)", "stroke-width": 1 }) : null,      // dashed normal AFTER wall and baffle
       line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
       text("Normal", cx + 8, cy - 150, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
-      !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 195, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,      (!state.bafflePresent || state.directLeakage) ? path(`M ${srcX} ${srcY} Q ${cx} ${cy-60} ${detX} ${detY}`, { fill: "none", stroke: "var(--accent-fault)", "stroke-width": 2, "stroke-dasharray": "4 3" }) : null,      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 195, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,      (!state.bafflePresent || state.directLeakage) ? path(`M ${srcX} ${srcY} Q ${cx} ${cy-60} ${detX} ${detY}`, { fill: "none", stroke: "var(--accent-fault)", "stroke-width": 2, "stroke-dasharray": "4 3" }) : null,      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 130, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
       (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${srcX},${srcY})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
     );
     return root;
@@ -1115,7 +1138,7 @@ export const mountSoundReflectionRig = makeMount(
       const detX = cx + L * Math.cos(r);
       const detY = cy - L * Math.sin(r);
       // incident & reflected rays
-      ctx.strokeStyle = "";
+      ctx.strokeStyle = getCssVar("--accent-primary", "");
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(srcX, srcY);
@@ -1142,8 +1165,8 @@ export const mountSoundReflectionRig = makeMount(
           ctx.stroke();
         }
       }
-      wavefronts(srcX, srcY, cx, cy, "var(--accent-primary)");
-      wavefronts(cx, cy, detX, detY, "var(--accent-amber)");
+      wavefronts(srcX, srcY, cx, cy, getCssVar("--accent-primary", ""));
+      wavefronts(cx, cy, detX, detY, getCssVar("--accent-amber", ""));
     }
   }
 );

@@ -407,3 +407,72 @@ test("pendulum canvas present", () => {
   assert.ok(canvases.length > 0);
   inst.destroy();
 });
+
+test("canvas color assignments never use raw var()/empty/hex/rgba", () => {
+  const recorded = [];
+  const origGetComputedStyle = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "teal" });
+  const origCreate = document.createElement;
+  document.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      const ctx = {};
+      const makeSetter = (prop) => {
+        Object.defineProperty(ctx, prop, {
+          configurable: true,
+          get() { return ctx["_" + prop]; },
+          set(v) { ctx["_" + prop] = v; recorded.push(String(v)); }
+        });
+      };
+      makeSetter("fillStyle");
+      makeSetter("strokeStyle");
+      // no-op methods used by draw code
+      for (const m of ["fillRect","clearRect","setTransform","beginPath","moveTo","lineTo","rect","quadraticCurveTo","stroke","fill","arc","fillText","strokeRect","save","restore","translate","scale","closePath","clip","strokeText"]) {
+        ctx[m] = () => {};
+      }
+      ctx.lineWidth = 1;
+      ctx.font = "";
+      ctx.globalAlpha = 1;
+      el.getContext = () => ctx;
+      el.clientWidth = 300;
+      el.clientHeight = 120;
+    }
+    return el;
+  };
+
+  const canvasMounts = [
+    "mountSimplePendulum", "mountCapillaryTubeRig", "mountStokesViscosityTube",
+    "mountResonanceTube", "mountArchimedesRig", "mountSoundReflectionRig"
+  ];
+  const instances = [];
+  for (const name of canvasMounts) {
+    const c = document.createElement("div");
+    const inst = mod[name](c, {});
+    instances.push(inst);
+  }
+  // run queued rAF frames to invoke drawCanvas
+  const q = globalThis.__rafQueue || [];
+  while (q.length) {
+    const cb = q.shift();
+    try { cb(performance.now()); } catch (e) { /* ignore */ }
+  }
+  // also call resize on each to force a draw
+  for (const inst of instances) { try { inst.resize(); } catch (e) {} }
+
+  // restore
+  document.createElement = origCreate;
+  if (origGetComputedStyle) globalThis.getComputedStyle = origGetComputedStyle; else delete globalThis.getComputedStyle;
+
+  for (const inst of instances) { try { inst.destroy(); } catch (e) {} }
+
+  const bad = recorded.filter((v) => {
+    const s = String(v).trim();
+    if (s.startsWith("var(")) return true;
+    if (s === "") return true;
+    if (/#([0-9a-fA-F]{3,8})/.test(s)) return true;
+    if (/rgba\(/.test(s)) return true;
+    return false;
+  });
+  assert.equal(bad.length, 0, `bad canvas color assignments: ${bad.join(", ")}`);
+  assert.ok(recorded.length > 0, "expected some canvas color assignments");
+});
