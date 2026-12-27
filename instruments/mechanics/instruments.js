@@ -10,6 +10,14 @@ import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "..
 
 const MONO = "var(--font-mono)";
 const VIEWBOX = "0 0 960 560";
+function getCssVar(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback || "";
+  } catch {
+    return fallback || "";
+  }
+}
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function bindInteractiveHandle(el, opts) {
@@ -77,14 +85,16 @@ function buildLoupe(state, options) {
   if (!options || !options.loupe) return null;
   const valueKey = options.valueKey;
   const value = Number(state[valueKey] ?? 0);
-  const pos = options.loupePosition ? options.loupePosition(state) : [800, 130];
+  const kind = options.loupeKind || "generic";
+  const pos = options.loupePosition ? options.loupePosition(state) : [880, 60];
   const lx = pos[0], ly = pos[1];
+  const r = 100;
   const g = document.createElementNS(SVG_NS, "g");
   g.setAttribute("data-loupe", "");
   g.setAttribute("data-loupe-value", String(state[valueKey]));
   g.setAttribute("transform", `translate(${lx},${ly})`);
   const outer = document.createElementNS(SVG_NS, "circle");
-  outer.setAttribute("cx", "0"); outer.setAttribute("cy", "0"); outer.setAttribute("r", "100");
+  outer.setAttribute("cx", "0"); outer.setAttribute("cy", "0"); outer.setAttribute("r", String(r));
   outer.setAttribute("fill", "var(--inst-face)"); outer.setAttribute("stroke", "var(--inst-bezel)"); outer.setAttribute("stroke-width", "4");
   g.append(outer);
   const clipId = `loupe-clip-${Math.random().toString(36).slice(2)}`;
@@ -92,52 +102,117 @@ function buildLoupe(state, options) {
   const clip = document.createElementNS(SVG_NS, "clipPath");
   clip.setAttribute("id", clipId);
   const clipCircle = document.createElementNS(SVG_NS, "circle");
-  clipCircle.setAttribute("cx", "0"); clipCircle.setAttribute("cy", "0"); clipCircle.setAttribute("r", "90");
+  clipCircle.setAttribute("cx", "0"); clipCircle.setAttribute("cy", "0"); clipCircle.setAttribute("r", String(r - 8));
   clip.append(clipCircle);
   defs.append(clip);
   g.append(defs);
   const content = document.createElementNS(SVG_NS, "g");
   content.setAttribute("clip-path", `url(#${clipId})`);
-  // crosshair
+  // crosshair hairline
   const hline = document.createElementNS(SVG_NS, "line");
-  hline.setAttribute("x1", "-90"); hline.setAttribute("y1", "0"); hline.setAttribute("x2", "90"); hline.setAttribute("y2", "0");
+  hline.setAttribute("x1", String(-(r-8))); hline.setAttribute("y1", "0"); hline.setAttribute("x2", String(r-8)); hline.setAttribute("y2", "0");
   hline.setAttribute("stroke", "var(--accent-fault)"); hline.setAttribute("stroke-width", "1");
   content.append(hline);
   const vline = document.createElementNS(SVG_NS, "line");
-  vline.setAttribute("x1", "0"); vline.setAttribute("y1", "-90"); vline.setAttribute("x2", "0"); vline.setAttribute("y2", "90");
+  vline.setAttribute("x1", "0"); vline.setAttribute("y1", String(-(r-8))); vline.setAttribute("x2", "0"); vline.setAttribute("y2", String(r-8));
   vline.setAttribute("stroke", "var(--accent-fault)"); vline.setAttribute("stroke-width", "1");
   content.append(vline);
-  for (let i = 0; i < 11; i++) {
-    const x = -90 + i * 18;
-    const tick = document.createElementNS(SVG_NS, "line");
-    tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-80");
-    tick.setAttribute("x2", String(x)); tick.setAttribute("y2", i % 5 === 0 ? "-60" : "-70");
-    tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
-    content.append(tick);
+
+  if (kind === "vernier" || kind === "microscope") {
+    // magnified main + vernier millimeter ticks aligning on hairline
+    for (let i = -6; i <= 6; i++) {
+      const x = i * 14;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-40");
+      tick.setAttribute("x2", String(x)); tick.setAttribute("y2", i % 5 === 0 ? "-20" : "-30");
+      tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
+      content.append(tick);
+    }
+    // movable vernier tick set translated by value
+    const offset = (value % 10) * 1.4;
+    for (let i = 0; i < 5; i++) {
+      const x = -35 + i * 7 + offset;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "10");
+      tick.setAttribute("x2", String(x)); tick.setAttribute("y2", i % 2 === 0 ? "28" : "20");
+      tick.setAttribute("stroke", "var(--accent-primary)"); tick.setAttribute("stroke-width", "1.2");
+      content.append(tick);
+    }
+  } else if (kind === "screw" || kind === "spherometer") {
+    // pitch sleeve + circular 0-99 scale
+    for (let i = 0; i < 10; i++) {
+      const y = -40 + i * 8;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", "-40"); tick.setAttribute("y1", String(y));
+      tick.setAttribute("x2", i % 5 === 0 ? "-18" : "-28"); tick.setAttribute("y2", String(y));
+      tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
+      content.append(tick);
+    }
+    // circular scale dots translated by value
+    const ang = (value / 50) * Math.PI * 2;
+    const dx = Math.cos(ang) * 24;
+    const dy = Math.sin(ang) * 24;
+    const dot = document.createElementNS(SVG_NS, "circle");
+    dot.setAttribute("cx", String(dx)); dot.setAttribute("cy", String(dy)); dot.setAttribute("r", "3");
+    dot.setAttribute("fill", "var(--accent-amber)");
+    content.append(dot);
+  } else if (kind === "capillary") {
+    // magnified glass bore + concave meniscus
+    const bore = document.createElementNS(SVG_NS, "rect");
+    bore.setAttribute("x", "-18"); bore.setAttribute("y", "-40");
+    bore.setAttribute("width", "36"); bore.setAttribute("height", "80");
+    bore.setAttribute("fill", "none"); bore.setAttribute("stroke", "var(--inst-glass-stroke)"); bore.setAttribute("stroke-width", "2");
+    content.append(bore);
+    const men = document.createElementNS(SVG_NS, "path");
+    const baseY = Math.min(30, Math.max(-30, (value || 5) * 2 - 20));
+    men.setAttribute("d", `M -16 ${baseY} Q 0 ${baseY - 6} 16 ${baseY}`);
+    men.setAttribute("fill", "none"); men.setAttribute("stroke", "var(--accent-primary)"); men.setAttribute("stroke-width", "2");
+    content.append(men);
+    // mm scale
+    for (let i = -4; i <= 4; i++) {
+      const y = i * 10;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", "20"); tick.setAttribute("y1", String(y));
+      tick.setAttribute("x2", "28"); tick.setAttribute("y2", String(y));
+      tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "0.8");
+      content.append(tick);
+    }
+  } else if (kind === "pendulum") {
+    // magnified meter-scale graduation + bob pointer
+    for (let i = 0; i <= 6; i++) {
+      const x = -40 + i * 13;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-10");
+      tick.setAttribute("x2", String(x)); tick.setAttribute("y2", i % 2 === 0 ? "12" : "6");
+      tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "1");
+      content.append(tick);
+    }
+    const ptr = document.createElementNS(SVG_NS, "circle");
+    ptr.setAttribute("cx", String((value % 10) * 6 - 20)); ptr.setAttribute("cy", "20"); ptr.setAttribute("r", "3");
+    ptr.setAttribute("fill", "var(--accent-primary)");
+    content.append(ptr);
+  } else {
+    // generic magnified crosshair only
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 16;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-30");
+      tick.setAttribute("x2", String(x)); tick.setAttribute("y2", "-22");
+      tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "0.8");
+      content.append(tick);
+    }
   }
-  for (let i = 0; i < 11; i++) {
-    const y = -90 + i * 18;
-    const tick = document.createElementNS(SVG_NS, "line");
-    tick.setAttribute("x1", "-80"); tick.setAttribute("y1", String(y));
-    tick.setAttribute("x2", i % 5 === 0 ? "-60" : "-70"); tick.setAttribute("y2", String(y));
-    tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
-    content.append(tick);
-  }
-  const marker = document.createElementNS(SVG_NS, "circle");
-  marker.setAttribute("cx", String((Math.abs(value) % 10) * 18 - 90));
-  marker.setAttribute("cy", String((Math.abs(value) % 7) * 22 - 77));
-  marker.setAttribute("r", "4");
-  marker.setAttribute("fill", "var(--accent-primary)");
-  content.append(marker);
+
   g.append(content);
   const readout = document.createElementNS(SVG_NS, "text");
-  readout.setAttribute("x", "0"); readout.setAttribute("y", "70");
+  readout.setAttribute("x", "0"); readout.setAttribute("y", String(r - 6));
   readout.setAttribute("text-anchor", "middle");
-  readout.setAttribute("fill", "var(--inst-ink)"); readout.setAttribute("font-size", "11"); readout.setAttribute("font-family", MONO);
+  readout.setAttribute("fill", "var(--inst-ink)"); readout.setAttribute("font-size", "10"); readout.setAttribute("font-family", MONO);
   readout.textContent = Number.isFinite(value) ? value.toFixed(2) : String(state[valueKey]);
   g.append(readout);
   return g;
 }
+
 
 function makeMount(defaults, renderSvg, options = {}) {
   return (container, initialState = {}) => {
@@ -168,9 +243,16 @@ function makeMount(defaults, renderSvg, options = {}) {
       host.append(canvas);
       const draw = (c, w, h, elapsedMs) => {
         const { ctx, width, height } = prepareCanvasFrame(c, w, h);
-        ctx.fillStyle = "rgba(11,15,20,0.25)";
-        ctx.fillRect(0, 0, width, height);
-        if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, width, height, state, elapsedMs ?? 0);
+        const scale = Math.min(width / 960, height / 560);
+        const ox = (width - 960 * scale) / 2;
+        const oy = (height - 560 * scale) / 2;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "rgba(11,15,20,0.18)";
+        ctx.fillRect(0, 0, 960, 560);
+        if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, 960, 560, state, elapsedMs ?? 0);
+        ctx.restore();
       };
       canvasLifecycle = withCanvasLifecycle(canvas, draw, { animate: true });
       canvasResizeDisconnect = observeCanvasResize(canvas, () => { if (canvasLifecycle) canvasLifecycle.resize(); });
@@ -193,24 +275,7 @@ function makeMount(defaults, renderSvg, options = {}) {
       const baseSvg = renderSvg(state);
 
       // handles: bind to any existing [data-interactive-handle] in rendered SVG
-      let handles = Array.from(baseSvg.querySelectorAll("[data-interactive-handle]"));
-      if (handles.length === 0) {
-        const hp = options.handlePosition ? options.handlePosition(state) : [880, 120];
-        const g = document.createElementNS(SVG_NS, "g");
-        g.setAttribute("data-interactive-handle", "");
-        g.setAttribute("transform", `translate(${hp[0]},${hp[1]})`);
-        const circ = document.createElementNS(SVG_NS, "circle");
-        circ.setAttribute("cx", "0"); circ.setAttribute("cy", "0"); circ.setAttribute("r", "12");
-        circ.setAttribute("fill", "var(--inst-brass)"); circ.setAttribute("stroke", "var(--inst-bezel)"); circ.setAttribute("stroke-width", "2");
-        g.append(circ);
-        const t = document.createElementNS(SVG_NS, "text");
-        t.setAttribute("x", "0"); t.setAttribute("y", "5"); t.setAttribute("text-anchor", "middle");
-        t.setAttribute("fill", "var(--inst-ink)"); t.setAttribute("font-size", "11"); t.setAttribute("font-family", MONO);
-        t.textContent = "\u2022";
-        g.append(t);
-        baseSvg.append(g);
-        handles = [g];
-      }
+      const handles = Array.from(baseSvg.querySelectorAll("[data-interactive-handle]"));
       for (const h of handles) {
         const cleanup = bindInteractiveHandle(h, {
           label: options.handleLabel || "Adjust instrument",
@@ -299,7 +364,8 @@ export const mountVernierCaliper = makeMount(
       line(coincidenceX, 165, coincidenceX, 279, { stroke: "var(--accent-positive)", "stroke-width": 1.5 }),
       text("VERNIER 0", zeroX, 306, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       text(`TR = ${correctedReading.toFixed(3)} cm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 25, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
-      text(`Observed ${reading.observedReading.toFixed(3)} \u2212 ZE (${reading.zeroError.toFixed(3)}) when corrected`, 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text(`Observed ${reading.observedReading.toFixed(3)} \u2212 ZE (${reading.zeroError.toFixed(3)}) when corrected`, 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", "translate(700,230)"); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -316,7 +382,7 @@ export const mountVernierCaliper = makeMount(
     },
     loupe: true,
     loupeKind: "vernier",
-    loupePosition: () => [800, 130]
+    loupePosition: () => [800, 150]
   }
 );
 
@@ -359,7 +425,8 @@ export const mountScrewGauge = makeMount(
       text("PITCH SCALE \u2022 0.5 mm DIVISIONS", 370, 330, { fill: "var(--inst-ink)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }),
       text("CIRCULAR SCALE", 670, 340, { fill: "var(--inst-ink)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
       text(`TR = ${correctedReading.toFixed(2)} mm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 20, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
-      text("LC = pitch / circular divisions = 0.5 mm / 50 = 0.01 mm", 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text("LC = pitch / circular divisions = 0.5 mm / 50 = 0.01 mm", 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", "translate(670,184)"); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -373,7 +440,7 @@ export const mountScrewGauge = makeMount(
     handlePosition: (s) => [670, 184 + (s.circularDivision || 0) * 2.35],
     loupe: true,
     loupeKind: "screw",
-    loupePosition: () => [800, 130]
+    loupePosition: () => [800, 150]
   }
 );
 
@@ -404,7 +471,8 @@ export const mountSpherometer = makeMount(
       ...majorTicks, ...minorTicks,
       text(`R = ${reading.radius.toFixed(2)} mm`, cx, cy + outerRadius + 30, { fill: "var(--accent-primary)", "font-size": 18, "font-family": MONO, "text-anchor": "middle" }),
       text(`h = ${state.height} mm \u2022 l = ${state.legSpacing} mm`, cx, cy + outerRadius + 50, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      state.unevenBase ? text("LEVEL BASE FIRST", cx, cy - outerRadius - 12, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.unevenBase ? text("LEVEL BASE FIRST", cx, cy - outerRadius - 12, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", "translate(480,110)"); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -418,7 +486,7 @@ export const mountSpherometer = makeMount(
     handlePosition: (s) => [480, 280 - 170],
     loupe: true,
     loupeKind: "spherometer",
-    loupePosition: () => [800, 130]
+    loupePosition: () => [800, 150]
   }
 );
 
@@ -437,12 +505,11 @@ export const mountSimplePendulum = makeMount(
     const root = svgRoot(VIEWBOX, "Simple pendulum");
     root.append(
       instrumentTitle("SIMPLE PENDULUM", "T = 2\u03c0\u221a(L/g)"),
-      line(cx, topY, bobX, bobY, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
-      circle(bobX, bobY, (state.bobRadiusCm || 1.2) * 8, { fill: "var(--accent-primary)", stroke: "var(--inst-bezel)", "stroke-width": 1 }),
       circle(cx, topY, 6, { fill: "var(--inst-brass)" }),
       text(`L = ${Lcm} cm`, cx, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`T = ${period.toFixed(3)} s`, cx, 500, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
-      state.conical ? text("CONICAL SWING FAULT", cx, 30, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.conical ? text("CONICAL SWING FAULT", cx, 50, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${bobX},${bobY})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -463,13 +530,13 @@ export const mountSimplePendulum = makeMount(
     },
     loupe: true,
     loupeKind: "pendulum",
-    loupePosition: () => [800, 130],
+    loupePosition: () => [800, 150],
     canvas: true,
     canvasLabel: "Pendulum oscillation canvas",
     drawCanvas: (ctx, w, h, state, elapsedMs) => {
       const Lcm = state.lengthCm || state.length || 80;
-      const cx = w / 2;
-      const topY = 60;
+      const cx = 480;
+      const topY = 80;
       const scale = 2.5;
       const amp = (state.amplitudeDeg || 0) * Math.PI / 180;
       const g = 9.8;
@@ -483,13 +550,13 @@ export const mountSimplePendulum = makeMount(
       if (state.conical) {
         bobX += (Lcm * scale) * 0.18 * Math.sin(2 * omega * t);
       }
-      ctx.strokeStyle = "#2DD4BF";
+      ctx.strokeStyle = getCssVar("--accent-primary", "#2DD4BF");
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(cx, topY);
       ctx.lineTo(bobX, bobY);
       ctx.stroke();
-      ctx.fillStyle = "#2DD4BF";
+      ctx.fillStyle = getCssVar("--accent-primary", "#2DD4BF");
       ctx.beginPath();
       ctx.arc(bobX, bobY, (state.bobRadiusCm || 1.2) * 4, 0, Math.PI * 2);
       ctx.fill();
@@ -642,7 +709,8 @@ export const mountHelicalSpring = makeMount(
       circle(cx, cy, 6, { fill: "var(--inst-brass)" }),
       text(`k = ${k.toFixed(2)} N/cm`, cx, cy + 120, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`F = ${F.toFixed(1)} N`, cx, cy + 140, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      state.exceeded || F > (state.elasticLimitN || 8) ? text("ELASTIC LIMIT EXCEEDED", cx, 80, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.exceeded || F > (state.elasticLimitN || 8) ? text("ELASTIC LIMIT EXCEEDED", cx, 80, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + 60 + (state.extensionCm||0)*2})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -664,7 +732,8 @@ export const mountCapillaryTubeRig = makeMount(
       path(`M ${cx - 20} ${cy + height} Q ${cx} ${cy + height - 8} ${cx + 20} ${cy + height}`, { fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2 }),
       text(`h = ${state.riseCm} cm`, cx, cy + height + 25, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       state.greasy ? text("GREASY TUBE", cx, cy - 15, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.airBubble ? text("AIR BUBBLE", cx + 60, cy + height / 2, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700 }) : null
+      state.airBubble ? text("AIR BUBBLE", cx + 60, cy + height / 2, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700 }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + height})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -678,27 +747,27 @@ export const mountCapillaryTubeRig = makeMount(
     handlePosition: (s) => [480, 120 + (s.riseCm || 5) * 12],
     loupe: true,
     loupeKind: "capillary",
-    loupePosition: () => [800, 130],
+    loupePosition: () => [800, 150],
     canvas: true,
     canvasLabel: "Capillary meniscus canvas",
     drawCanvas: (ctx, w, h, state, elapsedMs) => {
-      const cx = w / 2;
+      const cx = 480;
       const rise = state.riseCm || 5;
       const tubeH = rise * 12;
       const top = 120;
       const baseY = top + tubeH;
       const t = (elapsedMs || 0) / 1000;
       const shimmer = Math.sin(t * 3) * 2.5;
-      // meniscus shimmer (concave)
-      ctx.strokeStyle = "#2DD4BF";
+      // meniscus shimmer (concave) strictly inside bore
+      ctx.strokeStyle = getCssVar("--accent-primary", "#2DD4BF");
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(cx - 20, baseY + shimmer);
-      ctx.quadraticCurveTo(cx, baseY - 8 + shimmer, cx + 20, baseY + shimmer);
+      ctx.moveTo(cx - 18, baseY + shimmer);
+      ctx.quadraticCurveTo(cx, baseY - 8 + shimmer, cx + 18, baseY + shimmer);
       ctx.stroke();
-      // subtle rise animation indicator
-      ctx.fillStyle = "rgba(45,212,191,0.15)";
-      ctx.fillRect(cx - 18, top, 36, tubeH);
+      // subtle liquid column
+      ctx.fillStyle = "rgba(45,212,191,0.12)";
+      ctx.fillRect(cx - 16, top, 32, tubeH);
     }
   }
 );
@@ -725,7 +794,8 @@ export const mountStokesViscosityTube = makeMount(
       ...scaleMarks,
       text(`v_t = ${state.terminalVelocityCmS} cm/s`, cx, cy + travel + 25, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       state.wallEffect ? text("WALL EFFECT", cx + tubeR + 70, cy + travel / 2, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      tooEarly ? text("BEFORE TERMINAL v", cx, cy - 18, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      tooEarly ? text("BEFORE TERMINAL v", 120, 90, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "start" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -739,18 +809,19 @@ export const mountStokesViscosityTube = makeMount(
     handlePosition: () => [480, 120],
     loupe: true,
     loupeKind: "generic",
-    loupePosition: () => [800, 130],
+    loupePosition: () => [800, 150],
     canvas: true,
     canvasLabel: "Stokes falling sphere canvas",
     drawCanvas: (ctx, w, h, state, elapsedMs) => {
-      const cx = w / 2;
-      const tubeR = 30;
-      const top = 20;
-      const travel = h - 60;
-      // glass cylinder
-      ctx.strokeStyle = "rgba(210,232,255,0.55)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx - tubeR, top, tubeR * 2, travel);
+      const cx = 480;
+      const tubeR = 40;
+      const top = 120;
+      const travel = 260;
+      // clip strictly inside tube bore
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cx - tubeR, top, tubeR * 2, travel);
+      ctx.clip();
       // fluid streamlines
       ctx.strokeStyle = "rgba(190,224,255,0.25)";
       ctx.lineWidth = 1;
@@ -763,15 +834,16 @@ export const mountStokesViscosityTube = makeMount(
       // single animated steel sphere falling smoothly
       const t = (elapsedMs || 0) / 1000;
       const v = state.terminalVelocityCmS || 5;
-      const y = top + ((t * v * 2) % travel);
+      const y = top + ((t * v * 4) % travel);
       const ballR = (state.ballRadiusMm || 2) * 3;
-      ctx.fillStyle = "#C99A45";
+      ctx.fillStyle = getCssVar("--inst-brass", "#C99A45");
       ctx.beginPath();
       ctx.arc(cx, y, ballR, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "rgba(0,0,0,0.3)";
       ctx.lineWidth = 1;
       ctx.stroke();
+      ctx.restore();
     }
   }
 );
@@ -799,7 +871,8 @@ export const mountResonanceTube = makeMount(
       text(`l\u2082 = ${state.l2Cm} cm`, cx + 60, cy + l2, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
       text(`e = ${e >= 0 ? "+" : ""}${e.toFixed(2)} cm`, cx, openEndY + 22, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       text("Node: closed end \u2022 Antinode: open mouth", cx, openEndY + 40, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }),
-      (state.l2Cm || 0) < 3 * (state.l1Cm || 0) ? text("NEGATIVE END CORRECTION", cx, openEndY + 58, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      (state.l2Cm || 0) < 3 * (state.l1Cm || 0) ? text("NEGATIVE END CORRECTION", cx, openEndY + 58, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${80 + (state.l1Cm || 16) * 2})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -815,26 +888,17 @@ export const mountResonanceTube = makeMount(
     canvas: true,
     canvasLabel: "Resonance air column canvas",
     drawCanvas: (ctx, w, h, state, elapsedMs) => {
-      const cx = w / 2;
-      const top = h * 0.15;
-      const bottom = h * 0.85;
+      const cx = 480;
+      const top = 80;
+      const bottom = 400;
       const t = (elapsedMs || 0) / 1000;
       const phase = t * 4;
-      // tube walls
-      ctx.strokeStyle = "rgba(210,232,255,0.55)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx - 15, top);
-      ctx.lineTo(cx - 15, bottom);
-      ctx.moveTo(cx + 15, top);
-      ctx.lineTo(cx + 15, bottom);
-      ctx.stroke();
-      // standing wave clipped inside air column
+      // standing wave clipped inside air column only
       ctx.save();
       ctx.beginPath();
       ctx.rect(cx - 15, top, 30, bottom - top);
       ctx.clip();
-      ctx.strokeStyle = "#F59E0B";
+      ctx.strokeStyle = getCssVar("--accent-amber", "#F59E0B");
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let y = top; y <= bottom; y += 2) {
@@ -863,7 +927,8 @@ export const mountFrictionBlockRamp = makeMount(
       rect(cx - 30, cy - 20, 60, 40, { rx: 4, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 2, transform: `rotate(${-state.angleDeg || 0} ${cx} ${cy})` }),
       text(`\u03b8 = ${(state.angleDeg || 0).toFixed(1)}\u00b0`, cx, y2 - 20, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`\u03bc = ${(state.coefficient || 0).toFixed(2)}`, cx, y2 - 5, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      text(`F_applied = ${(state.appliedForceN || 0).toFixed(1)} N (parallel)`, cx, y1 + 30, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text(`F_applied = ${(state.appliedForceN || 0).toFixed(1)} N (parallel)`, cx, y1 + 30, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -888,7 +953,8 @@ export const mountSpringBalance = makeMount(
       line(zeroX, cy, zeroX + scaleLen, cy, { stroke: "var(--inst-ink)", "stroke-width": 2 }),
       ...Array.from({ length: maxForce + 1 }, (_, i) => line(zeroX + i * pxPerN, cy - 8, zeroX + i * pxPerN, cy + 8, { stroke: "var(--inst-ink)", "stroke-width": 1.2 })),
       line(needleX, cy - 25, needleX, cy + 25, { stroke: "var(--accent-fault)", "stroke-width": 2.5 }),
-      text(`${current.toFixed(1)} N`, cx, cy + 60, { fill: "var(--accent-primary)", "font-size": 18, "font-family": MONO, "text-anchor": "middle" })
+      text(`${current.toFixed(1)} N`, cx, cy + 60, { fill: "var(--accent-primary)", "font-size": 18, "font-family": MONO, "text-anchor": "middle" }),
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${needleX},${cy})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -919,7 +985,8 @@ export const mountArchimedesRig = makeMount(
       text(`W_liq = ${(state.weightWaterN || 0).toFixed(1)} N`, cx, cy - 70, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`F_b = ${buoyant.toFixed(2)} N`, cx, cy + 100, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
       state.touchingBottom ? text("TOUCHING BOTTOM (FAULT)", cx, cy + 130, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.spoutNotPrimed ? text("SPOUT NOT PRIMED", cx, cy + 148, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.spoutNotPrimed ? text("SPOUT NOT PRIMED", cx, cy + 148, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + 40})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -935,14 +1002,14 @@ export const mountArchimedesRig = makeMount(
     canvas: true,
     canvasLabel: "Archimedes buoyancy canvas",
     drawCanvas: (ctx, w, h, state) => {
-      const cx = w / 2;
+      const cx = 480;
       ctx.fillStyle = "rgba(190,224,255,0.15)";
-      ctx.fillRect(cx - 60, h * 0.35, 120, h * 0.5);
+      ctx.fillRect(cx - 60, 200, 120, 280);
       ctx.strokeStyle = "rgba(210,232,255,0.55)";
-      ctx.strokeRect(cx - 60, h * 0.35, 120, h * 0.5);
-      ctx.fillStyle = "#C99A45";
+      ctx.strokeRect(cx - 60, 200, 120, 280);
+      ctx.fillStyle = getCssVar("--inst-brass", "#C99A45");
       ctx.beginPath();
-      ctx.arc(cx, h * 0.5, 12, 0, Math.PI * 2);
+      ctx.arc(cx, 300, 12, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -966,27 +1033,29 @@ export const mountSoundReflectionRig = makeMount(
     // rotated cylindrical tubes (thicker strokes) pivoted at wall
     root.append(
       instrumentTitle("SOUND REFLECTION", "i = r"),
-      // incident tube
-      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 8, opacity: 0.35 }),
-      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+      // incident tube (shaded cylindrical polygon + core ray)
+      path(`M ${srcX} ${srcY} L ${cx} ${cy}`, { stroke: "var(--accent-primary)", "stroke-width": 6, opacity: 0.25 }),
+      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 3 }),
       // reflected tube
-      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 8, opacity: 0.35 }),
-      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
+      path(`M ${cx} ${cy} L ${detX} ${detY}`, { stroke: "var(--accent-amber)", "stroke-width": 6, opacity: 0.25 }),
+      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 3 }),
       circle(srcX, srcY, 18, { fill: "var(--accent-primary)" }),
       text("Source", srcX, srcY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       circle(detX, detY, 18, { fill: "var(--accent-amber)" }),
       text("Detector", detX, detY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       text(`i = ${i}\u00b0`, srcX + 20, srcY - 10, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
       text(`r = ${r}\u00b0`, detX - 20, detY - 10, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
-      // reflecting wall (full height) drawn before normal
+      // reflecting wall (full height)
       line(cx, cy - 160, cx, cy + 160, { stroke: "var(--inst-bezel)", "stroke-width": 4 }),
-      // dashed normal AFTER wall
-      line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }),
-      text("Normal", cx + 8, cy - 150, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
-      // full-height acoustic baffle partition
+      // full-height acoustic baffle partition (before normal)
       state.bafflePresent ? rect(cx - 6, cy - 180, 12, 360, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }) : null,
+      // dashed normal AFTER wall and baffle
+      line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
+      text("Normal", cx + 8, cy - 150, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
       !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 100, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.directLeakage ? path(`M ${srcX} ${srcY} Q ${cx} ${cy-60} ${detX} ${detY}`, { fill: "none", stroke: "var(--accent-fault)", "stroke-width": 2, "stroke-dasharray": "4 3" }) : null,
+      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${srcX},${srcY})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -1006,11 +1075,11 @@ export const mountSoundReflectionRig = makeMount(
     canvas: true,
     canvasLabel: "Sound reflection wave canvas",
     drawCanvas: (ctx, w, h, state, elapsedMs) => {
-      const cx = w / 2;
-      const cy = h / 2;
+      const cx = 480;
+      const cy = 280;
       const i = (state.angleIncidenceDeg || 0) * Math.PI / 180;
       const r = (state.angleReflectionDeg || 0) * Math.PI / 180;
-      const L = Math.min(w, h) * 0.35;
+      const L = 180;
       const t = (elapsedMs || 0) / 1000;
       const srcX = cx - L * Math.cos(i);
       const srcY = cy - L * Math.sin(i);
@@ -1023,7 +1092,7 @@ export const mountSoundReflectionRig = makeMount(
       ctx.moveTo(srcX, srcY);
       ctx.lineTo(cx, cy);
       ctx.stroke();
-      ctx.strokeStyle = "#F59E0B";
+      ctx.strokeStyle = getCssVar("--accent-amber", "#F59E0B");
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(detX, detY);
@@ -1062,7 +1131,8 @@ export const mountTravellingMicroscope = makeMount(
       circle(cx, cy - 40, 18, { fill: "var(--accent-primary)" }),
       text(`Mag: ${state.magnification}\u00d7`, cx, cy - 10, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       line(cx, cy + 60, cx, cy + 160, { stroke: "var(--accent-primary)", "stroke-width": 1 }),
-      text(`Focus: ${(state.focus || 0).toFixed(2)} mm`, cx, cy + 180, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text(`Focus: ${(state.focus || 0).toFixed(2)} mm`, cx, cy + 180, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + (state.focus||0)*8})`); const c = document.createElementNS(SVG_NS, "circle"); c.setAttribute("cx","0"); c.setAttribute("cy","0"); c.setAttribute("r","9"); c.setAttribute("fill","var(--inst-brass)"); c.setAttribute("stroke","var(--inst-bezel)"); c.setAttribute("stroke-width","2"); g.append(c); return g; })()
     );
     return root;
   },
@@ -1076,6 +1146,6 @@ export const mountTravellingMicroscope = makeMount(
     handlePosition: (s) => [480, 200 + (s.focus || 0) * 8],
     loupe: true,
     loupeKind: "vernier",
-    loupePosition: () => [800, 130]
+    loupePosition: () => [800, 150]
   }
 );

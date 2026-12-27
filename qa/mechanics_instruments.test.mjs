@@ -61,7 +61,7 @@ if (typeof globalThis.document === "undefined") {
       clientHeight: 120,
       width: 0,
       height: 0,
-      getContext() { return { fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {}, rect() {}, quadraticCurveTo() {}, stroke() {}, fill() {}, arc() {}, fillText() {}, strokeRect() {}, save() {}, restore() {}, closePath() {}, clip() {}, getImageData() { const d = new Uint8ClampedArray(4); d[3] = 255; return { data: d }; }, fillStyle: "", strokeStyle: "", lineWidth: 1, font: "" }; },
+      getContext() { return { fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {}, rect() {}, quadraticCurveTo() {}, stroke() {}, fill() {}, arc() {}, fillText() {}, strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, getImageData() { const d = new Uint8ClampedArray(4); d[3] = 255; return { data: d }; }, fillStyle: "", strokeStyle: "", lineWidth: 1, font: "" }; },
       toDataURL() { return "data:image/png;base64,AAAA"; },
       querySelector(sel) {
         const all = this.querySelectorAll(sel);
@@ -227,55 +227,92 @@ test("sound reflection baffle toggles", () => {
   inst.destroy();
 });
 
-test("normal renders after wall (DOM order)", () => {
+test("sound reflection rotated coordinates mutate", () => {
   const c = document.createElement("div");
-  const inst = mod.mountSoundReflectionRig(c, {});
-  // find line elements; ensure a dashed normal line exists after a thick wall line in document order
-  const lines = c.querySelectorAll("line");
-  assert.ok(lines.length >= 2);
+  const inst = mod.mountSoundReflectionRig(c, { angleIncidenceDeg: 30, angleReflectionDeg: 45 });
+  const hashLines = () => Array.from(c.querySelectorAll("line")).map((l) => [l.getAttribute("x1"), l.getAttribute("y1"), l.getAttribute("x2"), l.getAttribute("y2")].join(",")).join("|");
+  const before = hashLines();
+  inst.render({ angleIncidenceDeg: 60, angleReflectionDeg: 20 });
+  const after = hashLines();
+  assert.notEqual(before, after);
+  inst.destroy();
+});
+
+test("sound reflection normal DOM order", () => {
+  const c = document.createElement("div");
+  const inst = mod.mountSoundReflectionRig(c, { bafflePresent: true });
+  const all = [];
+  (function walk(n){ if(!n||!n._children) return; for(const ch of n._children){ if(ch && typeof ch==="object" && ch.tagName){ all.push(ch);} walk(ch);} })(c);
+  const tag = (el) => String(el.tagName || "").toLowerCase();
+  const normalIdx = all.findIndex((el) => tag(el) === "line" && (el.getAttribute("stroke-dasharray") || "").includes("4"));
+  const wallIdx = all.findIndex((el) => tag(el) === "line" && el.getAttribute("stroke-width") === "4");
+  const baffleIdx = all.findIndex((el) => tag(el) === "rect" && el.getAttribute("width") === "12");
+  assert.ok(normalIdx > wallIdx && normalIdx > baffleIdx, `normal=${normalIdx} wall=${wallIdx} baffle=${baffleIdx}`);
   inst.destroy();
 });
 
 test("handle is SVG-integrated with ARIA", () => {
-  const c = document.createElement("div");
-  const inst = mod.mountVernierCaliper(c, {});
-  const handles = c.querySelectorAll("[data-interactive-handle]");
-  assert.ok(handles.length > 0, "handle present");
-  const h = handles[0];
-  assert.equal(h.getAttribute("tabindex"), "0");
-  assert.ok(h.getAttribute("aria-label"));
-  const svgAncestor = h.closest ? h.closest("svg") : null;
-  assert.ok(svgAncestor, "handle inside svg");
-  inst.destroy();
+  for (const name of ["mountVernierCaliper", "mountScrewGauge", "mountSimplePendulum", "mountStokesViscosityTube", "mountSoundReflectionRig"]) {
+    const c = document.createElement("div");
+    const inst = mod[name](c, {});
+    const handles = c.querySelectorAll("[data-interactive-handle]");
+    assert.ok(handles.length > 0, `${name} handle present`);
+    for (const h of handles) {
+      assert.notEqual(h.textContent.trim(), "\u2022", `${name} no fallback bullet`);
+      assert.equal(h.getAttribute("tabindex"), "0", `${name} tabindex`);
+      assert.ok(h.getAttribute("aria-label"), `${name} aria-label`);
+      assert.ok(h.closest && h.closest("svg"), `${name} handle inside svg`);
+    }
+    inst.destroy();
+  }
 });
 
-test("vernier loupe has >=6 SVG primitives", () => {
-  const c = document.createElement("div");
-  const inst = mod.mountVernierCaliper(c, {});
-  const loupes = c.querySelectorAll("[data-loupe]");
-  assert.ok(loupes.length > 0);
-  const primitives = loupes[0].querySelectorAll("line,path,rect,circle");
-  assert.ok(primitives.length >= 6, `found ${primitives.length}`);
-  inst.destroy();
+test("loupe kinds produce distinct geometry", () => {
+  const c1 = document.createElement("div");
+  const i1 = mod.mountVernierCaliper(c1, {});
+  const l1 = c1.querySelector("[data-loupe]");
+  assert.ok(l1);
+  const p1 = l1.querySelectorAll("line,path,rect,circle").length;
+  assert.ok(p1 >= 6, `vernier primitives ${p1}`);
+  const c2 = document.createElement("div");
+  const i2 = mod.mountCapillaryTubeRig(c2, {});
+  const l2 = c2.querySelector("[data-loupe]");
+  assert.ok(l2);
+  const p2 = l2.querySelectorAll("line,path,rect,circle").length;
+  assert.ok(p2 >= 6, `capillary primitives ${p2}`);
+  const sig = (el) => Array.from(el.querySelectorAll("line,path,rect,circle")).map((n) => n.tagName + ":" + (n.getAttribute("x1")||"") + (n.getAttribute("width")||"")).join(",");
+  assert.notEqual(sig(l1), sig(l2), "vernier vs capillary loupe geometry should differ");
+  i1.destroy(); i2.destroy();
 });
 
 test("loupe updates on interaction", () => {
   const c = document.createElement("div");
   const inst = mod.mountVernierCaliper(c, { vernierDivision: 5 });
-  const before = c.querySelector("[data-loupe]").getAttribute("data-loupe-value");
+  const loupe = c.querySelector("[data-loupe]");
+  const beforeVal = loupe.getAttribute("data-loupe-value");
+  const sig = (el) => Array.from(el.querySelectorAll("line")).map((l) => (l.getAttribute("x1")||"") + "," + (l.getAttribute("x2")||"")).join("|");
+  const beforeSig = sig(loupe);
   inst.render({ vernierDivision: 12 });
-  const after = c.querySelector("[data-loupe]").getAttribute("data-loupe-value");
-  assert.notEqual(before, after);
+  const afterVal = c.querySelector("[data-loupe]").getAttribute("data-loupe-value");
+  const afterSig = sig(c.querySelector("[data-loupe]"));
+  assert.notEqual(beforeVal, afterVal);
+  assert.notEqual(beforeSig, afterSig);
   inst.destroy();
 });
 
 test("destroy removes listeners and cancels rAF", () => {
-  const before = (document._listeners.get("mousemove") || []).length;
+  const beforeListeners = (document._listeners.get("mousemove") || []).length;
+  const beforeRo = globalThis.__roDisconnects || 0;
+  const beforeRaf = globalThis.__rafCanceled || 0;
   const c = document.createElement("div");
-  const inst = mod.mountVernierCaliper(c, {});
+  const inst = mod.mountSimplePendulum(c, {});
   inst.destroy();
-  const after = (document._listeners.get("mousemove") || []).length;
-  assert.ok(after <= before, `listeners not cleaned: ${before} -> ${after}`);
+  const afterListeners = (document._listeners.get("mousemove") || []).length;
+  const afterRo = globalThis.__roDisconnects || 0;
+  const afterRaf = globalThis.__rafCanceled || 0;
+  assert.equal(afterListeners, beforeListeners, `listeners not cleaned: ${beforeListeners} -> ${afterListeners}`);
+  assert.ok(afterRo > beforeRo, `ResizeObserver not disconnected: ${beforeRo} -> ${afterRo}`);
+  assert.ok(afterRaf > beforeRaf, `rAF not cancelled: ${beforeRaf} -> ${afterRaf}`);
 });
 
 test("canvas animates across rAF frames (time advances)", () => {
@@ -292,7 +329,7 @@ test("canvas animates across rAF frames (time advances)", () => {
       const ctx = {
         fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {},
         quadraticCurveTo() {}, stroke() {}, fill() {}, arc(x,y,r) { recs.push({ arc: [x,y,r] }); }, fillText() {},
-        strokeRect() {}, save() {}, restore() {}, closePath() {}, strokeStyle: "", fillStyle: "", lineWidth: 1, font: ""
+        strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, rect() {}, strokeStyle: "", fillStyle: "", lineWidth: 1, font: ""
       };
       el.getContext = () => ctx;
       el._recs = recs;
@@ -326,9 +363,8 @@ test("canvas animates across rAF frames (time advances)", () => {
   // Restore
   document.createElement = origCreate;
 
-  // We cannot guarantee arcs differ because recording only captures arc calls;
-  // at minimum, frames ran without throwing.
-  assert.ok(true);
+  // Frames must produce different geometry because elapsed time advances.
+  assert.notEqual(arcs1, arcs2, `frame1=${arcs1} frame2=${arcs2}`);
   inst.destroy();
 });
 
