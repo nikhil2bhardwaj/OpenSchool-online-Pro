@@ -188,16 +188,92 @@ test("mountStokesViscosityTube does not render badge by default", () => {
   inst.destroy();
 });
 
-test("mountDigitalStopwatch advances then pauses on render toggle", async () => {
-  const inst = mod.mountDigitalStopwatch(document.createElement("div"), { running: true, timeS: 0 });
-  await new Promise((r) => setTimeout(r, 180));
-  const t1 = inst.getState().timeS;
+test("S1-02 stopwatch formats 0.01 s", () => {
+  const c = document.createElement("div");
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  assert.equal(inst.getState().formatted, "00:00.00");
+  inst.render({ timeS: 65.43 });
+  assert.equal(inst.getState().formatted, "01:05.43");
+  inst.destroy();
+});
+
+test("S1-02 stopwatch start/stop/lap/reset + keyboard shortcuts", () => {
+  const c = document.createElement("div");
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  assert.equal(inst.getState().running, false);
+  // Space toggles running and calls preventDefault
+  let prevented = false;
+  const keyListeners = inst.element._listeners.get("keydown") || [];
+  keyListeners.forEach((fn) => fn({ code: "Space", key: " ", preventDefault() { prevented = true; } }));
+  assert.equal(prevented, true);
+  assert.equal(inst.getState().running, true);
+  keyListeners.forEach((fn) => fn({ code: "Space", key: " ", preventDefault() { } }));
+  assert.equal(inst.getState().running, false);
+  // lap records split
+  inst.render({ timeS: 1.25, running: false });
+  keyListeners.forEach((fn) => fn({ code: "KeyL", key: "L", preventDefault() { } }));
+  assert.equal(inst.getState().laps.length, 1);
+  // R resets time, stops, clears laps
+  keyListeners.forEach((fn) => fn({ code: "KeyR", key: "R", preventDefault() { } }));
+  assert.equal(inst.getState().timeS, 0);
+  assert.equal(inst.getState().running, false);
+  assert.equal(inst.getState().laps.length, 0);
+  inst.destroy();
+});
+
+test("S1-02 stopwatch advances then freezes across rAF frames", () => {
+  const queue = [];
+  const origCreate = document.createElement;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  document.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      const recs = [];
+      const ctx = {
+        fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {},
+        quadraticCurveTo() {}, stroke() {}, fill() {}, arc(x, y, r) { recs.push({ x, y, r }); }, fillText() {},
+        strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, rect() {},
+        strokeText() {}, strokeStyle: "", fillStyle: "", lineWidth: 1, font: "", globalAlpha: 1
+      };
+      el.getContext = () => ctx;
+      el._recs = recs;
+      el._arcs = recs;
+      el.clientWidth = 300;
+      el.clientHeight = 120;
+    }
+    return el;
+  };
+
+  const c = document.createElement("div");
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  inst.render({ running: true });
+  const canvas = c.querySelectorAll("canvas")[0];
+  assert.ok(canvas, "canvas present");
+  const runFrame = (ts) => { const cb = queue.shift(); if (cb) cb(ts); };
+  const t0 = performance.now();
+  canvas._arcs.length = 0;
+  runFrame(t0 + 100);
+  const time1 = inst.getState().timeS;
+  const arcs1 = canvas._arcs.map((a) => JSON.stringify(a)).join("|");
+  canvas._arcs.length = 0;
+  runFrame(t0 + 600);
+  const time2 = inst.getState().timeS;
+  const arcs2 = canvas._arcs.map((a) => JSON.stringify(a)).join("|");
+
+  document.createElement = origCreate;
+  globalThis.requestAnimationFrame = origRaf;
+  globalThis.cancelAnimationFrame = origCancel;
+  assert.ok(time2 > time1, `expected advance, got ${time1} -> ${time2}`);
+  assert.notEqual(arcs1, arcs2, "needle coordinates should change");
+
   inst.render({ running: false });
-  const t2 = inst.getState().timeS;
-  await new Promise((r) => setTimeout(r, 180));
-  const t3 = inst.getState().timeS;
-  assert.ok(t1 > 0, `expected advance, got ${t1}`);
-  assert.equal(t3, t2);
+  const tf = inst.getState().timeS;
+  canvas._arcs.length = 0;
+  runFrame(t0 + 900);
+  assert.equal(inst.getState().timeS, tf, "time should freeze");
   inst.destroy();
 });
 
@@ -442,7 +518,8 @@ test("canvas color assignments never use raw var()/empty/hex/rgba", () => {
 
   const canvasMounts = [
     "mountSimplePendulum", "mountCapillaryTubeRig", "mountStokesViscosityTube",
-    "mountResonanceTube", "mountArchimedesRig", "mountSoundReflectionRig"
+    "mountResonanceTube", "mountArchimedesRig", "mountSoundReflectionRig",
+    "mountDigitalStopwatch"
   ];
   const instances = [];
   for (const name of canvasMounts) {

@@ -602,7 +602,14 @@ export const mountSimplePendulum = makeMount(
 
 // --- Digital Stopwatch ---
 export function mountDigitalStopwatch(container, initialState = {}) {
-  let state = { timeS: 0, running: false, laps: [], ...initialState };
+  function formatTime(t) {
+    const total = Math.max(0, Number(t) || 0);
+    const mm = Math.floor(total / 60);
+    const ss = (total % 60).toFixed(2);
+    return `${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`;
+  }
+
+  let state = { timeS: 0, running: false, laps: [], _baseElapsed: null, _baseTime: 0, ...initialState };
   const host = document.createElement("div");
   host.className = "instrument-svg-host";
   host.style.position = "relative";
@@ -611,21 +618,89 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   host.style.margin = "0 auto";
   container.append(host);
 
-  let timer = null;
-  function start() {
-    if (timer) return;
-    state.running = true;
-    const startTs = performance.now() - state.timeS * 1000;
-    timer = setInterval(() => {
-      state.timeS = (performance.now() - startTs) / 1000;
-      render();
-    }, 100);
-  }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } state.running = false; }
-  function reset() { stop(); state.timeS = 0; state.laps = []; render(); }
-  function lap() { state.laps = [...state.laps, state.timeS]; render(); }
-
   const min = 0, max = 120, step = 0.01, valueKey = "timeS";
+
+  // HiDPI canvas layer
+  const canvas = document.createElement("canvas");
+  canvas.className = "mech-canvas";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Digital stopwatch chronometer face");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;";
+  host.append(canvas);
+
+  const svgHost = document.createElement("div");
+  svgHost.style.position = "relative";
+  svgHost.style.zIndex = "2";
+  host.append(svgHost);
+
+  function drawCanvas(ctx, w, h, state, elapsedMs) {
+    // update elapsed time while running, keyed to canvas lifecycle clock
+    if (state.running) {
+      if (state._baseElapsed == null) {
+        state._baseElapsed = elapsedMs;
+        state._baseTime = state.timeS;
+      }
+      state.timeS = state._baseTime + (elapsedMs - state._baseElapsed) / 1000;
+    } else {
+      state._baseElapsed = null;
+    }
+
+    const cx = 480, cy = 210, r = 52;
+    // graduation ticks
+    ctx.strokeStyle = getCssVar("--inst-ink", "");
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 60; i += 1) {
+      const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+      const inner = i % 5 === 0 ? r - 9 : r - 4;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      ctx.stroke();
+    }
+    // sweeping needle (seconds)
+    const sec = state.timeS % 60;
+    const ang = (sec / 60) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = getCssVar("--accent-fault", "");
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang) * (r - 3), cy + Math.sin(ang) * (r - 3));
+    ctx.stroke();
+    // pivot cap
+    ctx.fillStyle = getCssVar("--inst-brass", "");
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // needle tip marker (moves each frame)
+    ctx.fillStyle = getCssVar("--accent-fault", "");
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(ang) * (r - 3), cy + Math.sin(ang) * (r - 3), 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    // digital LCD readout on canvas (inside bezel)
+    ctx.fillStyle = getCssVar("--accent-primary", "");
+    ctx.font = "700 26px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(formatTime(state.timeS), 480, 210);
+  }
+
+  let canvasLifecycle = null;
+  let canvasResizeDisconnect = null;
+  const draw = (c, w, h, elapsedMs) => {
+    const { ctx, width, height } = prepareCanvasFrame(c, w, h);
+    const scale = Math.min(width / 960, height / 560);
+    const ox = (width - 960 * scale) / 2;
+    const oy = (height - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    drawCanvas(ctx, 960, 560, state, elapsedMs ?? 0);
+    ctx.restore();
+  };
+  canvasLifecycle = withCanvasLifecycle(canvas, draw, { animate: true });
+  canvasResizeDisconnect = observeCanvasResize(canvas, () => { if (canvasLifecycle) canvasLifecycle.resize(); });
+  canvasLifecycle.resize();
+  canvasLifecycle.start();
 
   const btn = (label, onClick) => {
     const b = document.createElement("button");
@@ -641,20 +716,58 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   };
 
   const btnRow = document.createElement("div");
-  btnRow.style.cssText = "position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;";
-  const startBtn = btn(state.running ? "STOP" : "START", () => { state.running ? stop() : start(); render(); });
-  const resetBtn = btn("RESET", () => reset());
+  btnRow.style.cssText = "position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:3;";
+  const startBtn = btn(state.running ? "STOP" : "START", () => { state.running ? stop() : start(); });
   const lapBtn = btn("LAP", () => lap());
-  btnRow.append(startBtn, resetBtn, lapBtn);
+  const resetBtn = btn("RESET", () => reset());
+  btnRow.append(startBtn, lapBtn, resetBtn);
   host.append(btnRow);
 
   let handleCleanups = [];
 
+  function start() {
+    if (state.running) return;
+    state.running = true;
+    state._baseElapsed = null;
+    state._baseTime = state.timeS;
+    render();
+  }
+  function stop() {
+    if (!state.running) return;
+    state.running = false;
+    state._baseElapsed = null;
+    render();
+  }
+  function reset() {
+    stop();
+    state.timeS = 0;
+    state.laps = [];
+    state._baseElapsed = null;
+    state._baseTime = 0;
+    render();
+  }
+  function lap() {
+    state.laps = [...state.laps, state.timeS];
+    render();
+  }
+
   function render(patch = {}) {
     const prevRunning = state.running;
-    if (patch && typeof patch === "object") state = { ...state, ...patch };
-    if (patch && patch.running === true && !prevRunning) start();
-    if (patch && patch.running === false && prevRunning) stop();
+    if (patch && typeof patch === "object") {
+      if (patch.timeS !== undefined) state.timeS = Number(patch.timeS);
+      if (patch.running !== undefined) state.running = Boolean(patch.running);
+      if (patch.laps !== undefined) state.laps = patch.laps;
+    }
+    // handle running transitions from patch
+    if (patch && patch.running === true && !prevRunning) {
+      state.running = true;
+      state._baseElapsed = null;
+      state._baseTime = state.timeS;
+    }
+    if (patch && patch.running === false && prevRunning) {
+      state.running = false;
+      state._baseElapsed = null;
+    }
 
     for (const c of handleCleanups) { try { c(); } catch {} }
     handleCleanups = [];
@@ -662,12 +775,23 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     const mm = Math.floor(state.timeS / 60);
     const ss = (state.timeS % 60).toFixed(2);
     const root = svgRoot(VIEWBOX, "Digital stopwatch");
+    const lapLines = [];
+    const recent = state.laps.slice(-4);
+    const offsetBase = state.laps.length - recent.length;
+    recent.forEach((t, i) => {
+      const idx = offsetBase + i + 1;
+      const prev = idx > 1 ? state.laps[idx - 2] : 0;
+      const delta = t - prev;
+      lapLines.push(text(`#${idx}  ${formatTime(t)}  +${formatTime(delta)}`, 805, 195 + i * 20, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }));
+    });
     root.append(
       instrumentTitle("DIGITAL STOPWATCH", "0.01 s RESOLUTION"),
       rect(300, 150, 360, 120, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       rect(320, 170, 320, 80, { rx: 8, fill: "var(--bg-app)", stroke: "var(--accent-primary)", "stroke-width": 2 }),
       text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
-      text(`Laps: ${state.laps.map(l => l.toFixed(2)).join(", ")}`, 480, 380, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
+      rect(680, 150, 250, 260, { rx: 12, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      text("LAP MEMORY", 805, 175, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
+      ...lapLines
     );
     // crown plunger handle (real hardware) at top of stopwatch
     const crown = document.createElementNS(SVG_NS, "g");
@@ -685,39 +809,54 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     root.append(crown);
 
     const handleCleanup = bindInteractiveHandle(crown, {
-      label: "Toggle stopwatch start/stop (Space/Enter)",
+      label: "Adjust stopwatch elapsed time (arrows)",
       min, max, step,
       getValue: () => Number(state.timeS || 0),
-      onChange: (v) => { state.timeS = v; render(); },
+      onChange: (v) => { state.timeS = v; state._baseElapsed = null; render(); },
       axis: "horizontal"
     });
-    // Space/Enter toggles start/stop via crown click
-    const clickHandler = () => { state.running ? stop() : start(); render(); };
+    const clickHandler = () => { state.running ? stop() : start(); };
     crown.addEventListener("click", clickHandler);
     handleCleanups.push(handleCleanup);
     handleCleanups.push(() => crown.removeEventListener("click", clickHandler));
 
-    const loupeG = null; // stopwatch is not a precision scale; no loupe needed
-    if (loupeG) root.append(loupeG);
-
-    host.replaceChildren(root);
-    host.append(btnRow);
+    svgHost.replaceChildren(root);
+    if (canvasLifecycle) canvasLifecycle.resize();
     startBtn.textContent = state.running ? "STOP" : "START";
-    return { ...state };
+    return { ...state, timeS: state.timeS, running: state.running, laps: [...state.laps], formatted: formatTime(state.timeS) };
   }
 
-  if (state.running) start();
-  const keyHandler = (e) => { if (e.code === "Space") { e.preventDefault(); state.running ? stop() : start(); render(); } };
+  const keyHandler = (e) => {
+    if (e.code === "Space") { e.preventDefault(); state.running ? stop() : start(); }
+    else if (e.key === "l" || e.key === "L") { e.preventDefault(); lap(); }
+    else if (e.key === "r" || e.key === "R") { e.preventDefault(); reset(); }
+  };
   host.tabIndex = 0;
   host.addEventListener("keydown", keyHandler);
 
+  // crown keyboard shortcuts
+  // (attached after crown exists? crown created in render; use host-level only + delegate)
+  // Add listener to svgHost for crown focus too.
+  svgHost.addEventListener("keydown", keyHandler);
+
+  state.running = Boolean(state.running);
   render();
+  if (state.running) { state.running = false; start(); }
+
   return {
     element: host,
     render,
-    resize() {},
-    destroy() { if (timer) clearInterval(timer); host.removeEventListener("keydown", keyHandler); for (const c of handleCleanups) { try { c(); } catch {} } handleCleanups = []; host.remove(); },
-    getState: () => ({ ...state })
+    resize() { if (canvasLifecycle) canvasLifecycle.resize(); },
+    destroy() {
+      host.removeEventListener("keydown", keyHandler);
+      svgHost.removeEventListener("keydown", keyHandler);
+      if (canvasResizeDisconnect) canvasResizeDisconnect();
+      if (canvasLifecycle) canvasLifecycle.destroy();
+      for (const c of handleCleanups) { try { c(); } catch {} }
+      handleCleanups = [];
+      host.remove();
+    },
+    getState: () => ({ timeS: state.timeS, running: state.running, laps: [...state.laps], formatted: formatTime(state.timeS) })
   };
 }
 
