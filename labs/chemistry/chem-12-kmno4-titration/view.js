@@ -56,15 +56,15 @@ const ENDPOINT_LABELS = {
 };
 
 // geometry (all centered on x = 400)
-const B_LEFT = 383, B_RIGHT = 417, B_TOP = 60, B_BOTTOM = 430;
+const B_LEFT = 383, B_RIGHT = 417, B_TOP = 55, B_BOTTOM = 305;
 const CENTER_X = 400;
-const STOPCOCK_Y = 432;
-const HANDLE_Y = 440;
-const NOZZLE_TIP_Y = 466;
-const FLASK_NECK_LEFT = 380, FLASK_NECK_RIGHT = 420, FLASK_NECK_TOP = 380, FLASK_NECK_BOTTOM = 410;
-const FLASK_BASE_LEFT = 346, FLASK_BASE_RIGHT = 454, FLASK_BASE_Y = 488;
-const FLASK_INNER_BOTTOM = 484;
-const TILE_X = 310, TILE_Y = 488, TILE_W = 180, TILE_H = 14;
+const STOPCOCK_Y = 307;
+const HANDLE_Y = 315;
+const NOZZLE_TIP_Y = 340;
+const FLASK_NECK_LEFT = 380, FLASK_NECK_RIGHT = 420, FLASK_NECK_TOP = 360, FLASK_NECK_BOTTOM = 392;
+const FLASK_BASE_LEFT = 346, FLASK_BASE_RIGHT = 454, FLASK_BASE_Y = 472;
+const FLASK_INNER_BOTTOM = 478;
+const TILE_X = 310, TILE_Y = 490, TILE_W = 180, TILE_H = 14;
 
 const STYLE_TEXT = `
 :root { --ck-kmno4: #7a1b6c; --ck-flask-solution: #dbeafe; --ck-flask-acid: #8a5426; }
@@ -142,13 +142,13 @@ export function mount(container, api) {
   const standG = document.createElementNS(SVG_NS, "g");
   standG.append(svgEl("rect", { x: 230, y: 500, width: 120, height: 14, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.5 }));
   standG.append(svgEl("rect", { x: 286, y: 80, width: 8, height: 420, rx: 4, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1 }));
-  standG.append(svgEl("rect", { x: 270, y: 110, width: 40, height: 12, rx: 4, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1 }));
+  standG.append(svgEl("rect", { x: 270, y: 180, width: 40, height: 12, rx: 4, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1 }));
   boardSvg.append(standG);
 
   // burette tube
   const buretteG = document.createElementNS(SVG_NS, "g");
   buretteG.append(svgEl("rect", { x: B_LEFT, y: B_TOP, width: B_RIGHT - B_LEFT, height: B_BOTTOM - B_TOP, rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }));
-  const liquidRect = svgEl("rect", { x: B_LEFT + 2, y: B_TOP + 20, width: B_RIGHT - B_LEFT - 4, height: 300, fill: "var(--ck-kmno4)", opacity: 0.85 });
+  const liquidRect = svgEl("rect", { x: B_LEFT + 2, y: B_TOP + 20, width: B_RIGHT - B_LEFT - 4, height: B_BOTTOM - B_TOP - 40, fill: "var(--ck-kmno4)", opacity: 0.85 });
   buretteG.append(liquidRect);
   const meniscusPath = svgEl("path", { d: `M ${B_LEFT + 2} ${B_TOP + 20} Q ${ (B_LEFT+B_RIGHT)/2 } ${B_TOP + 28} ${B_RIGHT - 2} ${B_TOP + 20}`, fill: "none", stroke: "#e05a9a", "stroke-width": 1.5 });
   buretteG.append(meniscusPath);
@@ -182,8 +182,7 @@ export function mount(container, api) {
   handleRect.setAttribute("aria-valuemax", "50");
   handleRect.style.cursor = "grab";
   handleG.append(handleRect);
-  const handleText = svgEl("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 10, "font-weight": 700, "text-anchor": "middle", textContent: "STOPCOCK", "pointer-events": "none" });
-  handleG.append(handleText);
+  boardSvg.append(svgEl("text", { x: CENTER_X + 22, y: HANDLE_Y + 4, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "start", textContent: "STOPCOCK" }));
 
   // white tile beneath flask base
   boardSvg.append(svgEl("rect", { x: TILE_X, y: TILE_Y, width: TILE_W, height: TILE_H, rx: 4, fill: "var(--inst-face)", stroke: "var(--border-subtle)", "stroke-width": 1 }));
@@ -220,7 +219,7 @@ export function mount(container, api) {
 
   // labels
   boardSvg.append(svgEl("text", { x: CENTER_X, y: 45, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "KMnO₄ burette — read upper meniscus" }));
-  boardSvg.append(svgEl("text", { x: CENTER_X, y: FLASK_NECK_TOP - 20, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Conical flask + dil. H₂SO₄" }));
+  boardSvg.append(svgEl("text", { x: FLASK_BASE_RIGHT + 18, y: 435, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "start", textContent: "Conical flask + dil. H₂SO₄" }));
 
   // loupe (vertical burette upper meniscus)
   const loupeG = document.createElementNS(SVG_NS, "g");
@@ -432,7 +431,7 @@ export function mount(container, api) {
     const topY = loupeCy - 48;
     // meniscus position: reading 0 -> top, 50 -> bottom
     const meniscusY = topY + (clampNumber(reading, 0, 50) / 50) * range;
-    const liquidHeight = (loupeCy + 48) - meniscusY;
+    const liquidHeight = Math.max(0, (loupeCy + 48) - meniscusY - 8);
     // liquid column
     const liq = svgEl("rect", { x: loupeCx - 11, y: meniscusY, width: 22, height: Math.max(0, liquidHeight), fill: "var(--ck-kmno4)", opacity: 0.85 });
     liq.setAttribute("data-loupe-liquid", "");
@@ -448,7 +447,7 @@ export function mount(container, api) {
       const tickLen = major ? 8 : 4;
       loupeScaleG.append(svgEl("line", { x1: loupeCx + 12, y1: y, x2: loupeCx + 12 + tickLen, y2: y, stroke: "var(--text-secondary)", "stroke-width": major ? 1.2 : 0.6 }));
       if (major) {
-        loupeScaleG.append(svgEl("text", { x: loupeCx + 12 + tickLen + 3, y: y + 3, fill: "var(--text-secondary)", "font-size": 9, "font-family": "var(--font-mono)", textContent: String(i) }));
+        loupeScaleG.append(svgEl("text", { x: loupeCx + 12 + tickLen + 1, y: y + 3, fill: "var(--text-secondary)", "font-size": 8, "font-family": "var(--font-mono)", textContent: String(i) }));
       }
     }
     // 0 at top, 50 at bottom labels

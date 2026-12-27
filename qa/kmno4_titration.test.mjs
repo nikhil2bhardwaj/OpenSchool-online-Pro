@@ -403,3 +403,71 @@ test("kmno4 view destroy drops listeners RO and rAF", () => {
   assert.ok((globalThis.__roDisconnects || 0) > beforeRo, "RO not disconnected");
   assert.ok((globalThis.__rafCanceled || 0) > beforeRaf, "rAF not cancelled");
 });
+
+test("kmno4 view Y-axis geometry constants separate nozzle/flask/tile", () => {
+  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
+  const getConst = (name) => {
+    const m = src.match(new RegExp(`${name}\\s*=\\s*(\\d+)`));
+    return m ? Number(m[1]) : NaN;
+  };
+  const NOZZLE_TIP_Y = getConst("NOZZLE_TIP_Y");
+  const FLASK_NECK_TOP = getConst("FLASK_NECK_TOP");
+  const FLASK_BASE_Y = getConst("FLASK_BASE_Y");
+  const TILE_Y = getConst("TILE_Y");
+  assert.ok(NOZZLE_TIP_Y < FLASK_NECK_TOP, `nozzle ${NOZZLE_TIP_Y} not above flask neck ${FLASK_NECK_TOP}`);
+  assert.ok(FLASK_NECK_TOP - NOZZLE_TIP_Y >= 12, `air gap ${FLASK_NECK_TOP - NOZZLE_TIP_Y} < 12`);
+  assert.ok(TILE_Y >= FLASK_BASE_Y + 18, `tile ${TILE_Y} cuts flask base ${FLASK_BASE_Y}`);
+});
+
+test("kmno4 view stopcock label cleared and flask label right of burette", () => {
+  const st = simMod.createInitialState({ buretteReadingMl: 0, acidAdded: true, pipetteVolumeMl: 20 });
+  const { container } = mountView(st);
+  const handle = container.querySelector("[data-interactive-handle]");
+  const handleGroup = handle ? handle.parentNode : null;
+  const handleText = handleGroup ? (handleGroup.textContent || "") : "";
+  assert.ok(!/STOPCOCK/i.test(handleText), "STOPCOCK text still inside lever handle");
+  const flaskLabel = Array.from(container.querySelectorAll("text")).find((t) => /Conical flask/i.test(t.textContent));
+  assert.ok(flaskLabel, "flask label present");
+  const labelX = Number(flaskLabel.getAttribute("x"));
+  assert.ok(labelX > 417, `flask label x ${labelX} not right of burette wall 417`);
+});
+
+test("kmno4 view droplets spawn at nozzle and gated at 50 mL", () => {
+  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
+  assert.ok(src.includes("toY(NOZZLE_TIP_Y + t * (currentFlaskLiquidTopY - NOZZLE_TIP_Y))"), "droplet spawn formula missing");
+  assert.ok(src.includes("if (currentReading < 50)"), "droplet gating missing");
+  // canvas gate: no drops at 50
+  const recorded = [];
+  const origGetComputedStyle = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "teal" });
+  const origCreate = document.createElement;
+  document.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      const ctx = {};
+      for (const m of ["fillRect","clearRect","setTransform","beginPath","moveTo","lineTo","rect","quadraticCurveTo","stroke","fill","arc","fillText","strokeRect","save","restore","translate","scale","closePath","clip","ellipse"]) ctx[m] = () => {};
+      ctx.lineWidth = 1; ctx.font = ""; ctx.globalAlpha = 1;
+      ctx.fillStyle = ""; ctx.strokeStyle = "";
+      el.getContext = () => ctx;
+      el.clientWidth = 300; el.clientHeight = 120;
+      el._arcs = [];
+      const origArc = ctx.arc;
+      ctx.arc = (x, y, r) => { el._arcs.push({ x, y, r }); };
+      ctx.ellipse = () => {};
+    }
+    return el;
+  };
+  globalThis.__rafQueue.length = 0;
+  const sEmpty = simMod.createInitialState({ buretteReadingMl: 50, acidAdded: true, pipetteVolumeMl: 20 });
+  const mEmpty = mountView(sEmpty);
+  mEmpty.view.render(sEmpty, simMod.evaluate(sEmpty));
+  const q2 = globalThis.__rafQueue || [];
+  const cb2 = q2.shift();
+  if (cb2) { try { cb2(performance.now() + 200); } catch (e) {} }
+  const canvasEmpty = mEmpty.container.querySelectorAll("canvas")[0];
+  const arcsEmpty = canvasEmpty ? canvasEmpty._arcs.length : 0;
+  document.createElement = origCreate;
+  if (origGetComputedStyle) globalThis.getComputedStyle = origGetComputedStyle;
+  mEmpty.view.destroy();
+  assert.equal(arcsEmpty, 0, `expected zero drops when empty, got ${arcsEmpty}`);
+});
