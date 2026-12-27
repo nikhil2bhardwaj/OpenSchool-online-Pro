@@ -7,7 +7,7 @@ import {
   prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize
 } from "../../../core/canvas_utils.js";
 import {
-  svgRoot, circle, text, line, rect, group, path, el
+  svgRoot, circle, text, line, rect, group, el
 } from "../../../instruments/instrument_utils.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -165,9 +165,9 @@ export function mount(container, api) {
 
   // microscope chassis (all outside FOV ring: center 480,260 r150)
   const chassis = document.createElementNS(SVG_NS, "g");
-  // eyepiece
-  chassis.append(el("rect", { x: 440, y: 40, width: 80, height: 60, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
-  chassis.append(el("text", { x: 480, y: 75, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "EYEPIECE" }));
+  // eyepiece (raised so it clears FIELD OF VIEW label)
+  chassis.append(el("rect", { x: 440, y: 18, width: 80, height: 50, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  chassis.append(el("text", { x: 480, y: 46, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "EYEPIECE" }));
   // body tube (stops at top of FOV ring y=110)
   chassis.append(el("rect", { x: 460, y: 100, width: 40, height: 12, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
   // stage (below FOV ring bottom y=410)
@@ -182,7 +182,7 @@ export function mount(container, api) {
   // field of view circle
   const fovG = document.createElementNS(SVG_NS, "g");
   fovG.append(el("circle", { cx: 480, cy: 260, r: 150, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }));
-  fovG.append(el("text", { x: 480, y: 100, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "FIELD OF VIEW" }));
+  fovG.append(el("text", { x: 480, y: 92, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "FIELD OF VIEW" }));
   boardSvg.append(fovG);
 
   // magnification badge
@@ -212,9 +212,9 @@ export function mount(container, api) {
   handleG.append(el("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "PAN" }));
   boardSvg.append(handleG);
 
-  // scale bar (within base bounds)
-  boardSvg.append(el("line", { x1: 260, y1: 512, x2: 360, y2: 512, stroke: "var(--text-secondary)", "stroke-width": 2 }));
-  boardSvg.append(el("text", { x: 310, y: 504, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "100 µm" }));
+  // scale bar (inside base, clear of y=500 top stroke)
+  boardSvg.append(el("line", { x1: 260, y1: 528, x2: 360, y2: 528, stroke: "var(--text-secondary)", "stroke-width": 2 }));
+  boardSvg.append(el("text", { x: 310, y: 518, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "100 µm" }));
 
   // loupe
   const loupeG = document.createElementNS(SVG_NS, "g");
@@ -344,41 +344,49 @@ export function mount(container, api) {
     const chrom = "var(--accent-positive)";
     const amber = "var(--accent-amber)";
     const green = "var(--accent-success)";
+    const s = Number(stain) || 4;
+    let tintFill = "var(--inst-glass-fill)";
+    let tintAlpha = 0.0;
+    let chromAlpha = 0.9;
+    if (s < 2.5) { tintFill = "var(--text-muted)"; tintAlpha = 0.22; chromAlpha = 0.3; }
+    else if (s > 6) { tintFill = "var(--accent-fault)"; tintAlpha = 0.5; chromAlpha = 0.95; }
     loupeScaleG.append(el("rect", { x: cx - 32, y: cy - 22, width: 64, height: 44, rx: 4, fill: "var(--inst-glass-fill)", stroke: wall, "stroke-width": 2 }));
     loupeScaleG.append(el("rect", { x: cx - 28, y: cy - 18, width: 56, height: 36, rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
-    const s = String(stage || "interphase").toLowerCase();
-    if (s === "interphase") {
+    const stageKey = String(stage || "interphase").toLowerCase();
+    if (stageKey === "interphase") {
       loupeScaleG.append(el("circle", { cx, cy: cy - 4, r: 9, fill: "none", stroke: amber, "stroke-width": 1.5 }));
       loupeScaleG.append(el("circle", { cx, cy: cy - 4, r: 3, fill: amber }));
-    } else if (s === "prophase") {
+    } else if (stageKey === "prophase") {
       loupeScaleG.append(el("rect", { x: cx - 10, y: cy - 10, width: 20, height: 14, rx: 2, fill: "none", stroke: chrom, "stroke-width": 1.5, "stroke-dasharray": "3 2" }));
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2;
         loupeScaleG.append(el("line", { x1: cx + Math.cos(a) * 4, y1: cy - 4 + Math.sin(a) * 4, x2: cx + Math.cos(a) * 12, y2: cy - 4 + Math.sin(a) * 12, stroke: chrom, "stroke-width": 1.5 }));
       }
-    } else if (s === "metaphase") {
+    } else if (stageKey === "metaphase") {
       loupeScaleG.append(el("line", { x1: cx - 26, y1: cy, x2: cx + 26, y2: cy, stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
       for (let i = -2; i <= 2; i++) loupeScaleG.append(el("rect", { x: cx + i * 6 - 2, y: cy - 3, width: 4, height: 6, fill: chrom }));
       loupeScaleG.append(el("line", { x1: cx - 26, y1: cy - 18, x2: cx, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
       loupeScaleG.append(el("line", { x1: cx + 26, y1: cy - 18, x2: cx, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
-    } else if (s === "anaphase") {
+    } else if (stageKey === "anaphase") {
       for (const sg of [-1, 1]) {
         loupeScaleG.append(el("rect", { x: cx + sg * 10 - 2, y: cy - 2, width: 4, height: 4, fill: chrom }));
         loupeScaleG.append(el("rect", { x: cx + sg * 16 - 2, y: cy - 2, width: 4, height: 4, fill: chrom }));
       }
       loupeScaleG.append(el("line", { x1: cx - 24, y1: cy, x2: cx - 8, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
       loupeScaleG.append(el("line", { x1: cx + 8, y1: cy, x2: cx + 24, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
-    } else if (s === "telophase") {
+    } else if (stageKey === "telophase") {
       loupeScaleG.append(el("circle", { cx: cx - 12, cy, r: 8, fill: "none", stroke: amber, "stroke-width": 1.5 }));
       loupeScaleG.append(el("circle", { cx: cx + 12, cy, r: 8, fill: "none", stroke: amber, "stroke-width": 1.5 }));
       loupeScaleG.append(el("line", { x1: cx - 20, y1: cy, x2: cx + 20, y2: cy, stroke: green, "stroke-width": 2, "stroke-dasharray": "3 2" }));
     }
+    // stain tint overlay (reflects understained / overstained regime)
+    loupeScaleG.append(el("rect", { x: cx - 32, y: cy - 22, width: 64, height: 44, rx: 4, fill: tintFill, opacity: tintAlpha, "pointer-events": "none" }));
     // ticks
     for (let i = 0; i <= 10; i++) {
       const y = cy - 40 + i * 8;
       loupeScaleG.append(el("line", { x1: cx + 32, y1: y, x2: cx + (i % 5 === 0 ? 44 : 38), y2: y, stroke: "var(--text-secondary)", "stroke-width": i % 5 === 0 ? 1.2 : 0.6 }));
     }
-    loupeReadout.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+    loupeReadout.textContent = stageKey.charAt(0).toUpperCase() + stageKey.slice(1);
     loupeG.setAttribute("data-loupe-value", s);
   }
 
@@ -396,10 +404,21 @@ export function mount(container, api) {
     const wallColor = getCssVar("--accent-primary", "#2DD4BF");
     const chromColor = getCssVar("--accent-positive", "#EF4444");
     const stain = currentDerived.stainMinutes || 4;
-    let stainAlpha = 0.85;
+    let stainAlpha = 0.9;
     let nucleusFill = chromColor;
-    if (stain < 2.5) { stainAlpha = 0.35; nucleusFill = getCssVar("--text-muted", "#6B7E99"); }
-    else if (stain > 6) { stainAlpha = 0.95; nucleusFill = getCssVar("--accent-fault", "#F43F5E"); }
+    let wallAlpha = 0.9;
+    let cytoplasmWash = null;
+    if (stain < 2.5) {
+      stainAlpha = 0.25;
+      nucleusFill = getCssVar("--text-muted", "#6B7E99");
+      wallAlpha = 0.45;
+      cytoplasmWash = { color: getCssVar("--text-muted", "#6B7E99"), alpha: 0.22 };
+    } else if (stain > 6) {
+      stainAlpha = 0.95;
+      nucleusFill = getCssVar("--accent-fault", "#F43F5E");
+      wallAlpha = 0.7;
+      cytoplasmWash = { color: getCssVar("--accent-fault", "#F43F5E"), alpha: 0.5 };
+    }
 
     // field aperture clip
     ctx.save();
@@ -407,24 +426,29 @@ export function mount(container, api) {
     ctx.arc(toX(480), toY(260), 150 * scale, 0, Math.PI * 2);
     ctx.clip();
 
-    const panX = (currentStageX || 0) * 16;
-    const panY = (currentStageY || 0) * 12;
-    const radius = currentDerived.fieldRadiusUm || 45;
+    // cytoplasm wash for overstained/understained regimes
+    if (cytoplasmWash) {
+      ctx.save();
+      ctx.globalAlpha = cytoplasmWash.alpha;
+      ctx.fillStyle = cytoplasmWash.color;
+      ctx.fillRect(toX(330), toY(110), toX(630) - toX(330), toY(410) - toY(110));
+      ctx.restore();
+    }
+
+    const radius = 130;
     const cells = currentDerived.fieldCells || [];
     const elongation = currentDerived.zone === "elongation";
 
     for (const cell of cells) {
       const px = toX(480 + (cell.x * radius));
       const py = toY(260 + (cell.y * radius));
-      const w = Math.max(4, (elongation ? 12 : (cell.meristem ? 17 : 12)) * scale * (cell.w || 0.3) * radius * 0.05);
-      const hgt = Math.max(3, (elongation ? 15 : (cell.meristem ? 12 : 15)) * scale * (cell.h || 0.25) * radius * 0.05);
       // use simpler brick sizes
       const bw = Math.max(6, (elongation ? 10 : 14) * scale);
       const bh = Math.max(4, (elongation ? 13 : 9) * scale);
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(cell.angle || 0);
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = wallAlpha;
       ctx.strokeStyle = wallColor;
       ctx.lineWidth = 1.2 * scale;
       ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
@@ -462,24 +486,6 @@ export function mount(container, api) {
         ctx.stroke();
       }
       ctx.restore();
-    }
-
-    // overstain badge
-    if (stain > 6) {
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = getCssVar("--accent-fault", "#F43F5E");
-      ctx.font = `bold ${12 * scale}px monospace`;
-      ctx.textAlign = "center";
-      ctx.fillText("OVERSTAINED — LOW CONTRAST", toX(480), toY(400));
-      ctx.globalAlpha = 1;
-    }
-    if (stain < 2.5) {
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = getCssVar("--text-muted", "#6B7E99");
-      ctx.font = `bold ${12 * scale}px monospace`;
-      ctx.textAlign = "center";
-      ctx.fillText("UNDERSTAINED — PALE", toX(480), toY(400));
-      ctx.globalAlpha = 1;
     }
 
     // stain diffusion wave animation
