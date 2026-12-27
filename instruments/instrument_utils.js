@@ -26,7 +26,7 @@ export function el(tag, attrs = {}, children = []) {
 export function setAttributes(node, attrs = {}) {
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null) continue;
-    if (key === "text") node.textContent = String(value);
+    if (key === "text" || key === "textContent") node.textContent = String(value);
     else node.setAttribute(key, String(value));
   }
   return node;

@@ -26,7 +26,7 @@ function h(tag, attrs = {}, ...children) {
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
+    else if (key === "text" || key === "textContent") node.textContent = value;
     else if (key === "checked") node.checked = Boolean(value);
     else if (key === "value") node.value = value;
     else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
@@ -94,37 +94,41 @@ const STYLE_TEXT = `
 
 export function primerDiagram() {
   const root = svgRoot("0 0 960 300", "Stages of mitosis in an onion root tip", "primer-diagram");
-  // 5 cell cards
   const stages = [
-    ["INTERPHASE", "round nucleus • nucleolus", (g) => {
-      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
-      g.append(circle(0, -6, 10, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
-      g.append(circle(0, -6, 3, { fill: "var(--accent-amber)" }));
+    ["INTERPHASE", "intact nucleus + nucleolus", (g) => {
+      g.append(rect(-26, -22, 52, 44, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(rect(-22, -18, 44, 36, { rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
+      g.append(circle(0, -4, 9, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
+      g.append(circle(0, -4, 3, { fill: "var(--accent-amber)" }));
     }],
     ["PROPHASE", "condensing threads", (g) => {
-      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      g.append(rect(-26, -22, 52, 44, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      g.append(rect(-22, -18, 44, 36, { rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2;
-        g.append(line(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 18, Math.sin(a) * 18, { stroke: "var(--accent-positive)", "stroke-width": 1.5 }));
+        g.append(line(Math.cos(a) * 4, Math.sin(a) * 4 - 4, Math.cos(a) * 12, Math.sin(a) * 12 - 4, { stroke: "var(--accent-positive)", "stroke-width": 1.5 }));
       }
     }],
     ["METAPHASE", "chromosomes at equator", (g) => {
-      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
-      g.append(line(-24, 0, 24, 0, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+      g.append(rect(-26, -22, 52, 44, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(rect(-22, -18, 44, 36, { rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
+      g.append(line(-22, 0, 22, 0, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
       for (let i = -2; i <= 2; i++) {
         g.append(rect(i * 6 - 2, -3, 4, 6, { fill: "var(--accent-positive)", stroke: "none" }));
       }
     }],
     ["ANAPHASE", "chromatids to poles", (g) => {
-      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
-      for (let s = -1; s <= 1; s += 2) {
+      g.append(rect(-26, -22, 52, 44, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(rect(-22, -18, 44, 36, { rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
+      for (const s of [-1, 1]) {
         for (let i = 0; i < 2; i++) {
           g.append(rect(s * (10 + i * 6) - 2, -2, 4, 4, { fill: "var(--accent-positive)" }));
         }
       }
     }],
     ["TELOPHASE", "cell plate forming", (g) => {
-      g.append(circle(0, 0, 30, { fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(rect(-26, -22, 52, 44, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
+      g.append(rect(-22, -18, 44, 36, { rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
       g.append(circle(-12, 0, 8, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
       g.append(circle(12, 0, 8, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
       g.append(line(-20, 0, 20, 0, { stroke: "var(--accent-success)", "stroke-width": 2, "stroke-dasharray": "3 2" }));
@@ -143,7 +147,7 @@ export function primerDiagram() {
       root.append(line(cx + 38, cy, xs[i + 1] - 38, cy, { stroke: "var(--border-subtle)", "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
     }
   });
-  root.append(text("MITOTIC INDEX = (prophase + metaphase + anaphase + telophase) ÷ total cells × 100", 480, 260, { fill: "var(--text-muted)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" }));
+  root.append(text("MITOTIC INDEX = (prophase + metaphase + anaphase + telophase) / total cells x 100", 480, 260, { fill: "var(--text-muted)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" }));
   return root;
 }
 
@@ -159,38 +163,38 @@ export function mount(container, api) {
   boardSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   boardSvg.classList.add("instrument-svg");
 
-  // microscope chassis
+  // microscope chassis (all outside FOV ring: center 480,260 r150)
   const chassis = document.createElementNS(SVG_NS, "g");
   // eyepiece
   chassis.append(el("rect", { x: 440, y: 40, width: 80, height: 60, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
-  chassis.append(el("text", { x: 480, y: 75, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "EYEPIECE" }));
-  // body tube
-  chassis.append(el("rect", { x: 460, y: 100, width: 40, height: 120, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
-  // stage
-  chassis.append(el("rect", { x: 200, y: 380, width: 560, height: 24, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  chassis.append(el("text", { x: 480, y: 75, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "EYEPIECE" }));
+  // body tube (stops at top of FOV ring y=110)
+  chassis.append(el("rect", { x: 460, y: 100, width: 40, height: 12, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
+  // stage (below FOV ring bottom y=410)
+  chassis.append(el("rect", { x: 200, y: 420, width: 560, height: 24, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
   // base
   chassis.append(el("rect", { x: 260, y: 500, width: 440, height: 24, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
-  // objective turret
-  chassis.append(el("circle", { cx: 480, cy: 260, r: 34, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }));
-  chassis.append(el("text", { x: 480, y: 264, fill: "var(--inst-ink)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "OBJ" }));
+  // OBJ badge outside FOV ring (upper-left)
+  chassis.append(el("rect", { x: 60, y: 48, width: 62, height: 22, rx: 6, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.5 }));
+  chassis.append(el("text", { x: 91, y: 63, fill: "var(--inst-ink)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "OBJ" }));
   boardSvg.append(chassis);
 
   // field of view circle
   const fovG = document.createElementNS(SVG_NS, "g");
   fovG.append(el("circle", { cx: 480, cy: 260, r: 150, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }));
-  fovG.append(el("text", { x: 480, y: 100, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "FIELD OF VIEW" }));
+  fovG.append(el("text", { x: 480, y: 100, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "FIELD OF VIEW" }));
   boardSvg.append(fovG);
 
   // magnification badge
-  const magBadge = el("text", { x: 820, y: 60, fill: "var(--accent-primary)", "font-size": 16, "font-family": "var(--font-mono)", "font-weight": 700, "text-anchor": "middle", textContent: "400×" });
+  const magBadge = el("text", { x: 820, y: 60, fill: "var(--accent-primary)", "font-size": 16, "font-family": "var(--font-mono)", "font-weight": 700, "text-anchor": "middle", text: "400×" });
   boardSvg.append(magBadge);
 
   // stain timer indicator
-  const stainText = el("text", { x: 820, y: 90, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Stain: 4.0 min" });
+  const stainText = el("text", { x: 820, y: 90, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "Stain: 4.0 min" });
   boardSvg.append(stainText);
 
   // fault badge
-  const faultBadge = el("text", { x: 480, y: 540, fill: "var(--accent-fault)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "" });
+  const faultBadge = el("text", { x: 480, y: 540, fill: "var(--accent-fault)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "" });
   boardSvg.append(faultBadge);
 
   // stage pan handle (interactive)
@@ -205,12 +209,12 @@ export function mount(container, api) {
   handleRect.setAttribute("aria-valuemax", "10");
   handleRect.style.cursor = "grab";
   handleG.append(handleRect);
-  handleG.append(el("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "PAN" }));
+  handleG.append(el("text", { x: 0, y: 4, fill: "var(--inst-ink)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "PAN" }));
   boardSvg.append(handleG);
 
-  // scale bar
-  boardSvg.append(el("line", { x1: 200, y1: 520, x2: 300, y2: 520, stroke: "var(--text-secondary)", "stroke-width": 2 }));
-  boardSvg.append(el("text", { x: 250, y: 512, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "100 µm" }));
+  // scale bar (within base bounds)
+  boardSvg.append(el("line", { x1: 260, y1: 512, x2: 360, y2: 512, stroke: "var(--text-secondary)", "stroke-width": 2 }));
+  boardSvg.append(el("text", { x: 310, y: 504, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "100 µm" }));
 
   // loupe
   const loupeG = document.createElementNS(SVG_NS, "g");
@@ -231,16 +235,7 @@ export function mount(container, api) {
   const loupeScaleG = document.createElementNS(SVG_NS, "g");
   loupeScaleG.setAttribute("clip-path", `url(#${clipIdL})`);
   loupeG.append(loupeScaleG);
-  // magnified cell schematic
-  loupeScaleG.append(el("rect", { x: loupeCx - 30, y: loupeCy - 20, width: 60, height: 40, rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--accent-primary)", "stroke-width": 2 }));
-  loupeScaleG.append(el("circle", { cx: loupeCx, cy: loupeCy, r: 8, fill: "none", stroke: "var(--accent-amber)", "stroke-width": 1.5 }));
-  loupeScaleG.append(el("circle", { cx: loupeCx, cy: loupeCy, r: 3, fill: "var(--accent-amber)" }));
-  // ticks
-  for (let i = 0; i <= 10; i++) {
-    const y = loupeCy - 40 + i * 8;
-    loupeScaleG.append(el("line", { x1: loupeCx + 32, y1: y, x2: loupeCx + (i % 5 === 0 ? 44 : 38), y2: y, stroke: "var(--text-secondary)", "stroke-width": i % 5 === 0 ? 1.2 : 0.6 }));
-  }
-  const loupeReadout = el("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "Interphase" });
+  const loupeReadout = el("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "Interphase" });
   loupeG.append(loupeReadout);
   boardSvg.append(loupeG);
 
@@ -341,6 +336,52 @@ export function mount(container, api) {
   let dragStartX = 0, dragStartY = 0;
   let dragStartStageX = 0, dragStartStageY = 0;
 
+  // loupe dynamic stage renderer
+  function drawLoupeStage(stage, stain) {
+    loupeScaleG.replaceChildren();
+    const cx = loupeCx, cy = loupeCy;
+    const wall = "var(--accent-primary)";
+    const chrom = "var(--accent-positive)";
+    const amber = "var(--accent-amber)";
+    const green = "var(--accent-success)";
+    loupeScaleG.append(el("rect", { x: cx - 32, y: cy - 22, width: 64, height: 44, rx: 4, fill: "var(--inst-glass-fill)", stroke: wall, "stroke-width": 2 }));
+    loupeScaleG.append(el("rect", { x: cx - 28, y: cy - 18, width: 56, height: 36, rx: 3, fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 1 }));
+    const s = String(stage || "interphase").toLowerCase();
+    if (s === "interphase") {
+      loupeScaleG.append(el("circle", { cx, cy: cy - 4, r: 9, fill: "none", stroke: amber, "stroke-width": 1.5 }));
+      loupeScaleG.append(el("circle", { cx, cy: cy - 4, r: 3, fill: amber }));
+    } else if (s === "prophase") {
+      loupeScaleG.append(el("rect", { x: cx - 10, y: cy - 10, width: 20, height: 14, rx: 2, fill: "none", stroke: chrom, "stroke-width": 1.5, "stroke-dasharray": "3 2" }));
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        loupeScaleG.append(el("line", { x1: cx + Math.cos(a) * 4, y1: cy - 4 + Math.sin(a) * 4, x2: cx + Math.cos(a) * 12, y2: cy - 4 + Math.sin(a) * 12, stroke: chrom, "stroke-width": 1.5 }));
+      }
+    } else if (s === "metaphase") {
+      loupeScaleG.append(el("line", { x1: cx - 26, y1: cy, x2: cx + 26, y2: cy, stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+      for (let i = -2; i <= 2; i++) loupeScaleG.append(el("rect", { x: cx + i * 6 - 2, y: cy - 3, width: 4, height: 6, fill: chrom }));
+      loupeScaleG.append(el("line", { x1: cx - 26, y1: cy - 18, x2: cx, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
+      loupeScaleG.append(el("line", { x1: cx + 26, y1: cy - 18, x2: cx, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
+    } else if (s === "anaphase") {
+      for (const sg of [-1, 1]) {
+        loupeScaleG.append(el("rect", { x: cx + sg * 10 - 2, y: cy - 2, width: 4, height: 4, fill: chrom }));
+        loupeScaleG.append(el("rect", { x: cx + sg * 16 - 2, y: cy - 2, width: 4, height: 4, fill: chrom }));
+      }
+      loupeScaleG.append(el("line", { x1: cx - 24, y1: cy, x2: cx - 8, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
+      loupeScaleG.append(el("line", { x1: cx + 8, y1: cy, x2: cx + 24, y2: cy, stroke: "var(--text-muted)", "stroke-width": 0.8 }));
+    } else if (s === "telophase") {
+      loupeScaleG.append(el("circle", { cx: cx - 12, cy, r: 8, fill: "none", stroke: amber, "stroke-width": 1.5 }));
+      loupeScaleG.append(el("circle", { cx: cx + 12, cy, r: 8, fill: "none", stroke: amber, "stroke-width": 1.5 }));
+      loupeScaleG.append(el("line", { x1: cx - 20, y1: cy, x2: cx + 20, y2: cy, stroke: green, "stroke-width": 2, "stroke-dasharray": "3 2" }));
+    }
+    // ticks
+    for (let i = 0; i <= 10; i++) {
+      const y = cy - 40 + i * 8;
+      loupeScaleG.append(el("line", { x1: cx + 32, y1: y, x2: cx + (i % 5 === 0 ? 44 : 38), y2: y, stroke: "var(--text-secondary)", "stroke-width": i % 5 === 0 ? 1.2 : 0.6 }));
+    }
+    loupeReadout.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+    loupeG.setAttribute("data-loupe-value", s);
+  }
+
   // canvas
   let canvasLifecycle = null;
   const drawCanvas = (cvs, cssW, cssH, elapsed) => {
@@ -352,10 +393,13 @@ export function mount(container, api) {
     const toX = (vx) => ox + vx * scale;
     const toY = (vy) => oy + vy * scale;
 
-    const cellColor = getCssVar("--inst-glass-stroke", "rgba(210,232,255,0.55)");
-    const chromColor = getCssVar("--accent-positive", "#EF4444");
     const wallColor = getCssVar("--accent-primary", "#2DD4BF");
-    const stainAlpha = (currentDerived.stainMinutes || 4) < 2.5 ? 0.35 : 0.85;
+    const chromColor = getCssVar("--accent-positive", "#EF4444");
+    const stain = currentDerived.stainMinutes || 4;
+    let stainAlpha = 0.85;
+    let nucleusFill = chromColor;
+    if (stain < 2.5) { stainAlpha = 0.35; nucleusFill = getCssVar("--text-muted", "#6B7E99"); }
+    else if (stain > 6) { stainAlpha = 0.95; nucleusFill = getCssVar("--accent-fault", "#F43F5E"); }
 
     // field aperture clip
     ctx.save();
@@ -363,7 +407,6 @@ export function mount(container, api) {
     ctx.arc(toX(480), toY(260), 150 * scale, 0, Math.PI * 2);
     ctx.clip();
 
-    // brick-like cell rows
     const panX = (currentStageX || 0) * 16;
     const panY = (currentStageY || 0) * 12;
     const radius = currentDerived.fieldRadiusUm || 45;
@@ -371,27 +414,32 @@ export function mount(container, api) {
     const elongation = currentDerived.zone === "elongation";
 
     for (const cell of cells) {
-      const cx = toX(480 + (cell.x * radius) * (960 / 960) * 0 + (cell.x * 120));
-      // simpler: map normalized cell coords to FOV pixels
-      const px = toX(480 + cell.x * 130);
-      const py = toY(260 + cell.y * 130);
-      const w = Math.max(4, (elongation ? 12 : 17) * scale * 0.6);
-      const hgt = Math.max(3, (elongation ? 15 : 12) * scale * 0.6);
+      const px = toX(480 + (cell.x * radius));
+      const py = toY(260 + (cell.y * radius));
+      const w = Math.max(4, (elongation ? 12 : (cell.meristem ? 17 : 12)) * scale * (cell.w || 0.3) * radius * 0.05);
+      const hgt = Math.max(3, (elongation ? 15 : (cell.meristem ? 12 : 15)) * scale * (cell.h || 0.25) * radius * 0.05);
+      // use simpler brick sizes
+      const bw = Math.max(6, (elongation ? 10 : 14) * scale);
+      const bh = Math.max(4, (elongation ? 13 : 9) * scale);
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(cell.angle || 0);
       ctx.globalAlpha = 0.9;
       ctx.strokeStyle = wallColor;
       ctx.lineWidth = 1.2 * scale;
-      ctx.strokeRect(-w / 2, -hgt / 2, w, hgt);
-      // nucleus
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      // middle lamella gap (inner rect)
+      ctx.globalAlpha = 0.4;
+      ctx.strokeRect(-bw / 2 + 1, -bh / 2 + 1, bw - 2, bh - 2);
+      // nucleus / chromatin
       ctx.globalAlpha = stainAlpha;
-      ctx.fillStyle = chromColor;
-      if (cell.phase === "interphase") {
+      ctx.fillStyle = nucleusFill;
+      const phase = cell.phase;
+      if (phase === "interphase") {
         ctx.beginPath();
         ctx.arc(0, 0, Math.max(2, 4 * scale), 0, Math.PI * 2);
         ctx.fill();
-      } else if (cell.phase === "prophase") {
+      } else if (phase === "prophase") {
         ctx.beginPath();
         ctx.arc(0, 0, Math.max(2, 4 * scale), 0, Math.PI * 2);
         ctx.stroke();
@@ -400,12 +448,12 @@ export function mount(container, api) {
           ctx.arc((i - 1) * 3 * scale, 0, 1.5 * scale, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else if (cell.phase === "metaphase") {
+      } else if (phase === "metaphase") {
         ctx.fillRect(-6 * scale, -1.5 * scale, 12 * scale, 3 * scale);
-      } else if (cell.phase === "anaphase") {
+      } else if (phase === "anaphase") {
         ctx.fillRect(-8 * scale, -1 * scale, 5 * scale, 2 * scale);
         ctx.fillRect(3 * scale, -1 * scale, 5 * scale, 2 * scale);
-      } else if (cell.phase === "telophase") {
+      } else if (phase === "telophase") {
         ctx.beginPath();
         ctx.arc(-4 * scale, 0, 3 * scale, 0, Math.PI * 2);
         ctx.stroke();
@@ -414,6 +462,24 @@ export function mount(container, api) {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // overstain badge
+    if (stain > 6) {
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = getCssVar("--accent-fault", "#F43F5E");
+      ctx.font = `bold ${12 * scale}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText("OVERSTAINED — LOW CONTRAST", toX(480), toY(400));
+      ctx.globalAlpha = 1;
+    }
+    if (stain < 2.5) {
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = getCssVar("--text-muted", "#6B7E99");
+      ctx.font = `bold ${12 * scale}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText("UNDERSTAINED — PALE", toX(480), toY(400));
+      ctx.globalAlpha = 1;
     }
 
     // stain diffusion wave animation
@@ -445,6 +511,12 @@ export function mount(container, api) {
     handleRect.setAttribute("aria-valuetext", `X ${Number(currentStageX).toFixed(1)} mm, Y ${Number(currentStageY).toFixed(1)} mm`);
   }
 
+  function syncHandleTransform() {
+    const hx = 120 + (currentStageX || 0) * 8;
+    const hy = 420 - (currentStageY || 0) * 8;
+    handleG.setAttribute("transform", `translate(${hx}, ${hy})`);
+  }
+
   function onPointerDown(e) {
     dragging = true;
     dragStartX = e.clientX;
@@ -452,7 +524,8 @@ export function mount(container, api) {
     dragStartStageX = currentStageX;
     dragStartStageY = currentStageY;
     handleRect.style.cursor = "grabbing";
-    try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch (_) {}
+    const captureTarget = e.currentTarget;
+    try { if (captureTarget && typeof captureTarget.setPointerCapture === "function") captureTarget.setPointerCapture(e.pointerId); } catch (_) {}
   }
   function onPointerMove(e) {
     if (!dragging) return;
@@ -464,19 +537,26 @@ export function mount(container, api) {
     const snappedY = Math.round(newY * 2) / 2;
     api.dispatch({ type: "set", key: "stageX", value: snappedX });
     api.dispatch({ type: "set", key: "stageY", value: snappedY });
+    currentStageX = snappedX;
+    currentStageY = snappedY;
+    currentDerived = evaluate(api.getState());
+    syncHandleTransform();
     api.playSound("click");
   }
   function onPointerUp(e) {
     dragging = false;
     handleRect.style.cursor = "grab";
-    try { handleG.releasePointerCapture(e.pointerId); } catch (_) {}
+    const captureTarget = (e && e.currentTarget) ? e.currentTarget : handleRect;
+    try { if (captureTarget && typeof captureTarget.releasePointerCapture === "function") captureTarget.releasePointerCapture(e.pointerId); } catch (_) {}
   }
   handleRect.addEventListener("pointerdown", onPointerDown);
   handleRect.addEventListener("pointermove", onPointerMove);
   handleRect.addEventListener("pointerup", onPointerUp);
   handleRect.addEventListener("pointercancel", onPointerUp);
+  boardSvg.addEventListener("pointerdown", onPointerDown);
   boardSvg.addEventListener("pointermove", onPointerMove);
   boardSvg.addEventListener("pointerup", onPointerUp);
+  boardSvg.addEventListener("pointercancel", onPointerUp);
   document.addEventListener("pointermove", onPointerMove);
   document.addEventListener("pointerup", onPointerUp);
 
@@ -493,10 +573,15 @@ export function mount(container, api) {
       const newY = clampNumber(currentStageY + dy, -10, 10);
       api.dispatch({ type: "set", key: "stageX", value: newX });
       api.dispatch({ type: "set", key: "stageY", value: newY });
+      currentStageX = newX;
+      currentStageY = newY;
+      currentDerived = evaluate(api.getState());
+      syncHandleTransform();
       api.playSound("click");
     }
   }
   handleRect.addEventListener("keydown", keyHandler);
+  boardSvg.addEventListener("keydown", keyHandler);
 
   const resetFaultsButton = h("button", { type: "button", class: "danger", "data-qa": "reset-fault", text: "Reset Faults / Replace Slide",
     onclick: () => { api.dispatch({ type: "resetFaults" }); api.playSound("click"); api.showToast("Faults cleared — remount a fresh root tip"); }
@@ -540,6 +625,7 @@ export function mount(container, api) {
   }
 
   let previousFaultSignature = "";
+  let previousFaultSoundSig = "";
   function render(state, providedDerived) {
     const derived = providedDerived || evaluate(state);
     syncControls(state);
@@ -553,14 +639,18 @@ export function mount(container, api) {
     stainText.textContent = `Stain: ${Number(state.stainMinutes).toFixed(1)} min`;
     const critical = derived.faults.find((f) => f.severity === "critical");
     const faultSig = derived.faults.map((f) => f.code).join("|");
-    if (faultSig && faultSig !== previousFaultSignature) {
+    if (faultSig && faultSig !== previousFaultSoundSig) {
       api.playSound("fault");
     }
-    previousFaultSignature = faultSig;
+    previousFaultSoundSig = faultSig;
     faultBadge.textContent = critical ? FAULT_TITLES[critical.code] || critical.code.toUpperCase() : (derived.faults.length ? FAULT_TITLES[derived.faults[0].code] || derived.faults[0].code.toUpperCase() : "");
-    loupeReadout.textContent = derived.fieldCells && derived.fieldCells.length ? (derived.fieldCells.find(c => c.phase !== "interphase")?.phase || "interphase") : "interphase";
-    loupeReadout.textContent = (loupeReadout.textContent || "interphase").charAt(0).toUpperCase() + (loupeReadout.textContent || "interphase").slice(1);
+    // dynamic loupe stage
+    const featuredPhase = (derived.fieldCells && derived.fieldCells.length)
+      ? (derived.fieldCells.find(c => c.phase !== "interphase")?.phase || "interphase")
+      : "interphase";
+    drawLoupeStage(featuredPhase, derived.stainMinutes);
     updateHandleReadout();
+    syncHandleTransform();
 
     // telemetry
     telemetryRefs.get("totalMagnification").textContent = `${derived.totalMagnification}×`;
@@ -571,16 +661,16 @@ export function mount(container, api) {
     // status
     if (critical) {
       statusEl.className = "bio2-status fault";
-      statusEl.textContent = `FAULT • ${critical.message}`;
+      statusEl.textContent = `FAULT — ${critical.message}`;
     } else if (derived.canLog) {
       statusEl.className = "bio2-status good";
-      statusEl.textContent = `FIELD VALID • ${derived.totalCells} cells, ${derived.dividingCells} dividing — MI ${derived.mitoticIndexPct.toFixed(2)}%`;
+      statusEl.textContent = `FIELD VALID — ${derived.totalCells} cells, ${derived.dividingCells} dividing — MI ${derived.mitoticIndexPct.toFixed(2)}%`;
     } else if (derived.logBlockReason) {
       statusEl.className = "bio2-status warn";
-      statusEl.textContent = `BLOCKED • ${derived.logBlockReason}`;
+      statusEl.textContent = `BLOCKED — ${derived.logBlockReason}`;
     } else {
       statusEl.className = "bio2-status";
-      statusEl.textContent = "ADJUST • Bring the field into focus over the meristem";
+      statusEl.textContent = "ADJUST — Bring the field into focus over the meristem";
     }
 
     renderFaults(derived);
@@ -604,8 +694,11 @@ export function mount(container, api) {
       try { handleRect.removeEventListener("pointerup", onPointerUp); } catch (_) {}
       try { handleRect.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
       try { handleRect.removeEventListener("keydown", keyHandler); } catch (_) {}
+      try { boardSvg.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
       try { boardSvg.removeEventListener("pointermove", onPointerMove); } catch (_) {}
       try { boardSvg.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { boardSvg.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
+      try { boardSvg.removeEventListener("keydown", keyHandler); } catch (_) {}
       try { document.removeEventListener("pointermove", onPointerMove); } catch (_) {}
       try { document.removeEventListener("pointerup", onPointerUp); } catch (_) {}
       style.remove();

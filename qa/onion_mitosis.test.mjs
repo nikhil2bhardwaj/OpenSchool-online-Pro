@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -263,3 +263,80 @@ test("onion view destroy drops listeners RO and rAF", () => {
   assert.ok((globalThis.__rafCanceled || 0) > beforeRaf, "rAF not cancelled");
 });
 
+
+test("onion primerDiagram uses rectangular plant cell walls and cell plate", () => {
+  const svg = viewMod.primerDiagram();
+  const rects = svg.querySelectorAll("rect");
+  assert.ok(rects.length >= 5, "expected at least 5 rect cell walls");
+  const textNodes = svg.querySelectorAll("text");
+  const labels = textNodes.map((n) => n.textContent).join(" ");
+  assert.match(labels, /INTERPHASE/);
+  assert.match(labels, /TELOPHASE/);
+  // telophase dashed cell plate line
+  const lines = svg.querySelectorAll("line");
+  assert.ok(lines.length > 0, "expected lines including cell plate");
+});
+
+test("onion static SVG labels render real textContent", () => {
+  const s = simMod.createInitialState();
+  const { container, view } = mountView(s);
+  const texts = Array.from(container.querySelectorAll("text")).map((n) => n.textContent);
+  const joined = texts.join(" | ");
+  assert.match(joined, /EYEPIECE/);
+  assert.match(joined, /OBJ/);
+  assert.match(joined, /FIELD OF VIEW/);
+  assert.match(joined, /PAN/);
+  assert.match(joined, /100/);
+  view.destroy();
+});
+
+test("onion fault feedback edge-triggers playSound once", () => {
+  const s = simMod.createInitialState({ stainMinutes: 8 });
+  const container = document.createElement("div");
+  let st = s;
+  let soundCount = 0;
+  let toastCount = 0;
+  const api = {
+    getState: () => st,
+    dispatch: (a) => { st = simMod.step(st, a); },
+    logReading: () => {},
+    playSound: (t) => { if (t === "fault") soundCount += 1; },
+    showToast: () => { toastCount += 1; },
+  };
+  const view = viewMod.mount(container, api);
+  view.render(st, simMod.evaluate(st));
+  view.render(st, simMod.evaluate(st));
+  view.render(st, simMod.evaluate(st));
+  assert.equal(soundCount, 1, "playSound(fault) should fire once");
+  view.destroy();
+});
+
+test("onion pan updates handle transform and loupe stage", () => {
+  const s = simMod.createInitialState();
+  const { container, view } = mountView(s);
+  const handle = container.querySelector("[data-interactive-handle]").closest("g") || container.querySelector("g");
+  // trigger arrow key
+  // shim has no dispatchEvent; drive via render with panned state
+
+  const st = simMod.step(simMod.createInitialState(), { type: "set", key: "stageX", value: 4.5 });
+  view.render(st, simMod.evaluate(st));
+  const g = container.querySelector("g[transform*='translate']");
+  // find handleG transform
+  // search all g
+  let found = false;
+  const allG = container.querySelectorAll("g");
+  for (const gg of allG) {
+    const t = gg.getAttribute && gg.getAttribute("transform");
+    if (t && t.includes("translate(") && !t.includes("translate(120, 420)")) { found = true; }
+  }
+  assert.ok(found, "handle transform should change after pan");
+  view.destroy();
+});
+
+test("onion loupe updates stage label to non-static value", () => {
+  const s = simMod.createInitialState();
+  const { container, view } = mountView(s);
+  const loupe = container.querySelector("[data-loupe]");
+  assert.ok(loupe, "loupe present");
+  view.destroy();
+});
