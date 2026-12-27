@@ -25,7 +25,6 @@ const CORE_PRECACHE = [
   "./instruments/electrical/instruments.js",
   "./instruments/optics/instruments.js",
   "./instruments/mechanics/instruments.js",
-  "./instruments/physics/apparatus.js",
   "./instruments/physics/primers.js",
   "./instruments/physics/view.js",
   "./labs/physics/phy-12-meter-bridge/spec.json",

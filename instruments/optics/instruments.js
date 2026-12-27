@@ -108,7 +108,7 @@ export function mountRayTracer2D(container, initialState = {}) {
       y: cy + refractedLength * Math.cos(state.refractedRadians)
     };
     root.append(
-      instrumentTitle("RAY TRACER 2D", "SNELL’S LAW • n1 sin i = n2 sin r"),
+      instrumentTitle("RAY TRACER 2D", "SNELL’S LAW • n₁ sin i = n₂ sin r"),
       rect(80, 80, 800, 360, { rx: 12, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
       path("M 80 260 L 880 260 L 880 440 L 80 440 Z", { fill: "var(--inst-glass-fill)" }),
       line(80, 260, 880, 260, { stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
@@ -124,7 +124,7 @@ export function mountRayTracer2D(container, initialState = {}) {
       }),
       text(`i = ${state.angle.toFixed(1)}°`, cx - 120, cy - 70, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO }),
       text(`r = ${state.refractedAngle.toFixed(1)}°`, cx + 55, cy + 100, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO }),
-      text("n1 = 1.00  →  n2 = " + state.refractiveIndex.toFixed(2), 480, 485, {
+      text("n₁ = 1.00  →  n₂ = " + state.refractiveIndex.toFixed(2), 480, 485, {
         fill: "var(--text-primary)", "font-size": 15, "font-family": MONO, "text-anchor": "middle"
       })
     );
@@ -143,4 +143,4 @@ export {
   mountStokesViscosityTube, mountResonanceTube, mountFrictionBlockRamp,
   mountSpringBalance, mountArchimedesRig, mountSoundReflectionRig,
   mountTravellingMicroscope
-} from "../physics/apparatus.js";
+} from "../mechanics/instruments.js";
