@@ -48,7 +48,7 @@
 | **A2. Simulation Engine** | `spec.json`, `AGENTS.md` | `labs/<subj>/<id>/sim.js`, `labs/<subj>/<id>/sim.test.mjs` | `view.js`, `content.json`, `core/*` |
 | **A3. Instrument & Visual** | `spec.json`, `sim.js`, `docs/DESIGN_SYSTEM.md`, `instruments/*` | `labs/<subj>/<id>/view.js`, `instruments/<domain>/*` *(must run full `check:imports` + `smoke`)* | `sim.js`, `content.json`, `qa/*` |
 | **A4. Pedagogy & Content** | `spec.json`, `sim.js`, `docs/SYLLABUS_MANIFEST.json` | `labs/<subj>/<id>/content.json` | `sim.js`, `view.js`, `core/*` |
-| **A5. QA & Visual Critic** | Entire repository | `qa/reports/<id>.vision.json`, `qa/artifacts/<id>/*`, `qa/tests/*` | `labs/*`, `core/*`, `instruments/*` |
+| **A5. QA & Visual Critic** | Entire repository | `qa/reports/<id>.vision.json`, `qa/artifacts/<id>/*`, `qa/tests/*` *(Antigravity / independent reviewer only — OpenCode MUST NOT write vision reports)* | `labs/*`, `core/*`, `instruments/*` |
 
 ---
 
@@ -152,6 +152,12 @@ npm --prefix qa run test:sims
 npm --prefix qa run smoke
 npm --prefix qa run check:vision
 
+# Upgrade-standard anti-cheat gate (960×560 SVG, drag+keyboard handle, 110px loupe, HiDPI Canvas)
+npm --prefix qa run check:upgrade -- --lab <lab-id>
+npm --prefix qa run check:upgrade -- --gallery
+node qa/check_upgrade_standard.mjs --lab <lab-id>
+node qa/check_upgrade_standard.mjs --gallery
+
 # Single-lab fast iteration
 node qa/smoke_playwright.mjs --lab <lab-id>
 node qa/validate_lab.mjs --lab labs/<subj>/<lab-id>
@@ -166,9 +172,13 @@ node qa/validate_vision_report.mjs --target <lab-id>
 
 ## 6. Autonomous Execution Loop Rules (OpenCode & Antigravity)
 
-1. **One ticket at a time:** Pick the next `[ ]` ticket in `SPRINT_BOARD.md`, mark it `[~]` while working, and keep diffs strictly scoped to that ticket.
-2. **Hard completion gate:** Never mark a ticket `[x]` until:
+1. **Builder vs. Grader separation (STRICT ANTI-CHEAT RULE):**
+   - **OpenCode (Builder)** **MUST NOT** create or modify `qa/reports/*.vision.json` or `qa/artifacts/*/vision_critic_report.json` (`vision_critic_report.json`).
+   - **OpenCode (Builder)** may **NEVER** mark a ticket `[x]` in `SPRINT_BOARD.md`. When a ticket's implementation and automated gates pass, OpenCode marks it `[R]` (Ready for Antigravity Visual/Diff Review) and stops.
+   - **Antigravity (Independent Reviewer / Grader)** is the only role permitted to capture/grade fresh vision reports (`docs/VISION_RUBRIC.md` + `node qa/validate_vision_report.mjs --target <id>`) and promote `[R]` → `[x]` after diff review and real visual inspection.
+2. **One ticket at a time & atomic commits:** Pick the next `[ ]` ticket in `SPRINT_BOARD.md`, mark it `[~]` while working, and keep diffs strictly scoped to that ticket. **OpenCode MUST make one atomic git commit per ticket** using Conventional Commits keyed to the ticket ID (`feat(S1-XX): ...` or `fix(S1-XX): ...`), never batching multiple tickets into a single commit.
+3. **Hard handoff gate (`[ ]` → `[R]`):** Never mark a ticket `[R]` until:
    - `npm --prefix qa run verify` exits `0` with zero errors, **AND**
-   - For every UI, instrument, or lab ticket: run `node qa/capture_visuals.mjs --lab-id <id> --lab-path <path>`, visually inspect all 4 PNGs (`01_desktop_initial.png`, `02_desktop_active.png`, `03_desktop_fault_or_graph.png`, `04_mobile_layout.png`) using `docs/VISION_RUBRIC.md`, write the JSON report to `qa/reports/<id>.vision.json` and `qa/artifacts/<id>/vision_critic_report.json`, and pass `node qa/validate_vision_report.mjs --target <id>` (`≥ 9.0` gallery/instruments, `≥ 8.5` labs, zero `critical` defects).
-3. **Max 3 repair cycles** per ticket before recording the blocker on `SPRINT_BOARD.md` and escalating to the user.
-4. **Atomic commits:** Commit each completed ticket individually using Conventional Commits (`fix(<scope>): ...`, `feat(<scope>): ...`, `chore(<scope>): ...`) and record the passing commit SHA (and Vision score where applicable) on its `[x]` line in `SPRINT_BOARD.md`.
+   - For every UI, instrument, or lab ticket: `node qa/check_upgrade_standard.mjs --lab <id>` (or `--gallery`) exits `0` with zero missing requirements.
+4. **Hard completion gate (`[R]` → `[x]`, Antigravity only):** Never mark a ticket `[x]` until diff review confirms every ticket requirement is met **AND** all 4 PNGs (`01_desktop_initial.png`, `02_desktop_active.png`, `03_desktop_fault_or_graph.png`, `04_mobile_layout.png`) pass `docs/VISION_RUBRIC.md` + `node qa/validate_vision_report.mjs --target <id>` (`≥ 9.0` gallery/instruments, `≥ 8.5` labs, zero `critical` defects).
+5. **Max 3 repair cycles** per ticket before recording the blocker on `SPRINT_BOARD.md` and escalating to the user.
