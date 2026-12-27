@@ -6,10 +6,9 @@ import {
   calculateVernierReading, calculateScrewGaugeReading, calculateSpherometerRadius,
   VERNIER_CONSTANTS, SCREW_GAUGE_CONSTANTS
 } from "../instrument_math.js";
-import { prepareCanvasFrame, withCanvasLifecycle, resizeCanvas } from "../../core/canvas_utils.js";
+import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../core/canvas_utils.js";
 
 const MONO = "var(--font-mono)";
-const SANS = "var(--font-sans)";
 const VIEWBOX = "0 0 960 560";
 
 function makeMount(defaults, renderSvg, options = {}) {
@@ -21,20 +20,23 @@ function makeMount(defaults, renderSvg, options = {}) {
 
     let canvas = null;
     let canvasLifecycle = null;
+    let canvasResizeDisconnect = null;
     if (options.canvas) {
       canvas = document.createElement("canvas");
       canvas.className = "mech-canvas";
-      canvas.style.cssText = "width:100%;height:120px;display:block;margin:6px 0;border-radius:6px;";
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", options.canvasLabel || "Instrument canvas");
+      canvas.style.cssText = "width:100%;max-width:960px;height:200px;display:block;margin:8px auto;border-radius:8px;background:#0B0F14;";
       host.append(canvas);
-      const drawCanvasNow = () => {
-        const cssW = canvas.clientWidth || 300;
-        const cssH = canvas.clientHeight || 120;
-        const { ctx, width, height } = prepareCanvasFrame(canvas, cssW, cssH);
-        ctx.fillStyle = "rgba(11,15,20,0.75)";
+      const draw = (c, w, h) => {
+        const { ctx, width, height } = prepareCanvasFrame(c, w, h);
+        ctx.fillStyle = "rgba(11,15,20,0.85)";
         ctx.fillRect(0, 0, width, height);
         if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, width, height, state);
       };
-      canvasLifecycle = withCanvasLifecycle(canvas, () => drawCanvasNow(), { animate: false });
+      canvasLifecycle = withCanvasLifecycle(canvas, draw, { animate: !!options.animate });
+      canvasResizeDisconnect = observeCanvasResize(canvas, () => { if (canvasLifecycle) canvasLifecycle.resize(); });
+      canvasLifecycle.resize();
     }
 
     const svgHost = document.createElement("div");
@@ -46,17 +48,29 @@ function makeMount(defaults, renderSvg, options = {}) {
     handle.setAttribute("tabindex", "0");
     handle.setAttribute("role", "slider");
     handle.setAttribute("aria-label", options.handleLabel || "Adjust instrument");
+    const vmin = options.min ?? 0;
+    const vmax = options.max ?? 100;
+    handle.setAttribute("aria-valuemin", String(vmin));
+    handle.setAttribute("aria-valuemax", String(vmax));
     handle.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--inst-brass);color:#1A1E24;font:600 11px var(--font-mono);cursor:grab;border:2px solid var(--inst-bezel);margin:8px;user-select:none;";
     handle.textContent = "\u2194";
     host.append(handle);
 
     let loupe = null;
+    let loupeText = null;
     if (options.loupe) {
       loupe = document.createElement("div");
-      loupe.className = "mech-loupe";
       loupe.setAttribute("data-loupe", "");
-      loupe.style.cssText = "width:110px;height:110px;border-radius:50%;border:3px solid var(--inst-bezel);background:var(--inst-face);display:flex;align-items:center;justify-content:center;font:700 13px var(--font-mono);color:var(--inst-ink);margin:8px;";
-      loupe.textContent = "\u00d74";
+      loupe.style.cssText = "width:110px;height:110px;border-radius:50%;border:3px solid var(--inst-bezel);background:var(--inst-face);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin:8px;";
+      const lsvg = svgRoot("0 0 110 110", "Precision loupe");
+      lsvg.append(
+        line(55, 8, 55, 102, { stroke: "var(--accent-fault)", "stroke-width": 1 }),
+        line(8, 55, 102, 55, { stroke: "var(--accent-fault)", "stroke-width": 1 }),
+        circle(55, 55, 3, { fill: "var(--accent-fault)", stroke: "none" })
+      );
+      loupeText = text("0.00", 55, 74, { fill: "var(--inst-ink)", "font-size": 11, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 });
+      lsvg.append(loupeText);
+      loupe.append(lsvg);
       host.append(loupe);
     }
 
@@ -94,35 +108,34 @@ function makeMount(defaults, renderSvg, options = {}) {
       }
     };
     const onPointerUp = () => { dragging = false; };
+    const onPointerCancel = () => { dragging = false; };
+    const onMouseDown = (e) => { dragging = true; startX = e.clientX; startVal = Number(state[valueKey]); e.preventDefault(); };
+    const docMove = (e) => { if (dragging) onPointerMove(e); };
+    const docUp = () => { dragging = false; };
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); adjust(step); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); adjust(-step); }
+    };
+
     handle.addEventListener("pointerdown", onPointerDown);
     handle.addEventListener("pointermove", onPointerMove);
     handle.addEventListener("pointerup", onPointerUp);
-    handle.addEventListener("pointercancel", onPointerUp);
-    handle.addEventListener("mousedown", (e) => { dragging = true; startX = e.clientX; startVal = Number(state[valueKey]); e.preventDefault(); });
-    const docMove = (e) => { if (dragging) onPointerMove(e); };
-    const docUp = () => { dragging = false; };
+    handle.addEventListener("pointercancel", onPointerCancel);
+    handle.addEventListener("mousedown", onMouseDown);
     document.addEventListener("mousemove", docMove);
     document.addEventListener("mouseup", docUp);
-    handle.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); adjust(step); }
-      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); adjust(-step); }
-    });
+    handle.addEventListener("keydown", onKeyDown);
 
     function render(patch = {}) {
       if (patch && typeof patch === "object") state = { ...state, ...patch };
       const svg = renderSvg(state);
       svgHost.replaceChildren(svg);
       handle.setAttribute("aria-valuenow", String(state[valueKey]));
-      if (loupe) loupe.textContent = `${Number(state[valueKey]).toFixed(2)}`;
-      if (canvasLifecycle) canvasLifecycle.resize();
-      if (canvas) {
-        const cssW = canvas.clientWidth || 300;
-        const cssH = canvas.clientHeight || 120;
-        const { ctx, width, height } = prepareCanvasFrame(canvas, cssW, cssH);
-        ctx.fillStyle = "rgba(11,15,20,0.75)";
-        ctx.fillRect(0, 0, width, height);
-        if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, width, height, state);
+      if (loupeText) {
+        const v = Number(state[valueKey]);
+        loupeText.textContent = Number.isFinite(v) ? v.toFixed(2) : String(state[valueKey]);
       }
+      if (canvasLifecycle) canvasLifecycle.resize();
       return { ...state };
     }
     render();
@@ -134,8 +147,12 @@ function makeMount(defaults, renderSvg, options = {}) {
         handle.removeEventListener("pointerdown", onPointerDown);
         handle.removeEventListener("pointermove", onPointerMove);
         handle.removeEventListener("pointerup", onPointerUp);
+        handle.removeEventListener("pointercancel", onPointerCancel);
+        handle.removeEventListener("mousedown", onMouseDown);
+        handle.removeEventListener("keydown", onKeyDown);
         document.removeEventListener("mousemove", docMove);
         document.removeEventListener("mouseup", docUp);
+        if (canvasResizeDisconnect) canvasResizeDisconnect();
         if (canvasLifecycle) canvasLifecycle.destroy();
         host.remove();
       },
@@ -144,12 +161,13 @@ function makeMount(defaults, renderSvg, options = {}) {
   };
 }
 
-// --- Vernier Caliper (detailed) ---
+// --- Vernier Caliper ---
 export const mountVernierCaliper = makeMount(
-  { mainScale: 4.2, vernierDivision: 18, zeroError: 0, zeroCorrectionApplied: true },
+  { mainScale: 4.2, vernierDivision: 18, zeroError: 0, zeroCorrectionApplied: true, parallaxView: false, eyeAligned: true },
   (state) => {
     const reading = calculateVernierReading(state);
-    const stateWithReading = { ...state, ...reading };
+    const zeroCorrectionApplied = Boolean(state.zeroCorrectionApplied);
+    const correctedReading = zeroCorrectionApplied ? reading.correctedReading : reading.observedReading;
     const zeroX = 480;
     const mainTickPx = 7.2;
     const vernierTickPx = mainTickPx * (reading.vsdCm / reading.msdCm);
@@ -168,10 +186,12 @@ export const mountVernierCaliper = makeMount(
           : null
       );
     }
-    const vernierTicks = Array.from({ length: VERNIER_CONSTANTS.DIVISIONS }, (_, index) => {
+    const vernierTicks = [];
+    for (let index = 0; index < VERNIER_CONSTANTS.DIVISIONS; index += 1) {
       const x = zeroX + index * vernierTickPx;
-      return line(x, 212, x, index % 5 === 0 ? 237 : 227, { stroke: "var(--inst-ink)", "stroke-width": index % 5 === 0 ? 1.2 : 0.8 });
-    });
+      if (x < scaleLeft || x > scaleRight) continue;
+      vernierTicks.push(line(x, 212, x, index % 5 === 0 ? 237 : 227, { stroke: "var(--inst-ink)", "stroke-width": index % 5 === 0 ? 1.2 : 0.8 }));
+    }
     const coincidenceX = zeroX + reading.vernierDivision * vernierTickPx;
     const root = svgRoot(VIEWBOX, "Vernier caliper precision scale");
     root.append(
@@ -185,9 +205,9 @@ export const mountVernierCaliper = makeMount(
       ...mainTicks,
       ...vernierTicks,
       line(coincidenceX, 165, coincidenceX, 279, { stroke: "var(--accent-positive)", "stroke-width": 1.5 }),
-      text("VERNIER 0", zeroX, 306, { fill: "var(--inst-ink)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      text(`TR = ${reading.correctedReading.toFixed(3)} cm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 25, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
-      text(`Observed ${reading.mainScale.toFixed(2)} + ${(reading.vernierDivision * reading.leastCountCm).toFixed(3)} \u2212 ZE (${reading.zeroError.toFixed(3)}) cm`, 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text("VERNIER 0", zeroX, 306, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      text(`TR = ${correctedReading.toFixed(3)} cm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 25, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
+      text(`Observed ${reading.observedReading.toFixed(3)} \u2212 ZE (${reading.zeroError.toFixed(3)}) when corrected`, 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
     );
     return root;
   },
@@ -203,9 +223,12 @@ export const mountVernierCaliper = makeMount(
 
 // --- Screw Gauge ---
 export const mountScrewGauge = makeMount(
-  { pitchReading: 10, circularDivision: 32, zeroError: 0, ratchetUsed: true, overtightened: false, backlashCompensated: true, zeroErrorSignFlipped: false },
+  { pitchReading: 10, circularDivision: 32, zeroError: 0, ratchetUsed: true, overtightened: false, backlashCompensated: true, zeroErrorSignFlipped: false, zeroCorrectionApplied: true },
   (state) => {
     const reading = calculateScrewGaugeReading(state);
+    const zeroCorrectionApplied = state.zeroCorrectionApplied !== false;
+    const effectiveZE = state.zeroErrorSignFlipped ? -reading.zeroError : reading.zeroError;
+    const correctedReading = zeroCorrectionApplied ? reading.observedReading - effectiveZE : reading.observedReading;
     const pitchTickPx = 19;
     const circularTickPx = 2.35;
     const pitchX = 175 + reading.pitchReading * pitchTickPx;
@@ -236,7 +259,7 @@ export const mountScrewGauge = makeMount(
       state.zeroErrorSignFlipped ? text("\u2212ZE", 760, 300, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO }) : null,
       text("PITCH SCALE \u2022 0.5 mm DIVISIONS", 370, 330, { fill: "var(--inst-ink)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }),
       text("CIRCULAR SCALE", 670, 340, { fill: "var(--inst-ink)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
-      text(`TR = ${reading.pitchScaleMm.toFixed(2)} + ${reading.circularScaleMm.toFixed(2)} \u2212 ZE (${reading.zeroError.toFixed(2)}) = ${reading.correctedReading.toFixed(2)} mm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 20, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
+      text(`TR = ${correctedReading.toFixed(2)} mm`, 480, 465, { fill: "var(--accent-primary)", "font-size": 20, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
       text("LC = pitch / circular divisions = 0.5 mm / 50 = 0.01 mm", 480, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
     );
     return root;
@@ -312,7 +335,7 @@ export const mountSimplePendulum = makeMount(
       circle(cx, topY, 6, { fill: "var(--inst-brass)" }),
       text(`L = ${Lcm} cm`, cx, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`T = ${period.toFixed(3)} s`, cx, 500, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
-      state.conical ? text("CONICAL SWING FAULT", cx, 60, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.conical ? text("CONICAL SWING FAULT", cx, 110, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
     );
     return root;
   },
@@ -322,7 +345,9 @@ export const mountSimplePendulum = makeMount(
     max: 120,
     step: 1,
     handleLabel: "Adjust pendulum length",
+    loupe: true,
     canvas: true,
+    canvasLabel: "Pendulum oscillation canvas",
     drawCanvas: (ctx, w, h, state) => {
       const Lcm = state.lengthCm || 80;
       const cx = w / 2;
@@ -351,6 +376,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   const host = document.createElement("div");
   host.className = "instrument-svg-host";
   container.append(host);
+
   let timer = null;
   function start() {
     if (timer) return;
@@ -371,65 +397,95 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   handle.setAttribute("tabindex", "0");
   handle.setAttribute("role", "slider");
   handle.setAttribute("aria-label", "Adjust elapsed time");
+  handle.setAttribute("aria-valuemin", "0");
+  handle.setAttribute("aria-valuemax", "120");
   handle.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--inst-brass);color:#1A1E24;font:600 11px var(--font-mono);cursor:grab;border:2px solid var(--inst-bezel);margin:8px;user-select:none;";
   handle.textContent = "\u2194";
 
   let dragging = false;
   let startX = 0;
   let startVal = 0;
-  handle.addEventListener("pointerdown", (e) => { dragging = true; startX = e.clientX; startVal = Number(state.timeS); e.preventDefault(); });
-  handle.addEventListener("pointermove", (e) => {
+  const onPointerDown = (e) => { dragging = true; startX = e.clientX; startVal = Number(state.timeS); e.preventDefault(); };
+  const onPointerMove = (e) => {
     if (!dragging) return;
     const dx = e.clientX - startX;
     const steps = Math.round(dx / 8);
     const next = clamp(startVal + steps * 0.01, 0, 120);
     if (next !== state.timeS) { state.timeS = next; render(); }
-  });
-  handle.addEventListener("pointerup", () => { dragging = false; });
-  handle.addEventListener("keydown", (e) => {
+  };
+  const onPointerUp = () => { dragging = false; };
+  const onPointerCancel = () => { dragging = false; };
+  const onMouseDown = (e) => { dragging = true; startX = e.clientX; startVal = Number(state.timeS); e.preventDefault(); };
+  const docMove = (e) => { if (dragging) onPointerMove(e); };
+  const docUp = () => { dragging = false; };
+  const onKeyDown = (e) => {
     if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); state.timeS = clamp(state.timeS + 0.01, 0, 120); render(); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); state.timeS = clamp(state.timeS - 0.01, 0, 120); render(); }
-  });
+  };
+  handle.addEventListener("pointerdown", onPointerDown);
+  handle.addEventListener("pointermove", onPointerMove);
+  handle.addEventListener("pointerup", onPointerUp);
+  handle.addEventListener("pointercancel", onPointerCancel);
+  handle.addEventListener("mousedown", onMouseDown);
+  document.addEventListener("mousemove", docMove);
+  document.addEventListener("mouseup", docUp);
+  handle.addEventListener("keydown", onKeyDown);
+
+  const btn = (label, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("tabindex", "0");
+    b.setAttribute("role", "button");
+    b.setAttribute("aria-label", label);
+    b.style.cssText = "padding:6px 14px;margin:4px;border-radius:6px;border:1px solid var(--inst-bezel-light);background:var(--inst-bezel);color:var(--text-primary);font:600 12px var(--font-mono);cursor:pointer;";
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } });
+    return b;
+  };
+
+  const btnRow = document.createElement("div");
+  btnRow.style.cssText = "display:flex;justify-content:center;gap:8px;margin:8px;flex-wrap:wrap;";
+  const startBtn = btn(state.running ? "STOP" : "START", () => { state.running ? stop() : start(); render(); });
+  const resetBtn = btn("RESET", () => reset());
+  const lapBtn = btn("LAP", () => lap());
+  btnRow.append(startBtn, resetBtn, lapBtn);
 
   function render(patch = {}) {
     if (patch && typeof patch === "object") state = { ...state, ...patch };
-    if (patch && patch.running === true) start();
-    if (patch && patch.running === false) stop();
+    if (patch && patch.running === true && !state.running) start();
+    if (patch && patch.running === false && state.running) stop();
+    if (initialState.running && !state.running && !timer) { /* handled below */ }
     const mm = Math.floor(state.timeS / 60);
     const ss = (state.timeS % 60).toFixed(2);
     const root = svgRoot(VIEWBOX, "Digital stopwatch");
-    const btn = (label, x, y, onClick) => {
-      const g = group({ class: "sw-btn" });
-      const r = rect(x, y, 90, 34, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1 });
-      const t = text(label, x + 45, y + 22, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" });
-      r.addEventListener("click", onClick);
-      g.append(r, t);
-      return g;
-    };
     root.append(
       instrumentTitle("DIGITAL STOPWATCH", "0.01 s RESOLUTION"),
       rect(300, 150, 360, 120, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       rect(320, 170, 320, 80, { rx: 8, fill: "#0B0F14", stroke: "var(--accent-primary)", "stroke-width": 2 }),
       text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
-      btn(state.running ? "STOP" : "START", 300, 300, () => { state.running ? stop() : start(); render(); }),
-      btn("RESET", 420, 300, () => reset()),
-      btn("LAP", 540, 300, () => lap()),
       text(`Laps: ${state.laps.map(l => l.toFixed(2)).join(", ")}`, 480, 380, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
     );
-    // mount handle inside svg? append to host instead
     host.replaceChildren(root);
-    host.append(handle);
+    host.append(handle, btnRow);
+    startBtn.textContent = state.running ? "STOP" : "START";
+    handle.setAttribute("aria-valuenow", String(state.timeS));
     return { ...state };
   }
+
+  // honor initial running
+  if (state.running) start();
+
   const keyHandler = (e) => { if (e.code === "Space") { e.preventDefault(); state.running ? stop() : start(); render(); } };
   host.tabIndex = 0;
   host.addEventListener("keydown", keyHandler);
+
   render();
   return {
     element: host,
     render,
     resize() {},
-    destroy() { if (timer) clearInterval(timer); host.removeEventListener("keydown", keyHandler); handle.remove(); host.remove(); },
+    destroy() { if (timer) clearInterval(timer); host.removeEventListener("keydown", keyHandler); handle.removeEventListener("pointerdown", onPointerDown); handle.removeEventListener("pointermove", onPointerMove); handle.removeEventListener("pointerup", onPointerUp); handle.removeEventListener("pointercancel", onPointerCancel); handle.removeEventListener("mousedown", onMouseDown); handle.removeEventListener("keydown", onKeyDown); document.removeEventListener("mousemove", docMove); document.removeEventListener("mouseup", docUp); host.remove(); },
     getState: () => ({ ...state })
   };
 }
@@ -439,11 +495,12 @@ export const mountHelicalSpring = makeMount(
   { loadN: 2, extensionCm: 4, elasticLimitN: 8, exceeded: false },
   (state) => {
     const F = state.loadN || 0;
-    const k = 1.0;
-    const extension = F / k;
+    const x = state.extensionCm || 0;
+    const k = x > 0 ? F / x : 0;
     const cx = 480, cy = 200;
     const points = [];
     const turns = 10;
+    const extension = x;
     for (let i = 0; i <= turns * 10; i++) {
       const theta = (i / 10) * (2 * Math.PI / turns);
       const r = 30 + (extension / turns) * (i / (turns * 10));
@@ -489,7 +546,9 @@ export const mountCapillaryTubeRig = makeMount(
     max: 15,
     step: 0.1,
     handleLabel: "Adjust capillary rise",
+    loupe: true,
     canvas: true,
+    canvasLabel: "Capillary meniscus canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = w / 2;
       const tubeH = (state.riseCm || 5) * 8;
@@ -524,8 +583,8 @@ export const mountStokesViscosityTube = makeMount(
       circle(cx, cy + 8, state.ballRadiusMm * 4, { fill: "var(--accent-primary)" }),
       circle(cx, cy + travel - 8, state.ballRadiusMm * 4, { fill: "var(--accent-primary)" }),
       text(`v_t = ${state.terminalVelocityCmS} cm/s`, cx, cy + travel + 25, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      state.wallEffect ? text("WALL EFFECT", cx, cy - 20, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.tooEarly ? text("BEFORE TERMINAL v", cx, cy + travel + 45, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.wallEffect ? text("WALL EFFECT", cx, cy + 12, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      state.tooEarly ? text("BEFORE TERMINAL v", cx, cy + travel - 8, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
     );
     return root;
   },
@@ -536,6 +595,7 @@ export const mountStokesViscosityTube = makeMount(
     step: 0.1,
     handleLabel: "Adjust terminal velocity",
     canvas: true,
+    canvasLabel: "Stokes falling sphere canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = w / 2;
       const tubeR = 30;
@@ -567,7 +627,7 @@ export const mountResonanceTube = makeMount(
     const openEndY = cy + tubeLen;
     const l1 = (state.l1Cm || 0) * 2;
     const l2 = (state.l2Cm || 0) * 2;
-    const e = (3 * (state.l1Cm || 0) - (state.l2Cm || 0)) / 2;
+    const e = ((state.l2Cm || 0) - 3 * (state.l1Cm || 0)) / 2;
     const root = svgRoot(VIEWBOX, "Resonance tube");
     root.append(
       instrumentTitle("RESONANCE TUBE", "v = 2f(l\u2082 \u2212 l\u2081)"),
@@ -592,6 +652,7 @@ export const mountResonanceTube = makeMount(
     step: 0.1,
     handleLabel: "Adjust first resonance length",
     canvas: true,
+    canvasLabel: "Resonance air column canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = w / 2;
       ctx.strokeStyle = "#2DD4BF";
@@ -602,7 +663,6 @@ export const mountResonanceTube = makeMount(
       ctx.moveTo(cx + 15, 10);
       ctx.lineTo(cx + 15, h - 10);
       ctx.stroke();
-      // wave
       ctx.strokeStyle = "#F59E0B";
       ctx.beginPath();
       for (let y = 10; y <= h - 10; y += 2) {
@@ -689,6 +749,7 @@ export const mountArchimedesRig = makeMount(
     step: 0.1,
     handleLabel: "Adjust weight in liquid",
     canvas: true,
+    canvasLabel: "Archimedes buoyancy canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = w / 2;
       ctx.fillStyle = "rgba(190,224,255,0.15)";
@@ -710,18 +771,38 @@ export const mountSoundReflectionRig = makeMount(
     const cx = 480, cy = 280;
     const i = state.angleIncidenceDeg || 0;
     const r = state.angleReflectionDeg || 0;
+    const wallX = cx;
+    const srcX = 260, srcY = cy;
+    const detX = 700, detY = cy;
+    const radI = i * Math.PI / 180;
+    const radR = r * Math.PI / 180;
+    const hitY = cy;
+    const incStartX = srcX, incStartY = srcY;
+    const incEndX = wallX, incEndY = hitY;
+    const refEndX = detX, refEndY = detY;
     const root = svgRoot(VIEWBOX, "Sound reflection rig");
     root.append(
       instrumentTitle("SOUND REFLECTION", "i = r"),
-      circle(300, cy, 18, { fill: "var(--accent-primary)" }),
-      text("Source", 300, cy + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      circle(660, cy, 18, { fill: "var(--accent-amber)" }),
-      text("Detector", 660, cy + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      line(300, cy, 660, cy, { stroke: "var(--accent-primary)", "stroke-width": 1 }),
-      text(`i = ${i}\u00b0`, 360, cy - 20, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
-      text(`r = ${r}\u00b0`, 600, cy - 20, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
-      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 60, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      // normal line
+      line(wallX, cy - 120, wallX, cy + 120, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }),
+      text("Normal", wallX + 8, cy - 128, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
+      // reflector wall
+      line(wallX, cy - 140, wallX, cy + 140, { stroke: "var(--inst-bezel)", "stroke-width": 4 }),
+      // source
+      circle(srcX, srcY, 18, { fill: "var(--accent-primary)" }),
+      text("Source", srcX, srcY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      // detector
+      circle(detX, detY, 18, { fill: "var(--accent-amber)" }),
+      text("Detector", detX, detY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      // incident ray
+      line(incStartX, incStartY, incEndX, incEndY, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+      // reflected ray
+      line(wallX, hitY, refEndX, refEndY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
+      text(`i = ${i}\u00b0`, srcX + 40, srcY - 20, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
+      text(`r = ${r}\u00b0`, detX - 40, detY - 20, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
+      state.bafflePresent ? rect(wallX - 6, cy - 160, 12, 40, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }) : null,
+      !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
+      state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 60, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
     );
     return root;
   },
@@ -732,6 +813,7 @@ export const mountSoundReflectionRig = makeMount(
     step: 1,
     handleLabel: "Adjust angle of incidence",
     canvas: true,
+    canvasLabel: "Sound reflection wave canvas",
     drawCanvas: (ctx, w, h, state) => {
       const cx = w / 2;
       const cy = h / 2;
