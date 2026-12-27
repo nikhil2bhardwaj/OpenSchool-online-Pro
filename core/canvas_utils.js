@@ -72,7 +72,9 @@ export function withCanvasLifecycle(canvas, draw, { width, height, animate = fal
   let running = false;
   let disposed = false;
   let resumeAfterVisibility = false;
-  const tick = () => {
+  let startedAt = 0;
+  const nowMs = () => (typeof performance !== "undefined" && typeof performance.now === "function") ? performance.now() : Date.now();
+  const tick = (timestamp) => {
     frame = 0;
     if (disposed) return;
     if (globalThis.document?.hidden) {
@@ -80,9 +82,11 @@ export function withCanvasLifecycle(canvas, draw, { width, height, animate = fal
       running = false;
       return;
     }
+    if (!startedAt) startedAt = (typeof timestamp === "number" && Number.isFinite(timestamp)) ? timestamp : nowMs();
+    const elapsed = ((typeof timestamp === "number" && Number.isFinite(timestamp)) ? timestamp : nowMs()) - startedAt;
     const cssWidth = width || canvas.clientWidth;
     const cssHeight = height || canvas.clientHeight;
-    draw(canvas, cssWidth, cssHeight);
+    draw(canvas, cssWidth, cssHeight, elapsed);
     if (animate && !disposed && !globalThis.document?.hidden) frame = requestAnimationFrame(tick);
     else running = false;
   };
@@ -93,6 +97,7 @@ export function withCanvasLifecycle(canvas, draw, { width, height, animate = fal
       return;
     }
     running = true;
+    if (!startedAt) startedAt = nowMs();
     frame = requestAnimationFrame(tick);
   };
   const stop = () => {
@@ -117,7 +122,8 @@ export function withCanvasLifecycle(canvas, draw, { width, height, animate = fal
     if (disposed) return;
     const cssWidth = width || canvas.clientWidth;
     const cssHeight = height || canvas.clientHeight;
-    draw(canvas, cssWidth, cssHeight);
+    const elapsed = startedAt ? nowMs() - startedAt : 0;
+    draw(canvas, cssWidth, cssHeight, elapsed);
   };
   return {
     start,

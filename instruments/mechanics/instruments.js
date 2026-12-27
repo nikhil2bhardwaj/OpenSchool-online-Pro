@@ -166,11 +166,11 @@ function makeMount(defaults, renderSvg, options = {}) {
       canvas.setAttribute("aria-label", options.canvasLabel || "Instrument canvas");
       canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;";
       host.append(canvas);
-      const draw = (c, w, h) => {
+      const draw = (c, w, h, elapsedMs) => {
         const { ctx, width, height } = prepareCanvasFrame(c, w, h);
         ctx.fillStyle = "rgba(11,15,20,0.25)";
         ctx.fillRect(0, 0, width, height);
-        if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, width, height, state);
+        if (typeof options.drawCanvas === "function") options.drawCanvas(ctx, width, height, state, elapsedMs ?? 0);
       };
       canvasLifecycle = withCanvasLifecycle(canvas, draw, { animate: true });
       canvasResizeDisconnect = observeCanvasResize(canvas, () => { if (canvasLifecycle) canvasLifecycle.resize(); });
@@ -442,7 +442,7 @@ export const mountSimplePendulum = makeMount(
       circle(cx, topY, 6, { fill: "var(--inst-brass)" }),
       text(`L = ${Lcm} cm`, cx, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`T = ${period.toFixed(3)} s`, cx, 500, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
-      state.conical ? text("CONICAL SWING FAULT", cx, 60, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.conical ? text("CONICAL SWING FAULT", cx, 30, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null
     );
     return root;
   },
@@ -466,14 +466,23 @@ export const mountSimplePendulum = makeMount(
     loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Pendulum oscillation canvas",
-    drawCanvas: (ctx, w, h, state) => {
-      const Lcm = state.lengthCm || 80;
+    drawCanvas: (ctx, w, h, state, elapsedMs) => {
+      const Lcm = state.lengthCm || state.length || 80;
       const cx = w / 2;
-      const topY = 20;
+      const topY = 60;
       const scale = 2.5;
       const amp = (state.amplitudeDeg || 0) * Math.PI / 180;
-      const bobX = cx + (Lcm * scale) * Math.sin(amp) * 0.3;
-      const bobY = topY + (Lcm * scale) * Math.cos(amp) * 0.3;
+      const g = 9.8;
+      const Lm = Lcm / 100;
+      const period = 2 * Math.PI * Math.sqrt(Lm / g);
+      const omega = (period > 0) ? (2 * Math.PI / period) : 1;
+      const t = (elapsedMs || 0) / 1000;
+      const angle = amp * Math.cos(omega * t);
+      let bobX = cx + (Lcm * scale) * Math.sin(angle);
+      let bobY = topY + (Lcm * scale) * Math.cos(angle);
+      if (state.conical) {
+        bobX += (Lcm * scale) * 0.18 * Math.sin(2 * omega * t);
+      }
       ctx.strokeStyle = "#2DD4BF";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -672,42 +681,51 @@ export const mountCapillaryTubeRig = makeMount(
     loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Capillary meniscus canvas",
-    drawCanvas: (ctx, w, h, state) => {
+    drawCanvas: (ctx, w, h, state, elapsedMs) => {
       const cx = w / 2;
-      const tubeH = (state.riseCm || 5) * 8;
+      const rise = state.riseCm || 5;
+      const tubeH = rise * 12;
+      const top = 120;
+      const baseY = top + tubeH;
+      const t = (elapsedMs || 0) / 1000;
+      const shimmer = Math.sin(t * 3) * 2.5;
+      // meniscus shimmer (concave)
       ctx.strokeStyle = "#2DD4BF";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(cx - 20, 10);
-      ctx.lineTo(cx - 20, 10 + tubeH);
-      ctx.moveTo(cx + 20, 10);
-      ctx.lineTo(cx + 20, 10 + tubeH);
+      ctx.moveTo(cx - 20, baseY + shimmer);
+      ctx.quadraticCurveTo(cx, baseY - 8 + shimmer, cx + 20, baseY + shimmer);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 20, 10 + tubeH);
-      ctx.quadraticCurveTo(cx, 10 + tubeH - 8, cx + 20, 10 + tubeH);
-      ctx.stroke();
+      // subtle rise animation indicator
+      ctx.fillStyle = "rgba(45,212,191,0.15)";
+      ctx.fillRect(cx - 18, top, 36, tubeH);
     }
   }
 );
 
 // --- Stokes Viscosity Tube ---
 export const mountStokesViscosityTube = makeMount(
-  { ballRadiusMm: 2, terminalVelocityCmS: 5, wallEffect: false, tooEarly: false },
+  { ballRadiusMm: 2, terminalVelocityCmS: 5, wallEffect: false, measuredTooEarly: false, tooEarly: false },
   (state) => {
     const cx = 480, cy = 120;
     const tubeR = 40, travel = 260;
+    const tooEarly = state.measuredTooEarly ?? state.tooEarly;
     const root = svgRoot(VIEWBOX, "Stokes viscosity tube");
+    // graduated scale marks on the glass cylinder
+    const scaleMarks = [];
+    for (let i = 0; i <= 10; i++) {
+      const y = cy + (travel / 10) * i;
+      scaleMarks.push(line(cx - tubeR - 6, y, cx - tubeR, y, { stroke: "var(--text-muted)", "stroke-width": 1 }));
+      scaleMarks.push(text(String(i), cx - tubeR - 14, y + 3, { fill: "var(--text-muted)", "font-size": 9, "font-family": MONO, "text-anchor": "end" }));
+    }
     root.append(
       instrumentTitle("STOKES VISCOSITY TUBE", "v_t = 2r\u00b2(\u03c1_s\u2212\u03c1_l)g / 9\u03b7"),
-      circle(cx, cy, tubeR, { fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
-      line(cx - tubeR, cy, cx - tubeR, cy + travel, { stroke: "var(--accent-primary)", "stroke-width": 1 }),
-      line(cx + tubeR, cy, cx + tubeR, cy + travel, { stroke: "var(--accent-primary)", "stroke-width": 1 }),
-      circle(cx, cy + 8, state.ballRadiusMm * 4, { fill: "var(--accent-primary)" }),
-      circle(cx, cy + travel - 8, state.ballRadiusMm * 4, { fill: "var(--accent-primary)" }),
+      line(cx - tubeR, cy, cx - tubeR, cy + travel, { stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      line(cx + tubeR, cy, cx + tubeR, cy + travel, { stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      ...scaleMarks,
       text(`v_t = ${state.terminalVelocityCmS} cm/s`, cx, cy + travel + 25, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      state.wallEffect ? text("WALL EFFECT", cx, cy + 12, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.tooEarly ? text("BEFORE TERMINAL v", cx, 60, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
+      state.wallEffect ? text("WALL EFFECT", cx + tubeR + 70, cy + travel / 2, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      tooEarly ? text("BEFORE TERMINAL v", cx, cy - 18, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
     );
     return root;
   },
@@ -724,24 +742,36 @@ export const mountStokesViscosityTube = makeMount(
     loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Stokes falling sphere canvas",
-    drawCanvas: (ctx, w, h, state) => {
+    drawCanvas: (ctx, w, h, state, elapsedMs) => {
       const cx = w / 2;
       const tubeR = 30;
-      const travel = h - 40;
-      ctx.strokeStyle = "#2DD4BF";
+      const top = 20;
+      const travel = h - 60;
+      // glass cylinder
+      ctx.strokeStyle = "rgba(210,232,255,0.55)";
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx - tubeR, 20);
-      ctx.lineTo(cx - tubeR, 20 + travel);
-      ctx.moveTo(cx + tubeR, 20);
-      ctx.lineTo(cx + tubeR, 20 + travel);
-      ctx.stroke();
+      ctx.strokeRect(cx - tubeR, top, tubeR * 2, travel);
+      // fluid streamlines
+      ctx.strokeStyle = "rgba(190,224,255,0.25)";
+      ctx.lineWidth = 1;
+      for (let i = -tubeR + 6; i < tubeR; i += 8) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i, top);
+        ctx.lineTo(cx + i, top + travel);
+        ctx.stroke();
+      }
+      // single animated steel sphere falling smoothly
+      const t = (elapsedMs || 0) / 1000;
+      const v = state.terminalVelocityCmS || 5;
+      const y = top + ((t * v * 2) % travel);
       const ballR = (state.ballRadiusMm || 2) * 3;
-      const y = 20 + travel * 0.3;
-      ctx.fillStyle = "#2DD4BF";
+      ctx.fillStyle = "#C99A45";
       ctx.beginPath();
       ctx.arc(cx, y, ballR, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.3)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
   }
 );
@@ -767,7 +797,7 @@ export const mountResonanceTube = makeMount(
       text(`f = ${state.frequencyHz} Hz`, cx, cy - 12, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`l\u2081 = ${state.l1Cm} cm`, cx - 90, cy + l1, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
       text(`l\u2082 = ${state.l2Cm} cm`, cx + 60, cy + l2, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
-      text(`e = ${e.toFixed(2)} cm`, cx, openEndY + 22, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      text(`e = ${e >= 0 ? "+" : ""}${e.toFixed(2)} cm`, cx, openEndY + 22, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       text("Node: closed end \u2022 Antinode: open mouth", cx, openEndY + 40, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }),
       (state.l2Cm || 0) < 3 * (state.l1Cm || 0) ? text("NEGATIVE END CORRECTION", cx, openEndY + 58, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
     );
@@ -784,23 +814,35 @@ export const mountResonanceTube = makeMount(
     loupe: false,
     canvas: true,
     canvasLabel: "Resonance air column canvas",
-    drawCanvas: (ctx, w, h, state) => {
+    drawCanvas: (ctx, w, h, state, elapsedMs) => {
       const cx = w / 2;
-      ctx.strokeStyle = "#2DD4BF";
+      const top = h * 0.15;
+      const bottom = h * 0.85;
+      const t = (elapsedMs || 0) / 1000;
+      const phase = t * 4;
+      // tube walls
+      ctx.strokeStyle = "rgba(210,232,255,0.55)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(cx - 15, 10);
-      ctx.lineTo(cx - 15, h - 10);
-      ctx.moveTo(cx + 15, 10);
-      ctx.lineTo(cx + 15, h - 10);
+      ctx.moveTo(cx - 15, top);
+      ctx.lineTo(cx - 15, bottom);
+      ctx.moveTo(cx + 15, top);
+      ctx.lineTo(cx + 15, bottom);
       ctx.stroke();
-      ctx.strokeStyle = "#F59E0B";
+      // standing wave clipped inside air column
+      ctx.save();
       ctx.beginPath();
-      for (let y = 10; y <= h - 10; y += 2) {
-        const x = cx + Math.sin(y * 0.1) * 8;
-        if (y === 10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      ctx.rect(cx - 15, top, 30, bottom - top);
+      ctx.clip();
+      ctx.strokeStyle = "#F59E0B";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let y = top; y <= bottom; y += 2) {
+        const x = cx + Math.sin((y - top) * 0.08 + phase) * 8;
+        if (y === top) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.restore();
     }
   }
 );
@@ -921,20 +963,28 @@ export const mountSoundReflectionRig = makeMount(
     const detX = cx + L * Math.cos(radR);
     const detY = cy - L * Math.sin(radR);
     const root = svgRoot(VIEWBOX, "Sound reflection rig");
+    // rotated cylindrical tubes (thicker strokes) pivoted at wall
     root.append(
       instrumentTitle("SOUND REFLECTION", "i = r"),
-      line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }),
-      text("Normal", cx + 8, cy - 148, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
-      line(cx, cy - 160, cx, cy + 160, { stroke: "var(--inst-bezel)", "stroke-width": 4 }),
+      // incident tube
+      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 8, opacity: 0.35 }),
+      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+      // reflected tube
+      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 8, opacity: 0.35 }),
+      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
       circle(srcX, srcY, 18, { fill: "var(--accent-primary)" }),
       text("Source", srcX, srcY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       circle(detX, detY, 18, { fill: "var(--accent-amber)" }),
       text("Detector", detX, detY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
-      line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
       text(`i = ${i}\u00b0`, srcX + 20, srcY - 10, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
       text(`r = ${r}\u00b0`, detX - 20, detY - 10, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
-      state.bafflePresent ? rect(cx - 6, cy - 180, 12, 40, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }) : null,
+      // reflecting wall (full height) drawn before normal
+      line(cx, cy - 160, cx, cy + 160, { stroke: "var(--inst-bezel)", "stroke-width": 4 }),
+      // dashed normal AFTER wall
+      line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }),
+      text("Normal", cx + 8, cy - 150, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
+      // full-height acoustic baffle partition
+      state.bafflePresent ? rect(cx - 6, cy - 180, 12, 360, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }) : null,
       !state.bafflePresent ? text("BAFFLE REMOVED", cx, cy - 100, { fill: "var(--accent-fault)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }) : null,
       state.directLeakage ? text("DIRECT LEAKAGE", cx, cy - 80, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null
     );
@@ -955,23 +1005,47 @@ export const mountSoundReflectionRig = makeMount(
     loupe: false,
     canvas: true,
     canvasLabel: "Sound reflection wave canvas",
-    drawCanvas: (ctx, w, h, state) => {
+    drawCanvas: (ctx, w, h, state, elapsedMs) => {
       const cx = w / 2;
       const cy = h / 2;
       const i = (state.angleIncidenceDeg || 0) * Math.PI / 180;
       const r = (state.angleReflectionDeg || 0) * Math.PI / 180;
-      const L = 80;
+      const L = Math.min(w, h) * 0.35;
+      const t = (elapsedMs || 0) / 1000;
+      const srcX = cx - L * Math.cos(i);
+      const srcY = cy - L * Math.sin(i);
+      const detX = cx + L * Math.cos(r);
+      const detY = cy - L * Math.sin(r);
+      // incident & reflected rays
       ctx.strokeStyle = "#2DD4BF";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(cx - L * Math.cos(i), cy - L * Math.sin(i));
+      ctx.moveTo(srcX, srcY);
       ctx.lineTo(cx, cy);
       ctx.stroke();
       ctx.strokeStyle = "#F59E0B";
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + L * Math.cos(r), cy - L * Math.sin(r));
+      ctx.lineTo(detX, detY);
       ctx.stroke();
+      // traveling wavefront arcs
+      function wavefronts(x0, y0, x1, y1, color) {
+        const dx = x1 - x0, dy = y1 - y0;
+        const len = Math.hypot(dx, dy) || 1;
+        const ang = Math.atan2(dy, dx);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        for (let k = 0; k < 4; k++) {
+          const frac = ((t * 0.6 + k * 0.25) % 1);
+          const px = x0 + dx * frac;
+          const py = y0 + dy * frac;
+          ctx.beginPath();
+          ctx.arc(px, py, 12, ang - Math.PI / 2, ang + Math.PI / 2);
+          ctx.stroke();
+        }
+      }
+      wavefronts(srcX, srcY, cx, cy, "rgba(45,212,191,0.7)");
+      wavefronts(cx, cy, detX, detY, "rgba(245,158,11,0.7)");
     }
   }
 );

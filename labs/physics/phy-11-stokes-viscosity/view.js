@@ -30,6 +30,7 @@ export function mount(container, api) {
       { key: "terminalVelocityCmS", label: "Velocity v_t", unit: "cm/s", digits: 1 },
       { key: "viscosityPaS", label: "Viscosity η", unit: "Pa·s", digits: 4 }
     ],
+    hostTwoUp: true,
     setup(host, initial) {
       const tubeHost = document.createElement("div");
       const gaugeHost = document.createElement("div");

@@ -32,6 +32,7 @@ function styleText(scope) {
 .${scope} .physics-stage { padding:12px; background:var(--bg-bench); display:grid; gap:12px; min-width:0; }
 .${scope} .physics-instruments { display:grid; gap:12px; min-width:0; }
 .${scope} .physics-instruments.two-up { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.${scope} .physics-instruments.three-up { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .${scope} .physics-drawer { display:grid; gap:8px; min-width:0; }
 .${scope} .physics-section { border:1px solid var(--border-subtle); border-radius:var(--radius-lg); background:var(--bg-panel); padding:10px; display:grid; gap:8px; min-width:0; }
 .${scope} .physics-section h3 { margin:0; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-secondary); }
@@ -61,6 +62,10 @@ function styleText(scope) {
 @media (max-width:1000px) {
   .${scope} .physics-layout { grid-template-columns:minmax(0,1fr); }
   .${scope} .physics-instruments.two-up { grid-template-columns:1fr; }
+  .${scope} .physics-instruments.three-up { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .${scope} .physics-instruments.three-up { grid-template-columns:1fr; }
 }
 @media (max-width:600px) {
   .${scope} { gap:10px; }
@@ -190,6 +195,7 @@ export function mountPhysicsLab(container, api, config) {
   const setup = config.setup(instrumentHost, initial) || {};
   const items = setup.items || [];
   if (config.hostTwoUp || setup.hostTwoUp) instrumentHost.classList.add("two-up");
+  if (config.hostThreeUp || setup.hostThreeUp) instrumentHost.classList.add("three-up");
   let previousCritical = "";
 
   function syncControls(state) {
