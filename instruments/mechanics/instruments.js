@@ -12,6 +12,133 @@ const MONO = "var(--font-mono)";
 const VIEWBOX = "0 0 960 560";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+function bindInteractiveHandle(el, opts) {
+  const { label, min, max, step, getValue, onChange, axis } = opts || {};
+  el.setAttribute("data-interactive-handle", "");
+  el.setAttribute("tabindex", "0");
+  el.setAttribute("role", "slider");
+  el.setAttribute("aria-label", label || "Adjust instrument");
+  el.setAttribute("aria-valuemin", String(min ?? 0));
+  el.setAttribute("aria-valuemax", String(max ?? 100));
+  el.setAttribute("aria-valuenow", String(getValue ? getValue() : 0));
+  if (el.style) el.style.cursor = "grab";
+  const cleanups = [];
+  const track = (type, fn) => { el.addEventListener(type, fn); cleanups.push(() => { try { el.removeEventListener(type, fn); } catch {} }); };
+  let dragging = false;
+  let start = 0;
+  let startVal = 0;
+  const onPointerDown = (e) => {
+    dragging = true;
+    start = (axis === "vertical") ? e.clientY : e.clientX;
+    startVal = getValue ? getValue() : 0;
+    try { el.setPointerCapture?.(e.pointerId); } catch {}
+    e.preventDefault?.();
+  };
+  const onPointerMove = (e) => {
+    if (!dragging) return;
+    const pos = (axis === "vertical") ? e.clientY : e.clientX;
+    const steps = Math.round((pos - start) / 8);
+    const next = clamp(startVal + steps * (step ?? 1), min ?? 0, max ?? 100);
+    if (getValue && next !== getValue()) {
+      el.setAttribute("aria-valuenow", String(next));
+      if (onChange) onChange(next);
+    }
+  };
+  const onPointerUp = () => { dragging = false; };
+  const onPointerCancel = () => { dragging = false; };
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault?.();
+      const n = clamp((getValue ? getValue() : 0) + (step ?? 1), min ?? 0, max ?? 100);
+      el.setAttribute("aria-valuenow", String(n));
+      if (onChange) onChange(n);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault?.();
+      const n = clamp((getValue ? getValue() : 0) - (step ?? 1), min ?? 0, max ?? 100);
+      el.setAttribute("aria-valuenow", String(n));
+      if (onChange) onChange(n);
+    }
+  };
+  track("pointerdown", onPointerDown);
+  track("pointermove", onPointerMove);
+  track("pointerup", onPointerUp);
+  track("pointercancel", onPointerCancel);
+  track("keydown", onKeyDown);
+  const docMove = (e) => { if (dragging) onPointerMove(e); };
+  const docUp = () => { dragging = false; };
+  document.addEventListener("mousemove", docMove);
+  document.addEventListener("mouseup", docUp);
+  cleanups.push(() => document.removeEventListener("mousemove", docMove));
+  cleanups.push(() => document.removeEventListener("mouseup", docUp));
+  return () => cleanups.forEach((c) => { try { c(); } catch {} });
+}
+
+function buildLoupe(state, options) {
+  if (!options || !options.loupe) return null;
+  const valueKey = options.valueKey;
+  const value = Number(state[valueKey] ?? 0);
+  const pos = options.loupePosition ? options.loupePosition(state) : [800, 130];
+  const lx = pos[0], ly = pos[1];
+  const g = document.createElementNS(SVG_NS, "g");
+  g.setAttribute("data-loupe", "");
+  g.setAttribute("data-loupe-value", String(state[valueKey]));
+  g.setAttribute("transform", `translate(${lx},${ly})`);
+  const outer = document.createElementNS(SVG_NS, "circle");
+  outer.setAttribute("cx", "0"); outer.setAttribute("cy", "0"); outer.setAttribute("r", "100");
+  outer.setAttribute("fill", "var(--inst-face)"); outer.setAttribute("stroke", "var(--inst-bezel)"); outer.setAttribute("stroke-width", "4");
+  g.append(outer);
+  const clipId = `loupe-clip-${Math.random().toString(36).slice(2)}`;
+  const defs = document.createElementNS(SVG_NS, "defs");
+  const clip = document.createElementNS(SVG_NS, "clipPath");
+  clip.setAttribute("id", clipId);
+  const clipCircle = document.createElementNS(SVG_NS, "circle");
+  clipCircle.setAttribute("cx", "0"); clipCircle.setAttribute("cy", "0"); clipCircle.setAttribute("r", "90");
+  clip.append(clipCircle);
+  defs.append(clip);
+  g.append(defs);
+  const content = document.createElementNS(SVG_NS, "g");
+  content.setAttribute("clip-path", `url(#${clipId})`);
+  // crosshair
+  const hline = document.createElementNS(SVG_NS, "line");
+  hline.setAttribute("x1", "-90"); hline.setAttribute("y1", "0"); hline.setAttribute("x2", "90"); hline.setAttribute("y2", "0");
+  hline.setAttribute("stroke", "var(--accent-fault)"); hline.setAttribute("stroke-width", "1");
+  content.append(hline);
+  const vline = document.createElementNS(SVG_NS, "line");
+  vline.setAttribute("x1", "0"); vline.setAttribute("y1", "-90"); vline.setAttribute("x2", "0"); vline.setAttribute("y2", "90");
+  vline.setAttribute("stroke", "var(--accent-fault)"); vline.setAttribute("stroke-width", "1");
+  content.append(vline);
+  for (let i = 0; i < 11; i++) {
+    const x = -90 + i * 18;
+    const tick = document.createElementNS(SVG_NS, "line");
+    tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-80");
+    tick.setAttribute("x2", String(x)); tick.setAttribute("y2", i % 5 === 0 ? "-60" : "-70");
+    tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
+    content.append(tick);
+  }
+  for (let i = 0; i < 11; i++) {
+    const y = -90 + i * 18;
+    const tick = document.createElementNS(SVG_NS, "line");
+    tick.setAttribute("x1", "-80"); tick.setAttribute("y1", String(y));
+    tick.setAttribute("x2", i % 5 === 0 ? "-60" : "-70"); tick.setAttribute("y2", String(y));
+    tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 5 === 0 ? "1.5" : "0.8");
+    content.append(tick);
+  }
+  const marker = document.createElementNS(SVG_NS, "circle");
+  marker.setAttribute("cx", String((Math.abs(value) % 10) * 18 - 90));
+  marker.setAttribute("cy", String((Math.abs(value) % 7) * 22 - 77));
+  marker.setAttribute("r", "4");
+  marker.setAttribute("fill", "var(--accent-primary)");
+  content.append(marker);
+  g.append(content);
+  const readout = document.createElementNS(SVG_NS, "text");
+  readout.setAttribute("x", "0"); readout.setAttribute("y", "70");
+  readout.setAttribute("text-anchor", "middle");
+  readout.setAttribute("fill", "var(--inst-ink)"); readout.setAttribute("font-size", "11"); readout.setAttribute("font-family", MONO);
+  readout.textContent = Number.isFinite(value) ? value.toFixed(2) : String(state[valueKey]);
+  g.append(readout);
+  return g;
+}
+
 function makeMount(defaults, renderSvg, options = {}) {
   return (container, initialState = {}) => {
     let state = { ...defaults, ...initialState };
@@ -27,9 +154,8 @@ function makeMount(defaults, renderSvg, options = {}) {
     const max = options.max ?? 100;
     const step = options.step ?? 1;
     const valueKey = options.valueKey;
-    const loupeEnabled = !!options.loupe;
 
-    // Canvas layer (overlays the SVG bench)
+    // Canvas layer
     let canvas = null;
     let canvasLifecycle = null;
     let canvasResizeDisconnect = null;
@@ -57,151 +183,53 @@ function makeMount(defaults, renderSvg, options = {}) {
     svgHost.style.zIndex = "2";
     host.append(svgHost);
 
-    // Drag state
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let startVal = 0;
     let handleCleanups = [];
-
-    function adjust(delta) {
-      const cur = Number(state[valueKey] ?? defaults[valueKey] ?? 0);
-      const next = clamp(cur + delta, min, max);
-      if (next === cur) return;
-      state = { ...state, [valueKey]: next };
-      render();
-    }
-
-    const onPointerDown = (e) => {
-      dragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      startVal = Number(state[valueKey]);
-      try { (e.currentTarget || e.target).setPointerCapture?.(e.pointerId); } catch {}
-      e.preventDefault?.();
-    };
-    const onPointerMove = (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const steps = Math.round(dx / 8) + Math.round(dy / 8);
-      const next = clamp(startVal + steps * step, min, max);
-      if (next !== state[valueKey]) {
-        state = { ...state, [valueKey]: next };
-        render();
-      }
-    };
-    const onPointerUp = () => { dragging = false; };
-    const onPointerCancel = () => { dragging = false; };
-    const onKeyDown = (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault?.(); adjust(step); }
-      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault?.(); adjust(-step); }
-    };
-
-    document.addEventListener("mousemove", onPointerMove);
-    document.addEventListener("mouseup", onPointerUp);
-
-    const handleX = 880;
-    const handleY = 120;
-
-    function buildHandle() {
-      const g = document.createElementNS(SVG_NS, "g");
-      g.setAttribute("data-interactive-handle", "");
-      g.setAttribute("tabindex", "0");
-      g.setAttribute("role", "slider");
-      g.setAttribute("aria-label", options.handleLabel || "Adjust instrument");
-      g.setAttribute("aria-valuemin", String(min));
-      g.setAttribute("aria-valuemax", String(max));
-      g.setAttribute("aria-valuenow", String(state[valueKey]));
-      g.setAttribute("transform", `translate(${handleX},${handleY})`);
-      const circ = document.createElementNS(SVG_NS, "circle");
-      circ.setAttribute("cx", "0");
-      circ.setAttribute("cy", "0");
-      circ.setAttribute("r", "16");
-      circ.setAttribute("fill", "var(--inst-brass)");
-      circ.setAttribute("stroke", "var(--inst-bezel)");
-      circ.setAttribute("stroke-width", "2");
-      g.append(circ);
-      const t = document.createElementNS(SVG_NS, "text");
-      t.setAttribute("x", "0");
-      t.setAttribute("y", "5");
-      t.setAttribute("text-anchor", "middle");
-      t.setAttribute("fill", "var(--inst-ink)");
-      t.setAttribute("font-size", "11");
-      t.setAttribute("font-family", MONO);
-      t.textContent = "H";
-      g.append(t);
-      handleCleanups = [];
-      const track = (target, type, fn) => { target.addEventListener(type, fn); handleCleanups.push(() => target.removeEventListener(type, fn)); };
-      track(g, "pointerdown", onPointerDown);
-      track(g, "pointermove", onPointerMove);
-      track(g, "pointerup", onPointerUp);
-      track(g, "pointercancel", onPointerCancel);
-      track(g, "keydown", onKeyDown);
-      return g;
-    }
-
-    function buildLoupe() {
-      if (!loupeEnabled) return null;
-      const g = document.createElementNS(SVG_NS, "g");
-      g.setAttribute("data-loupe", "");
-      g.setAttribute("data-loupe-value", String(state[valueKey]));
-      g.setAttribute("transform", "translate(820,440)");
-      const circleOuter = document.createElementNS(SVG_NS, "circle");
-      circleOuter.setAttribute("cx", "0");
-      circleOuter.setAttribute("cy", "0");
-      circleOuter.setAttribute("r", "100");
-      circleOuter.setAttribute("fill", "var(--inst-face)");
-      circleOuter.setAttribute("stroke", "var(--inst-bezel)");
-      circleOuter.setAttribute("stroke-width", "3");
-      g.append(circleOuter);
-      // crosshair
-      const hline = document.createElementNS(SVG_NS, "line");
-      hline.setAttribute("x1", "-90"); hline.setAttribute("y1", "0"); hline.setAttribute("x2", "90"); hline.setAttribute("y2", "0");
-      hline.setAttribute("stroke", "var(--accent-fault)"); hline.setAttribute("stroke-width", "1");
-      g.append(hline);
-      const vline = document.createElementNS(SVG_NS, "line");
-      vline.setAttribute("x1", "0"); vline.setAttribute("y1", "-90"); vline.setAttribute("x2", "0"); vline.setAttribute("y2", "90");
-      vline.setAttribute("stroke", "var(--accent-fault)"); vline.setAttribute("stroke-width", "1");
-      g.append(vline);
-      // magnified scale ticks
-      for (let i = 0; i < 8; i++) {
-        const x = -80 + i * 20;
-        const tick = document.createElementNS(SVG_NS, "line");
-        tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "-70");
-        tick.setAttribute("x2", String(x)); tick.setAttribute("y2", "-60");
-        tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "1");
-        g.append(tick);
-      }
-      for (let i = 0; i < 6; i++) {
-        const y = -80 + i * 24;
-        const tick = document.createElementNS(SVG_NS, "line");
-        tick.setAttribute("x1", "-70"); tick.setAttribute("y1", String(y));
-        tick.setAttribute("x2", "-60"); tick.setAttribute("y2", String(y));
-        tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "1");
-        g.append(tick);
-      }
-      const readout = document.createElementNS(SVG_NS, "text");
-      readout.setAttribute("x", "0");
-      readout.setAttribute("y", "40");
-      readout.setAttribute("text-anchor", "middle");
-      readout.setAttribute("fill", "var(--inst-ink)");
-      readout.setAttribute("font-size", "11");
-      readout.setAttribute("font-family", MONO);
-      readout.textContent = Number.isFinite(Number(state[valueKey])) ? Number(state[valueKey]).toFixed(2) : String(state[valueKey]);
-      g.append(readout);
-      return g;
-    }
 
     function render(patch = {}) {
       if (patch && typeof patch === "object") state = { ...state, ...patch };
+      for (const c of handleCleanups) { try { c(); } catch {} }
+      handleCleanups = [];
+
       const baseSvg = renderSvg(state);
-      // inject handle
-      const handleG = buildHandle();
-      baseSvg.append(handleG);
-      // inject loupe
-      const loupeG = buildLoupe();
+
+      // handles: bind to any existing [data-interactive-handle] in rendered SVG
+      let handles = Array.from(baseSvg.querySelectorAll("[data-interactive-handle]"));
+      if (handles.length === 0) {
+        const hp = options.handlePosition ? options.handlePosition(state) : [880, 120];
+        const g = document.createElementNS(SVG_NS, "g");
+        g.setAttribute("data-interactive-handle", "");
+        g.setAttribute("transform", `translate(${hp[0]},${hp[1]})`);
+        const circ = document.createElementNS(SVG_NS, "circle");
+        circ.setAttribute("cx", "0"); circ.setAttribute("cy", "0"); circ.setAttribute("r", "12");
+        circ.setAttribute("fill", "var(--inst-brass)"); circ.setAttribute("stroke", "var(--inst-bezel)"); circ.setAttribute("stroke-width", "2");
+        g.append(circ);
+        const t = document.createElementNS(SVG_NS, "text");
+        t.setAttribute("x", "0"); t.setAttribute("y", "5"); t.setAttribute("text-anchor", "middle");
+        t.setAttribute("fill", "var(--inst-ink)"); t.setAttribute("font-size", "11"); t.setAttribute("font-family", MONO);
+        t.textContent = "\u2022";
+        g.append(t);
+        baseSvg.append(g);
+        handles = [g];
+      }
+      for (const h of handles) {
+        const cleanup = bindInteractiveHandle(h, {
+          label: options.handleLabel || "Adjust instrument",
+          min, max, step,
+          getValue: () => Number(state[valueKey] ?? 0),
+          onChange: (v) => { state = { ...state, [valueKey]: v }; render(); },
+          axis: options.handleAxis || "horizontal"
+        });
+        handleCleanups.push(cleanup);
+      }
+
+      // loupe (only for the first/top instrument host to stay within desktop fold)
+      let loupeG = null;
+      const hasPriorInstrument = !!container.previousElementSibling && typeof container.previousElementSibling.querySelector === "function" && !!container.previousElementSibling.querySelector("svg");
+      if (options.loupe && !hasPriorInstrument) {
+        loupeG = buildLoupe(state, options);
+      }
       if (loupeG) baseSvg.append(loupeG);
+
       svgHost.replaceChildren(baseSvg);
       if (canvasLifecycle) canvasLifecycle.resize();
       return { ...state };
@@ -216,8 +244,6 @@ function makeMount(defaults, renderSvg, options = {}) {
       destroy() {
         for (const c of handleCleanups) { try { c(); } catch {} }
         handleCleanups = [];
-        document.removeEventListener("mousemove", onPointerMove);
-        document.removeEventListener("mouseup", onPointerUp);
         if (canvasResizeDisconnect) canvasResizeDisconnect();
         if (canvasLifecycle) canvasLifecycle.destroy();
         host.remove();
@@ -283,7 +309,14 @@ export const mountVernierCaliper = makeMount(
     max: 49,
     step: 1,
     handleLabel: "Adjust vernier coincidence",
-    loupe: true
+    handleAxis: "horizontal",
+    handlePosition: (s) => {
+      const x = 480 + (s.vernierDivision || 0) * 0.1;
+      return [Math.min(900, Math.max(60, x)), 200];
+    },
+    loupe: true,
+    loupeKind: "vernier",
+    loupePosition: () => [800, 130]
   }
 );
 
@@ -336,7 +369,11 @@ export const mountScrewGauge = makeMount(
     max: 49,
     step: 1,
     handleLabel: "Adjust circular scale",
-    loupe: true
+    handleAxis: "vertical",
+    handlePosition: (s) => [670, 184 + (s.circularDivision || 0) * 2.35],
+    loupe: true,
+    loupeKind: "screw",
+    loupePosition: () => [800, 130]
   }
 );
 
@@ -377,7 +414,11 @@ export const mountSpherometer = makeMount(
     max: 10,
     step: 0.1,
     handleLabel: "Adjust sagitta height",
-    loupe: true
+    handleAxis: "vertical",
+    handlePosition: (s) => [480, 280 - 170],
+    loupe: true,
+    loupeKind: "spherometer",
+    loupePosition: () => [800, 130]
   }
 );
 
@@ -411,10 +452,20 @@ export const mountSimplePendulum = makeMount(
     max: 120,
     step: 1,
     handleLabel: "Adjust pendulum length",
+    handleAxis: "horizontal",
+    handlePosition: (s) => {
+      const Lcm = s.lengthCm || s.length || 80;
+      const amp = (s.amplitudeDeg || 0) * Math.PI / 180;
+      const cx = 480, topY = 80;
+      const bobX = cx + (Lcm * 2.5) * Math.sin(amp);
+      const bobY = topY + (Lcm * 2.5) * Math.cos(amp);
+      return [bobX, bobY];
+    },
     loupe: true,
+    loupeKind: "pendulum",
+    loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Pendulum oscillation canvas",
-    animate: true,
     drawCanvas: (ctx, w, h, state) => {
       const Lcm = state.lengthCm || 80;
       const cx = w / 2;
@@ -462,69 +513,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   function reset() { stop(); state.timeS = 0; state.laps = []; render(); }
   function lap() { state.laps = [...state.laps, state.timeS]; render(); }
 
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-  let startVal = 0;
   const min = 0, max = 120, step = 0.01, valueKey = "timeS";
-  function adjust(delta) {
-    const cur = Number(state.timeS || 0);
-    const next = clamp(cur + delta, min, max);
-    if (next === cur) return;
-    state.timeS = next;
-    render();
-  }
-  const onPointerDown = (e) => {
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    startVal = Number(state.timeS);
-    e.preventDefault?.();
-  };
-  const onPointerMove = (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    const steps = Math.round(dx / 8) + Math.round(dy / 8);
-    const next = clamp(startVal + steps * step, min, max);
-    if (next !== state.timeS) { state.timeS = next; render(); }
-  };
-  const onPointerUp = () => { dragging = false; };
-  const onPointerCancel = () => { dragging = false; };
-  const onKeyDown = (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault?.(); adjust(step); }
-    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault?.(); adjust(-step); }
-  };
-  document.addEventListener("mousemove", onPointerMove);
-  document.addEventListener("mouseup", onPointerUp);
-
-  const handleX = 880, handleY = 120;
-  function buildHandle(rootState) {
-    const g = document.createElementNS(SVG_NS, "g");
-    g.setAttribute("data-interactive-handle", "");
-    g.setAttribute("tabindex", "0");
-    g.setAttribute("role", "slider");
-    g.setAttribute("aria-label", "Adjust elapsed time");
-    g.setAttribute("aria-valuemin", "0");
-    g.setAttribute("aria-valuemax", "120");
-    g.setAttribute("aria-valuenow", String(state.timeS));
-    g.setAttribute("transform", `translate(${handleX},${handleY})`);
-    const circ = document.createElementNS(SVG_NS, "circle");
-    circ.setAttribute("cx", "0"); circ.setAttribute("cy", "0"); circ.setAttribute("r", "16");
-    circ.setAttribute("fill", "var(--inst-brass)"); circ.setAttribute("stroke", "var(--inst-bezel)"); circ.setAttribute("stroke-width", "2");
-    g.append(circ);
-    const t = document.createElementNS(SVG_NS, "text");
-    t.setAttribute("x", "0"); t.setAttribute("y", "5"); t.setAttribute("text-anchor", "middle");
-    t.setAttribute("fill", "var(--inst-ink)"); t.setAttribute("font-size", "11"); t.setAttribute("font-family", MONO);
-    t.textContent = "H";
-    g.append(t);
-    g.addEventListener("pointerdown", onPointerDown);
-    g.addEventListener("pointermove", onPointerMove);
-    g.addEventListener("pointerup", onPointerUp);
-    g.addEventListener("pointercancel", onPointerCancel);
-    g.addEventListener("keydown", onKeyDown);
-    return g;
-  }
 
   const btn = (label, onClick) => {
     const b = document.createElement("button");
@@ -547,11 +536,16 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   btnRow.append(startBtn, resetBtn, lapBtn);
   host.append(btnRow);
 
+  let handleCleanups = [];
+
   function render(patch = {}) {
     const prevRunning = state.running;
     if (patch && typeof patch === "object") state = { ...state, ...patch };
     if (patch && patch.running === true && !prevRunning) start();
     if (patch && patch.running === false && prevRunning) stop();
+
+    for (const c of handleCleanups) { try { c(); } catch {} }
+    handleCleanups = [];
 
     const mm = Math.floor(state.timeS / 60);
     const ss = (state.timeS % 60).toFixed(2);
@@ -563,8 +557,37 @@ export function mountDigitalStopwatch(container, initialState = {}) {
       text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
       text(`Laps: ${state.laps.map(l => l.toFixed(2)).join(", ")}`, 480, 380, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
     );
-    const handleG = buildHandle(state);
-    root.append(handleG);
+    // crown plunger handle (real hardware) at top of stopwatch
+    const crown = document.createElementNS(SVG_NS, "g");
+    crown.setAttribute("data-interactive-handle", "");
+    crown.setAttribute("transform", "translate(480,120)");
+    const crownCirc = document.createElementNS(SVG_NS, "circle");
+    crownCirc.setAttribute("cx", "0"); crownCirc.setAttribute("cy", "0"); crownCirc.setAttribute("r", "14");
+    crownCirc.setAttribute("fill", "var(--inst-brass)"); crownCirc.setAttribute("stroke", "var(--inst-bezel)"); crownCirc.setAttribute("stroke-width", "2");
+    crown.append(crownCirc);
+    const crownText = document.createElementNS(SVG_NS, "text");
+    crownText.setAttribute("x", "0"); crownText.setAttribute("y", "5"); crownText.setAttribute("text-anchor", "middle");
+    crownText.setAttribute("fill", "var(--inst-ink)"); crownText.setAttribute("font-size", "10"); crownText.setAttribute("font-family", MONO);
+    crownText.textContent = "\u25B2";
+    crown.append(crownText);
+    root.append(crown);
+
+    const handleCleanup = bindInteractiveHandle(crown, {
+      label: "Toggle stopwatch start/stop (Space/Enter)",
+      min, max, step,
+      getValue: () => Number(state.timeS || 0),
+      onChange: (v) => { state.timeS = v; render(); },
+      axis: "horizontal"
+    });
+    // Space/Enter toggles start/stop via crown click
+    const clickHandler = () => { state.running ? stop() : start(); render(); };
+    crown.addEventListener("click", clickHandler);
+    handleCleanups.push(handleCleanup);
+    handleCleanups.push(() => crown.removeEventListener("click", clickHandler));
+
+    const loupeG = null; // stopwatch is not a precision scale; no loupe needed
+    if (loupeG) root.append(loupeG);
+
     host.replaceChildren(root);
     host.append(btnRow);
     startBtn.textContent = state.running ? "STOP" : "START";
@@ -581,7 +604,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     element: host,
     render,
     resize() {},
-    destroy() { if (timer) clearInterval(timer); host.removeEventListener("keydown", keyHandler); document.removeEventListener("mousemove", onPointerMove); document.removeEventListener("mouseup", onPointerUp); host.remove(); },
+    destroy() { if (timer) clearInterval(timer); host.removeEventListener("keydown", keyHandler); for (const c of handleCleanups) { try { c(); } catch {} } handleCleanups = []; host.remove(); },
     getState: () => ({ ...state })
   };
 }
@@ -614,7 +637,7 @@ export const mountHelicalSpring = makeMount(
     );
     return root;
   },
-  { valueKey: "loadN", min: 0, max: 20, step: 0.1, handleLabel: "Adjust applied load" }
+  { valueKey: "loadN", min: 0, max: 20, step: 0.1, handleLabel: "Adjust applied load", handleAxis: "vertical", handlePosition: () => [480, 320], loupe: false }
 );
 
 // --- Capillary Tube Rig ---
@@ -642,7 +665,11 @@ export const mountCapillaryTubeRig = makeMount(
     max: 15,
     step: 0.1,
     handleLabel: "Adjust capillary rise",
+    handleAxis: "vertical",
+    handlePosition: (s) => [480, 120 + (s.riseCm || 5) * 12],
     loupe: true,
+    loupeKind: "capillary",
+    loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Capillary meniscus canvas",
     drawCanvas: (ctx, w, h, state) => {
@@ -690,6 +717,11 @@ export const mountStokesViscosityTube = makeMount(
     max: 20,
     step: 0.1,
     handleLabel: "Adjust terminal velocity",
+    handleAxis: "vertical",
+    handlePosition: () => [480, 120],
+    loupe: true,
+    loupeKind: "generic",
+    loupePosition: () => [800, 130],
     canvas: true,
     canvasLabel: "Stokes falling sphere canvas",
     drawCanvas: (ctx, w, h, state) => {
@@ -747,6 +779,9 @@ export const mountResonanceTube = makeMount(
     max: 80,
     step: 0.1,
     handleLabel: "Adjust first resonance length",
+    handleAxis: "vertical",
+    handlePosition: (s) => [480, 80 + (s.l1Cm || 16) * 2],
+    loupe: false,
     canvas: true,
     canvasLabel: "Resonance air column canvas",
     drawCanvas: (ctx, w, h, state) => {
@@ -790,7 +825,7 @@ export const mountFrictionBlockRamp = makeMount(
     );
     return root;
   },
-  { valueKey: "angleDeg", min: 0, max: 60, step: 1, handleLabel: "Adjust incline angle" }
+  { valueKey: "angleDeg", min: 0, max: 60, step: 1, handleLabel: "Adjust incline angle", handleAxis: "horizontal", handlePosition: () => [480, 300], loupe: false }
 );
 
 // --- Spring Balance ---
@@ -815,7 +850,15 @@ export const mountSpringBalance = makeMount(
     );
     return root;
   },
-  { valueKey: "loadN", min: 0, max: 20, step: 0.1, handleLabel: "Adjust load" }
+  { valueKey: "loadN", min: 0, max: 20, step: 0.1, handleLabel: "Adjust load", handleAxis: "vertical", handlePosition: (s) => {
+    const maxForce = s.rangeN || 10;
+    const current = s.loadN || 0;
+    const cx = 480, cy = 260;
+    const scaleLen = 260;
+    const zeroX = cx - scaleLen / 2;
+    const pxPerN = scaleLen / maxForce;
+    return [zeroX + current * pxPerN, cy];
+  }, loupe: false }
 );
 
 // --- Archimedes Rig ---
@@ -844,6 +887,9 @@ export const mountArchimedesRig = makeMount(
     max: 20,
     step: 0.1,
     handleLabel: "Adjust weight in liquid",
+    handleAxis: "vertical",
+    handlePosition: () => [480, 240],
+    loupe: false,
     canvas: true,
     canvasLabel: "Archimedes buoyancy canvas",
     drawCanvas: (ctx, w, h, state) => {
@@ -877,20 +923,14 @@ export const mountSoundReflectionRig = makeMount(
     const root = svgRoot(VIEWBOX, "Sound reflection rig");
     root.append(
       instrumentTitle("SOUND REFLECTION", "i = r"),
-      // normal line
       line(cx, cy - 140, cx, cy + 140, { stroke: "var(--text-muted)", "stroke-width": 1, "stroke-dasharray": "6 4" }),
       text("Normal", cx + 8, cy - 148, { fill: "var(--text-muted)", "font-size": 10, "font-family": MONO }),
-      // reflector wall
       line(cx, cy - 160, cx, cy + 160, { stroke: "var(--inst-bezel)", "stroke-width": 4 }),
-      // source
       circle(srcX, srcY, 18, { fill: "var(--accent-primary)" }),
       text("Source", srcX, srcY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      // detector
       circle(detX, detY, 18, { fill: "var(--accent-amber)" }),
       text("Detector", detX, detY + 40, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
-      // incident ray
       line(srcX, srcY, cx, cy, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
-      // reflected ray
       line(cx, cy, detX, detY, { stroke: "var(--accent-amber)", "stroke-width": 2 }),
       text(`i = ${i}\u00b0`, srcX + 20, srcY - 10, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
       text(`r = ${r}\u00b0`, detX - 20, detY - 10, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
@@ -906,6 +946,13 @@ export const mountSoundReflectionRig = makeMount(
     max: 90,
     step: 1,
     handleLabel: "Adjust angle of incidence",
+    handleAxis: "horizontal",
+    handlePosition: (s) => {
+      const i = (s.angleIncidenceDeg || 0) * Math.PI / 180;
+      const L = 180, cx = 480, cy = 280;
+      return [cx - L * Math.cos(i), cy - L * Math.sin(i)];
+    },
+    loupe: false,
     canvas: true,
     canvasLabel: "Sound reflection wave canvas",
     drawCanvas: (ctx, w, h, state) => {
@@ -951,6 +998,10 @@ export const mountTravellingMicroscope = makeMount(
     max: 10,
     step: 0.1,
     handleLabel: "Adjust fine focus",
-    loupe: true
+    handleAxis: "vertical",
+    handlePosition: (s) => [480, 200 + (s.focus || 0) * 8],
+    loupe: true,
+    loupeKind: "vernier",
+    loupePosition: () => [800, 130]
   }
 );
