@@ -2,72 +2,81 @@
 
 ## 1. Product Vision & Scope
 
-**OpenSchool-online** transforms a static virtual lab demo into a commercial-grade, offline-first, zero-dependency STEM learning and practical lab platform tailored for **NCERT/CBSE Class 9–12 Science (Physics, Chemistry, Biology)**.
+**OpenSchool-online** is a commercial-grade, offline-first, zero-dependency STEM learning and practical lab platform tailored for **NCERT/CBSE Class 9–12 Science (Physics, Chemistry, Biology)**.
 
 ### Core Product Pillars
 1. **Zero-Dependency Static Runtime:** 100% vanilla ES6 modules (`type="module"`), HTML5, and CSS3. No React, no build bundlers, no runtime npm packages, and no external CDNs.
-2. **Pure 2D SVG + HTML5 Canvas Craft:** High-precision, tactile 2D visual apparatus rendered with crisp vector SVG instruments and 60fps HiDPI HTML5 Canvas physics/chemistry/microscopy simulations.
-3. **5-Stage Mastery Loop:** Every topic pairs visual concept intuition with hands-on virtual experimentation, realistic fault mechanics, auto-graded practical records, and Socratic viva preparation.
-4. **Offline-First & Portable:** Full PWA Service Worker precaching, versioned IndexedDB persistence, print-ready CBSE Practical Record PDF generation, and one-click `.openschool.json` backup/restore.
-5. **Verification-First Agentic Development:** Unlimited AI token budgets are directed primarily at automated verification—deterministic math unit tests, schema/formula cross-linting, headless Playwright E2E checks, and multimodal Vision Critic scoring.
+2. **Pure 2D SVG + HiDPI Canvas 2D Craft:** Unified `viewBox="0 0 960 560"` benches with direct pointer/touch + keyboard manipulation, `110px` optical loupes for fine-scale readings, crisp vector SVG instruments, and HiDPI Canvas 2D continuous phenomena (`core/canvas_utils.js`).
+3. **5-Stage Mastery Loop:** Visual Concept Primer → Pre-Lab & Setup → Tactile Lab Bench → Practical Record & Grapher → Socratic Viva & Exam Bridge.
+4. **Offline-First & Portable:** Cache-first PWA Service Worker (`sw.js`), `manifest.webmanifest`, versioned IndexedDB persistence (`core/store.js`), print-ready A4 CBSE Practical Record PDF generation, and one-click `.openschool.json` backup/restore.
+5. **Verification-First Agentic Development:** Pure Node.js + Playwright verification pipeline (`qa/`) paired with multimodal agent visual grading (`docs/VISION_RUBRIC.md`) — zero Python dependency.
 
 ---
 
 ## 2. Non-Negotiable Architecture Rules
 
-Every autonomous agent operating on this repository must adhere to the following constraints:
-
-1. **Strict Runtime/QA Isolation:** Production code lives in `/core`, `/instruments`, `/labs`, `/docs`, `index.html`, and `sw.js`. Node.js, Python, and Playwright tooling live exclusively inside `/qa`. Runtime files must never import from `/qa`.
-2. **Engine/View/Content Separation:** Every lab is strictly partitioned into three independent artifacts:
-   * `sim.js` — Pure deterministic physics/chemistry/biology math and state machine (zero DOM, zero `window`, zero `canvas`). Must execute natively in Node.js for headless unit testing.
-   * `view.js` — Pure 2D SVG + HTML5 Canvas rendering, pointer/keyboard interactions, and procedural Web Audio foley consuming `sim.js`.
-   * `content.json` — Rationalized NCERT/CBSE concept primer, worked examples, viva rubric, and Board/JEE/NEET conceptual traps.
-3. **Shared Parametric Instrument Policy:** Agents must not hand-code one-off apparatus (ammeters, burettes, optical benches, calipers, microscopes) inside individual lab folders. Any missing instrument must first be built and visually verified inside `/instruments/`.
-4. **Single Source of Truth:** All Class 9–12 labs, chapter mappings, and sign conventions are governed by `docs/SYLLABUS_MANIFEST.json` and `AGENTS.md`. Constants and formulas in `content.json` must match `sim.js`.
-5. **Graceful Offline AI Fallback:** The Socratic Viva engine (`core/tutor_bridge.js`) supports optional local Ollama or remote API endpoints, and must always fall back seamlessly to a deterministic rubric engine when offline.
+1. **Strict Runtime/QA Isolation:** Production code lives in `/core`, `/instruments`, `/labs`, `/docs`, `index.html`, `sw.js`, and `manifest.webmanifest`. Node.js/Playwright tooling lives exclusively inside `/qa`. Zero root-level scratch scripts.
+2. **Engine/View/Content Separation:** Every lab is partitioned into `sim.js` (pure deterministic ES6 math exporting `CONSTANTS`, `createInitialState`, `step`, `evaluate`, `captureReading`, `summarize`), `view.js` (SVG + HiDPI Canvas + Web Audio foley), and `content.json` (2 worked examples, ≥ 6 viva Qs with dynamic `{{latest|result|mean.*}}` placeholders in Q & A, ≥ 3 exam traps).
+3. **Shared Parametric Instrument Policy:** Reusable hardware lives in `/instruments/<domain>/instruments.js`, returning `{ element, render, resize, destroy, getState }` — never raw `<g>` nodes.
+4. **Single Source of Truth:** All Class 9–12 labs (47 total), 55 registered instruments, chapter mappings, and sign conventions are governed by `docs/SYLLABUS_MANIFEST.json`, `AGENTS.md`, and `SPRINT_BOARD.md`.
+5. **Graceful Offline AI Fallback:** `core/tutor_bridge.js` supports optional local Ollama or OpenAI-compatible endpoints with timeout protection and always falls back cleanly to the deterministic offline rubric.
 
 ---
 
-## 3. Target Repository Architecture
-
-The directory layout is engineered for zero-conflict parallel execution across multiple AI agents:
+## 3. Repository Architecture
 
 ```text
 OpenSchool-online/
-├── MASTER_PLAN.md                   # This document — phased roadmap & factory overview
-├── AGENTS.md                        # Global constitution, NCERT conventions, agent prompts
+├── MASTER_PLAN.md                   # This document — architecture & 4-sprint roadmap
+├── AGENTS.md                        # Constitution, contracts, CLI commands & loop rules
+├── SPRINT_BOARD.md                  # Single living checkbox tracker (S1–S4 tickets)
+├── .gitattributes                   # LF line endings & binary rules
+├── .gitignore                       # Ignores qa/node_modules, qa/artifacts, qa/reports, logs
 ├── docs/
 │   ├── PRD.md                       # Product requirements & 5-stage UX specification
 │   ├── DESIGN_SYSTEM.md             # Tactile Lab Bench tokens, HiDPI Canvas & SVG craft rules
-│   └── SYLLABUS_MANIFEST.json       # Authoritative registry of Class 9–12 labs & instruments
+│   ├── QA_AND_VERIFICATION.md       # Pure Node + Playwright verification pipeline
+│   ├── VISION_RUBRIC.md             # Tool-agnostic 5-axis multimodal grading rubric
+│   └── SYLLABUS_MANIFEST.json       # Authoritative registry: 47 labs & 55 instruments
 ├── core/
-│   ├── shell.js                     # Lab shell, 5-stage tab router, responsive layout
-│   ├── store.js                     # Versioned IndexedDB wrapper + JSON export/import
-│   ├── canvas_utils.js              # HiDPI devicePixelRatio scaling & 2D drawing helpers
-│   ├── audio.js                     # Procedural Web Audio foley (clicks, hum, clinks, buzzer)
-│   ├── grapher.js                   # Interactive SVG plotter (linear regression, slope, error bars)
-│   ├── pdf_record.js                # Print-ready CBSE Practical Record layout (@media print)
-│   ├── tutor_bridge.js              # Socratic AI connector (Ollama / API / Offline Rubric)
+│   ├── app.js / app.css             # Curriculum Explorer hub & 5-stage lab host
+│   ├── shell.js                     # Lab shell, 5-stage tab router, responsive header
+│   ├── store.js                     # Versioned IndexedDB wrapper + .openschool.json backup
+│   ├── canvas_utils.js              # HiDPI DPR scaling, lifecycle & ResizeObserver helpers
+│   ├── audio.js                     # Procedural Web Audio foley
+│   ├── grapher.js                   # Interactive SVG plotter (OLS regression, error bars, outliers)
+│   ├── pdf_record.js                # Print-ready A4 CBSE Practical Record (@media print)
+│   ├── tutor_bridge.js              # Socratic tutor (Ollama / API / offline rubric)
 │   └── tokens.css                   # Visual design tokens (Tactile Lab Bench theme)
-├── instruments/                     # Reusable parametric 2D SVG + Canvas apparatus library
-│   ├── gallery.html                 # Visual showcase for QA verification of all instruments
-│   ├── electrical/                  # Ammeter, Voltmeter, Galvanometer, Rheostat, MeterBridge, WireRouter
-│   ├── optics/                      # OpticalBench, Lens, Mirror, RayTracer2D, Screen, Pins
-│   ├── chemistry/                   # Burette, ConicalFlask, Pipette, BunsenBurner, Dropper, pHStrip
-│   ├── mechanics/                   # VernierCaliper, ScrewGauge, Pendulum, SpringBalance, Stopwatch
-│   └── biology/                     # CompoundMicroscope, SlideStage, PetriDish, Respirometer
+├── instruments/
+│   ├── gallery.html / gallery.js    # Interactive QA showcase for all 55 instruments
+│   ├── instrument_math.js           # Pure precision measurement math
+│   ├── instrument_utils.js          # Shared SVG/DOM helpers
+│   ├── electrical/instruments.js    # 11 registered electrical instruments
+│   ├── optics/instruments.js        # 12 registered optics instruments
+│   ├── mechanics/instruments.js     # 13 registered mechanics & acoustics instruments
+│   ├── chemistry/instruments.js     # 11 registered chemistry instruments
+│   ├── biology/instruments.js       # 8 registered biology instruments
+│   └── physics/                     # Shared physics bench shell (view.js) & primer SVGs (primers.js)
 ├── labs/
 │   ├── physics/<lab-id>/            # { spec.json, sim.js, view.js, content.json, sim.test.mjs }
 │   ├── chemistry/<lab-id>/          # { spec.json, sim.js, view.js, content.json, sim.test.mjs }
 │   └── biology/<lab-id>/            # { spec.json, sim.js, view.js, content.json, sim.test.mjs }
 ├── qa/
-│   ├── schemas/                     # JSON Schemas for syllabus, spec.json, and content.json
-│   ├── validate_lab.mjs             # Runs unit tests + schema checks + formula cross-checks
-│   ├── capture_visuals.mjs          # Headless Playwright screenshotter (4 states + mobile)
-│   ├── vision_critic.py             # Multimodal UI/graphics grader (5-axis rubric)
-│   └── reports/                     # Auto-generated JSON pass/fail & visual critique logs
-├── sw.js                            # PWA Service Worker (100% offline precaching)
-├── manifest.webmanifest             # PWA install metadata
+│   ├── package.json                 # Dev-only Playwright + npm verification scripts
+│   ├── schema/                      # spec.schema.json & content.schema.json
+│   ├── check_imports.mjs            # ESM syntax, import/export resolution & SW precache gate
+│   ├── validate_lab.mjs             # Contract, schema & duplicate-JSON validator
+│   ├── smoke_playwright.mjs         # Zero-CDN headless Chromium smoke loader
+│   ├── capture_visuals.mjs          # 4-state HiDPI screenshotter
+│   ├── validate_vision_report.mjs   # Strict JSON report schema validator
+│   ├── core.test.mjs                # Core module tests
+│   ├── instrument_math.test.mjs     # Instrument math tests
+│   ├── tests/validate_lab.test.mjs  # QA tooling unit tests
+│   ├── artifacts/                   # Gitignored screenshots & manifests
+│   └── reports/                     # Gitignored <target-id>.vision.json reports
+├── sw.js                            # Cache-first PWA Service Worker
+├── manifest.webmanifest             # PWA install metadata & icons (Sprint 2)
 └── index.html                       # Curriculum Explorer home & progress dashboard
 ```
 
@@ -75,77 +84,29 @@ OpenSchool-online/
 
 ## 4. The 5-Stage Mastery Loop (Per Lab)
 
-Every lab in `docs/SYLLABUS_MANIFEST.json` is rendered inside `core/shell.js` with five standardized stages:
-
 | Stage | Student Experience | Technical Contract |
 | :--- | :--- | :--- |
-| **1. Concept Primer** | Diagram-first visual intuition, formula breakdown, and SI/NCERT sign conventions | Driven by `content.json` + inline schematic SVG; concise, scannable blocks |
-| **2. Pre-Lab & Setup** | Select apparatus, choose meter ranges, calibrate zero error; wrong choices trigger realistic faults (blown fuse, needle pegging, reagent spill) | Stateful component budget and fault rules defined in `sim.js` |
-| **3. Tactile Lab Bench** | Interactive 2D SVG + 60fps Canvas bench with HiDPI scaling, realistic imperfections (meniscus, parallax toggle, least count), and Web Audio foley | Consumes `/instruments/*`; supports mouse, touch, and keyboard fine-tuning |
-| **4. Practical Record** | Log readings into observation tables, compute derived quantities, plot live graphs with slope/error-bar analysis, and export a **CBSE Practical Record PDF** | Persisted in IndexedDB via `core/store.js`; formatted via `core/pdf_record.js` |
-| **5. Socratic Viva** | 5–8 adaptive viva questions referencing the student's *actual recorded readings*, plus 3 Board/JEE/NEET conceptual trap cards | `core/tutor_bridge.js` injects IndexedDB readings into LLM or offline rubric |
+| **1. Concept Primer** | Diagram-first visual intuition, formula breakdown, worked examples, SI/NCERT sign conventions | Driven by `content.json` + inline `primerDiagram()` SVG |
+| **2. Pre-Lab & Setup** | Apparatus verification, meter range/zero-error calibration, fault preview/safety gate | Persisted checklist & calibration rules from `spec.json`/`sim.js` |
+| **3. Tactile Lab Bench** | `960×560` SVG + HiDPI Canvas bench, direct drag + keyboard controls, `110px` loupe, Web Audio foley | Consumes `/instruments/<domain>/instruments.js` |
+| **4. Practical Record** | Observation table, OLS graph with slope/error bars/outliers, result + % error, A4 PDF export | Persisted in IndexedDB via `core/store.js`; printed via `core/pdf_record.js` |
+| **5. Socratic Viva** | ≥ 6 viva questions referencing student's actual readings (`{{latest\|result\|mean.*}}`) + ≥ 3 exam traps | `core/tutor_bridge.js` offline rubric + optional AI mode |
 
 ---
 
-## 5. Multi-Agent Assembly Line & Automated Gates
+## 5. Wave 0 Golden Slice Reconciliation
 
-Development is executed by five specialized agents operating in a strict **Generate → Test → Render → Vision Critique → Fix** loop (up to 3 automated retry cycles per gate before escalating to human review):
-
-| Agent | Inputs | Allowed Write Paths | Mandatory Exit Gate |
-| :--- | :--- | :--- | :--- |
-| **A1. Architect & Spec Agent** | `SYLLABUS_MANIFEST.json`, NCERT syllabus | `labs/<subj>/<id>/spec.json` | Passes `spec.schema.json` + NCERT sign-convention checklist |
-| **A2. Simulation Engine Agent** | `spec.json` | `sim.js`, `sim.test.mjs` | 100% unit test pass: conservation laws, boundary values, zero-error/least-count math, fault triggers |
-| **A3. Instrument & Visual Agent** | `spec.json`, `sim.js`, `DESIGN_SYSTEM.md` | `instruments/*` (if needed), `view.js` | Zero console errors in Playwright + **Vision Critic score $\ge 8.5/10$** |
-| **A4. Pedagogy & Content Agent** | `spec.json`, `sim.js` | `content.json` | Valid `content.schema.json` + automated cross-linter confirms constants/equations match `sim.js` |
-| **A5. Red-Team QA Agent** | Complete lab folder | `qa/reports/<lab-id>.json` | Fuzzes extreme inputs, rapid interactions, IndexedDB reload persistence, and offline Service Worker mode |
-
-### Automated Visual QA Gate (`qa/capture_visuals.mjs` + `qa/vision_critic.py`)
-1. Playwright serves the repo locally and captures **4 deterministic PNGs** per lab:
-   * `01_desktop_initial.png` (1440×900 — Stage 3 default state)
-   * `02_desktop_active.png` (1440×900 — mid-experiment after scripted interaction + logged reading)
-   * `03_desktop_fault_or_graph.png` (1440×900 — fault diagnostic state or Stage 4 plotted graph)
-   * `04_mobile_layout.png` (390×844 — portrait responsive check)
-2. `vision_critic.py` scores all 4 screenshots (1–10) against `docs/DESIGN_SYSTEM.md` across five axes:
-   * **Visual Craft & Realism**
-   * **Typography & Label Clearance** (zero overlapping or clipped text)
-   * **Physical/Scientific Visual Accuracy** (meniscus curvature, ray arrows, polarity, color shifts)
-   * **Hierarchy & Usability**
-   * **Responsive Integrity** (zero horizontal overflow at 390px)
-3. **Auto-Rejection Rule:** Any single axis $< 8$ or overall score $< 8.5$ automatically returns pixel-level defect notes to **Agent A3** for patching and re-verification.
+The three committed Wave 0 flagship labs (`status: "implemented"`) are:
+1. **Physics (Class 12):** `phy-12-meter-bridge` — *Meter Bridge: Unknown Resistance & Specific Resistance*
+2. **Chemistry (Class 12):** `chem-12-kmno4-titration` — *Redox Titration: Molarity of KMnO₄ vs Standard Oxalic Acid / Mohr's Salt* *(Note: `chem-11-acid-base-titration` is scheduled in Wave 4.)*
+3. **Biology (Class 12):** `bio-12-onion-mitosis` — *Compound Microscopy: Stages of Mitosis in Onion Root Tip*
 
 ---
 
-## 6. Phased Execution Roadmap
+## 6. 4-Sprint Execution Roadmap (Tracked in `SPRINT_BOARD.md`)
 
-### Phase 0: Constitution, Syllabus Manifest & QA Harness
-* Archive legacy demo code cleanly under `/legacy` (or migrate reusable utilities into `/core`).
-* Commit `MASTER_PLAN.md`, `AGENTS.md`, `docs/PRD.md`, `docs/DESIGN_SYSTEM.md`, and `docs/SYLLABUS_MANIFEST.json`.
-* Build `/qa` schemas, `validate_lab.mjs`, `capture_visuals.mjs`, and `vision_critic.py`.
-* **Exit Gate:** Running `node qa/validate_lab.mjs --sample` executes unit tests, captures 4 screenshots, and produces a valid Vision Critic JSON report.
-
-### Phase 1: Core Platform Shell & Instrument Kit v1
-* Implement `core/shell.js`, `core/store.js`, `core/canvas_utils.js`, `core/grapher.js`, `core/audio.js`, `core/pdf_record.js`, `core/tutor_bridge.js`, and `core/tokens.css`.
-* Build **Instrument Kit v1** inside `/instruments/` covering Physics (meters, rheostat, meter bridge, optical bench, vernier caliper, screw gauge), Chemistry (burette with meniscus loupe, conical flask, pipette, bunsen burner, test tube rack), and Biology (compound microscope with focus blur, slide stage, osmometer).
-* **Exit Gate:** `instruments/gallery.html` scores $\ge 9.0/10$ on Vision Critic across desktop and mobile.
-
-### Phase 2: Golden Vertical Slice (3 Flagship Labs)
-Run the full 5-agent assembly line on **one flagship lab per subject** to calibrate prompts, instrument APIs, and QA thresholds before parallel scaling:
-1. **Physics (Class 12):** *Meter Bridge — Unknown Resistance & Specific Resistance*
-2. **Chemistry (Class 11/12):** *Acid-Base Titration — Molarity via Burette & Indicator Endpoint*
-3. **Biology (Class 11/12):** *Compound Microscope — Mitosis in Onion Root Tip / Stomata & Plasmolysis*
-* **Exit Gate (Human Sign-Off):** End-to-end manual verification of all 3 labs, Practical Record PDF export, and offline reload persistence. Lock agent prompt templates.
-
-### Phase 3: Parallel Curriculum Factory (Class 9–12 Waves)
-Execute parallel agent batches grouped by shared instrument dependencies to eliminate merge conflicts:
-* **Wave 1 (Mechanics & Matter):** Vernier Calipers, Screw Gauge, Simple Pendulum, Spherometer, Hooke's Law, Surface Tension, Viscosity.
-* **Wave 2 (Electricity & Magnetism):** Ohm's Law, Potentiometer, Half-Deflection Galvanometer, P-N Junction & Zener Diode, AC Sonometer.
-* **Wave 3 (Optics & Waves):** Concave Mirror / Convex Lens Focal Length ($u$-$v$ & $1/u$-$1/v$ graphs), Glass Prism Deviation, Travelling Microscope, Young's Double Slit / Diffraction.
-* **Wave 4 (Chemistry):** Systematic Salt Analysis (wet/dry tests, flame & precipitate visuals), Rate of Reaction ($\text{Na}_2\text{S}_2\text{O}_3 + \text{HCl}$), Colloidal Sols, Enthalpy of Dissolution, Organic Functional Group Tests.
-* **Wave 5 (Biology):** Potato Osmometer, Photosynthesis Rate, Pollen Germination, DNA Isolation Simulation, Mendelian Inheritance & Pedigree Lab, Plant/Animal Tissue Slides.
-* **Exit Gate:** 100% of labs pass all 5 automated QA gates (Unit Tests, Schema/Formula Linter, Playwright E2E, Vision Critic $\ge 8.5/10$, Red-Team Fuzzing).
-
-### Phase 4: Productization, Offline PWA & Release Audit
-* Build `index.html` Curriculum Explorer (filters by Class 9/10/11/12, Subject, Chapter, Practical vs. Concept, plus IndexedDB mastery progress rings).
-* Wire `sw.js` and `manifest.webmanifest` for full offline PWA installation.
-* Add one-click `.openschool.json` backup/restore and batch Practical Record PDF export for classroom/self-study workflows.
-* Execute full-repo Lighthouse, accessibility, and zero-network-mode Playwright audit.
+- **Sprint 0 — Hygiene, Hardened Verification & Governance *(Complete)*:** Remove root scratch/obsolete Python QA, add `.gitattributes`, build `check_imports.mjs` + `smoke_playwright.mjs` + `validate_vision_report.mjs`, update `AGENTS.md` / `VISION_RUBRIC.md` / `QA_AND_VERIFICATION.md` / `MASTER_PLAN.md`, and author `SPRINT_BOARD.md`.
+- **Sprint 1 — Unblock & Full-Upgrade Wave 0 + Wave 1 (14 Labs):** Rebuild `instruments/mechanics/instruments.js` + `mountDigitalStopwatch`, eliminate `physics/apparatus.js` broken shims, fix every scientific/visual/viva/QA defect in all 3 Wave 0 + 11 Wave 1 labs, add direct drag + loupe + HiDPI Canvas upgrades, and pass `npm --prefix qa run verify` + Vision Rubric on all 14 labs.
+- **Sprint 2 — Core Shell, Curriculum Explorer & Cache-First Offline PWA:** Fix `store.js` (`onversionchange` & backup validation), `grapher.js` (error bars, outliers, print fit line), `pdf_record.js` (`display: none` print isolation + batch export), `audio.js` mute persistence, `tutor_bridge.js` AI UI + timeout, `shell.js` navigation/a11y, `app.js` hub (filters, search, progress rings, 5-dots, live offline status, `.openschool.json` backup/restore), `manifest.webmanifest` + icons, and switch `sw.js` to cache-first.
+- **Sprint 3 — Instrument Kit v2 (All 55 Registered Instruments):** Fix all defects in the 20 existing loadable instruments, promote `ConvexLens` standalone, build all 21 missing instruments across all 5 domains, unify `960×560` craft + direct manipulation + `110px` loupe, showcase all 55 in `instruments/gallery.html`, and pass Vision Rubric `≥ 9.0/10`.
+- **Sprint 4 — Waves 2–5 Curriculum Factory (33 Remaining Labs):** Build Wave 2 Electricity & Magnetism (7 labs), Wave 3 Optics & Waves (8 labs), Wave 4 Chemistry (10 labs incl. `chem-11-acid-base-titration`), and Wave 5 Biology (8 labs), culminating in full-repo Lighthouse, WCAG AA, and airplane-mode PWA release audit.

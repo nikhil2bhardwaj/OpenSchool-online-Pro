@@ -1,6 +1,9 @@
 qa/node_modules/
 qa/artifacts/
 qa/reports/
+.opencode/cache/
+tmpout.txt
+*.log
 .env
 __pycache__/
 *.pyc
