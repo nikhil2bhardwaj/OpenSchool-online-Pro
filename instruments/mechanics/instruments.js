@@ -610,6 +610,8 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   }
 
   let state = { timeS: 0, running: false, laps: [], _baseElapsed: null, _baseTime: 0, ...initialState };
+  let lcdEl = null;
+  let crownEl = null;
   const host = document.createElement("div");
   host.className = "instrument-svg-host";
   host.style.position = "relative";
@@ -625,12 +627,12 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   canvas.className = "mech-canvas";
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Digital stopwatch chronometer face");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;";
   host.append(canvas);
 
   const svgHost = document.createElement("div");
   svgHost.style.position = "relative";
-  svgHost.style.zIndex = "2";
+  svgHost.style.zIndex = "1";
   host.append(svgHost);
 
   function drawCanvas(ctx, w, h, state, elapsedMs) {
@@ -645,7 +647,15 @@ export function mountDigitalStopwatch(container, initialState = {}) {
       state._baseElapsed = null;
     }
 
-    const cx = 480, cy = 210, r = 52;
+    // keep visible SVG LCD live while running
+    if (lcdEl) {
+      try { lcdEl.textContent = formatTime(state.timeS); } catch {}
+    }
+    if (crownEl) {
+      try { crownEl.setAttribute("aria-valuenow", String(state.timeS)); crownEl.setAttribute("aria-valuetext", formatTime(state.timeS)); } catch {}
+    }
+
+    const cx = 360, cy = 210, r = 52;
     // graduation ticks
     ctx.strokeStyle = getCssVar("--inst-ink", "");
     ctx.lineWidth = 1;
@@ -676,12 +686,6 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     ctx.beginPath();
     ctx.arc(cx + Math.cos(ang) * (r - 3), cy + Math.sin(ang) * (r - 3), 2.2, 0, Math.PI * 2);
     ctx.fill();
-    // digital LCD readout on canvas (inside bezel)
-    ctx.fillStyle = getCssVar("--accent-primary", "");
-    ctx.font = "700 26px ui-monospace, SFMono-Regular, Consolas, monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(formatTime(state.timeS), 480, 210);
   }
 
   let canvasLifecycle = null;
@@ -788,13 +792,14 @@ export function mountDigitalStopwatch(container, initialState = {}) {
       instrumentTitle("DIGITAL STOPWATCH", "0.01 s RESOLUTION"),
       rect(300, 150, 360, 120, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       rect(320, 170, 320, 80, { rx: 8, fill: "var(--bg-app)", stroke: "var(--accent-primary)", "stroke-width": 2 }),
-      text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
-      rect(680, 150, 250, 260, { rx: 12, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      (() => { const t = text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }); lcdEl = t; return t; })(),
+      rect(680, 150, 250, 200, { rx: 12, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       text("LAP MEMORY", 805, 175, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }),
       ...lapLines
     );
     // crown plunger handle (real hardware) at top of stopwatch
     const crown = document.createElementNS(SVG_NS, "g");
+    crownEl = crown;
     crown.setAttribute("data-interactive-handle", "");
     crown.setAttribute("transform", "translate(480,120)");
     const crownCirc = document.createElementNS(SVG_NS, "circle");
@@ -827,17 +832,15 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   }
 
   const keyHandler = (e) => {
-    if (e.code === "Space") { e.preventDefault(); state.running ? stop() : start(); }
+    const target = e && e.target;
+    const tag = target && target.tagName ? String(target.tagName).toLowerCase() : "";
+    if (tag === "button" || tag === "input" || tag === "select" || tag === "textarea") return;
+    if (e.code === "Space" || e.key === " ") { e.preventDefault(); state.running ? stop() : start(); }
     else if (e.key === "l" || e.key === "L") { e.preventDefault(); lap(); }
     else if (e.key === "r" || e.key === "R") { e.preventDefault(); reset(); }
   };
   host.tabIndex = 0;
   host.addEventListener("keydown", keyHandler);
-
-  // crown keyboard shortcuts
-  // (attached after crown exists? crown created in render; use host-level only + delegate)
-  // Add listener to svgHost for crown focus too.
-  svgHost.addEventListener("keydown", keyHandler);
 
   state.running = Boolean(state.running);
   render();
@@ -849,7 +852,6 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     resize() { if (canvasLifecycle) canvasLifecycle.resize(); },
     destroy() {
       host.removeEventListener("keydown", keyHandler);
-      svgHost.removeEventListener("keydown", keyHandler);
       if (canvasResizeDisconnect) canvasResizeDisconnect();
       if (canvasLifecycle) canvasLifecycle.destroy();
       for (const c of handleCleanups) { try { c(); } catch {} }

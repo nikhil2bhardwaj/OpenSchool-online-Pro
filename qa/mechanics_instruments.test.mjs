@@ -553,3 +553,98 @@ test("canvas color assignments never use raw var()/empty/hex/rgba", () => {
   assert.equal(bad.length, 0, `bad canvas color assignments: ${bad.join(", ")}`);
   assert.ok(recorded.length > 0, "expected some canvas color assignments");
 });
+test('S1-02 stopwatch destroy drops listeners, RO and rAF', () => {
+  globalThis.requestAnimationFrame = (cb) => { const id = (globalThis.__rafQueue || []).length + 1; (globalThis.__rafQueue = globalThis.__rafQueue || []).push(cb); return id; };
+  globalThis.cancelAnimationFrame = (id) => { globalThis.__rafCanceled = (globalThis.__rafCanceled || 0) + 1; };
+  const beforeRo = globalThis.__roDisconnects || 0;
+  const beforeRaf = globalThis.__rafCanceled || 0;
+  const c = document.createElement('div');
+  const inst = mod.mountDigitalStopwatch(c, {});
+  const host = inst.element;
+  inst.destroy();
+  const afterKey = (host._listeners.get('keydown') || []).length;
+  assert.equal(afterKey, 0);
+  assert.ok((globalThis.__roDisconnects || 0) > beforeRo);
+  assert.ok((globalThis.__rafCanceled || 0) > beforeRaf);
+});
+
+test('S1-02 stopwatch lap entries format split deltas', () => {
+  const c = document.createElement('div');
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  inst.render({ timeS: 1.25, running: false });
+  const keyListeners = inst.element._listeners.get('keydown') || [];
+  keyListeners.forEach((fn) => fn({ code: 'KeyL', key: 'L', preventDefault() {} }));
+  const texts = c.querySelectorAll('text').map((t) => t.textContent);
+  assert.ok(texts.some((t) => /\+\d{2}:\d{2}\.\d{2}/.test(t)), texts.join(' | '));
+  inst.destroy();
+});
+
+test('S1-02 stopwatch bubbling keydown fires once', () => {
+  const c = document.createElement('div');
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  const host = inst.element;
+  const beforeRunning = inst.getState().running;
+  const spaceEvt = { code: 'Space', key: ' ', target: { tagName: 'g' }, preventDefault() {} };
+  const listeners = host._listeners.get('keydown') || [];
+  listeners.forEach((fn) => fn(spaceEvt));
+  assert.notEqual(inst.getState().running, beforeRunning);
+  const lapsBefore = inst.getState().laps.length;
+  const lEvt = { code: 'KeyL', key: 'L', target: { tagName: 'g' }, preventDefault() {} };
+  listeners.forEach((fn) => fn(lEvt));
+  assert.equal(inst.getState().laps.length, lapsBefore + 1);
+  inst.destroy();
+});
+
+test('S1-02 stopwatch rAF updates needle and LCD text', () => {
+  const queue = [];
+  const origCreate = document.createElement;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  document.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (String(tag).toLowerCase() === 'canvas') {
+      const recs = [];
+      const ctx = {
+        fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {},
+        quadraticCurveTo() {}, stroke() {}, fill() {}, arc(x, y, r) { recs.push({ x, y, r }); }, fillText() {},
+        strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, rect() {},
+        strokeText() {}, strokeStyle: '', fillStyle: '', lineWidth: 1, font: '', globalAlpha: 1
+      };
+      el.getContext = () => ctx;
+      el._recs = recs;
+      el._arcs = recs;
+      el.clientWidth = 300;
+      el.clientHeight = 120;
+    }
+    return el;
+  };
+
+  const c = document.createElement('div');
+  const inst = mod.mountDigitalStopwatch(c, { timeS: 0, running: false });
+  inst.render({ running: true });
+  const canvas = c.querySelectorAll('canvas')[0];
+  const runFrame = (ts) => { const cb = queue.shift(); if (cb) cb(ts); };
+  const t0 = performance.now();
+  canvas._arcs.length = 0;
+  runFrame(t0 + 100);
+  const time1 = inst.getState().timeS;
+  const arcs1 = canvas._arcs.map((a) => JSON.stringify(a)).join('|');
+  const lcd1 = c.querySelectorAll('text').map((t) => t.textContent).join('|');
+  canvas._arcs.length = 0;
+  runFrame(t0 + 600);
+  const time2 = inst.getState().timeS;
+  const arcs2 = canvas._arcs.map((a) => JSON.stringify(a)).join('|');
+  const lcd2 = c.querySelectorAll('text').map((t) => t.textContent).join('|');
+
+  document.createElement = origCreate;
+  globalThis.requestAnimationFrame = origRaf;
+  globalThis.cancelAnimationFrame = origCancel;
+  assert.ok(time2 > time1, 'time should advance');
+  assert.notEqual(arcs1, arcs2, 'needle coords should change');
+  assert.notEqual(lcd1, lcd2, 'LCD text should change');
+
+  inst.render({ running: false });
+  inst.destroy();
+});
