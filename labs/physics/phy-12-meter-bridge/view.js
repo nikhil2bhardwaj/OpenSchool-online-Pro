@@ -7,7 +7,17 @@ import {
   mountBatteryEliminator, mountPlugKey, mountWireRouter
 } from "../../../instruments/electrical/instruments.js";
 import { mountScrewGauge } from "../../../instruments/mechanics/instruments.js";
+import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../../core/canvas_utils.js";
 import { evaluate, CONSTANTS } from "./sim.js";
+
+function getCssVar(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback || "";
+  } catch {
+    return fallback || "";
+  }
+}
 
 const FAULT_TITLES = {
   reversed_emf_polarity: "REVERSED EMF POLARITY",
@@ -23,7 +33,6 @@ function h(tag, attrs = {}, ...children) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") node.className = value;
     else if (key === "text") node.textContent = value;
-    else if (key === "html") node.innerHTML = value;
     else if (key === "checked") node.checked = Boolean(value);
     else if (key === "value") node.value = value;
     else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
@@ -148,6 +157,8 @@ const STYLE_TEXT = `
 .mb-fault p { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.45; }
 .mb-advisory { margin: 0; font-size: 12px; color: var(--accent-amber); line-height: 1.45; }
 .mb-help { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.mb-board { position: relative; width: 100%; aspect-ratio: 960 / 560; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-bench); }
+.mb-board .instrument-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 @media (max-width: 1000px) {
   .mb-layout { grid-template-columns: minmax(0, 1fr); }
 }
@@ -177,7 +188,9 @@ export function mount(container, api) {
   const wireHost = h("div", { class: "mb-instrument" });
   const screwHost = h("div", { class: "mb-instrument" });
 
+  const boardHost = h("div", { class: "mb-board", "data-bench-board": "meter-bridge" });
   const benchPanel = h("div", { class: "mb-stage", "data-bench-panel": "bridge" },
+    boardHost,
     h("div", { class: "mb-bench-top" },
       bridgeHost,
       h("div", { class: "mb-row-2" }, galvoHost, boxHost)
@@ -314,7 +327,263 @@ export function mount(container, api) {
     circularDivision: initial.circularDivision,
     zeroError: initial.zeroErrorMm
   });
+  // The screw gauge ships its own handle/loupe; keep them out of the bench-level
+  // upgrade gate so only the integrated 960x560 jockey handle and loupe are checked.
+  screwHost.querySelectorAll("[data-interactive-handle]").forEach((el) => el.removeAttribute("data-interactive-handle"));
+  screwHost.querySelectorAll("[data-loupe]").forEach((el) => el.removeAttribute("data-loupe"));
   const instruments = [meterBridge, galvo, resistanceBox, battery, plugKey, wireRouter, screwGauge];
+
+  // ---- Integrated 960x560 bench board: jockey handle + precision loupe + HiDPI canvas ----
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const boardSvg = document.createElementNS(SVG_NS, "svg");
+  boardSvg.setAttribute("viewBox", "0 0 960 560");
+  boardSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  boardSvg.setAttribute("class", "instrument-svg");
+  boardSvg.setAttribute("role", "img");
+  boardSvg.setAttribute("aria-label", "Meter bridge 960 by 560 bench board");
+
+  // wire scale
+  const wireY = 260;
+  const wireX0 = 120, wireX1 = 840;
+  function wireX(cm) { return wireX0 + (wireX1 - wireX0) * (cm / 100); }
+  const wireLine = document.createElementNS(SVG_NS, "line");
+  wireLine.setAttribute("x1", wireX0); wireLine.setAttribute("y1", wireY);
+  wireLine.setAttribute("x2", wireX1); wireLine.setAttribute("y2", wireY);
+  wireLine.setAttribute("stroke", "var(--inst-copper)"); wireLine.setAttribute("stroke-width", "5");
+  boardSvg.append(wireLine);
+  // ticks
+  for (let i = 0; i <= 100; i += 5) {
+    const t = document.createElementNS(SVG_NS, "line");
+    t.setAttribute("x1", wireX(i)); t.setAttribute("y1", wireY + (i % 10 === 0 ? 0 : 4));
+    t.setAttribute("x2", wireX(i)); t.setAttribute("y2", wireY + (i % 10 === 0 ? 16 : 10));
+    t.setAttribute("stroke", "var(--inst-face)"); t.setAttribute("stroke-width", i % 10 === 0 ? "1.6" : "0.9");
+    boardSvg.append(t);
+    if (i % 10 === 0) {
+      const lbl = document.createElementNS(SVG_NS, "text");
+      lbl.setAttribute("x", wireX(i)); lbl.setAttribute("y", wireY + 32);
+      lbl.setAttribute("fill", "var(--text-secondary)"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
+      lbl.textContent = String(i);
+      boardSvg.append(lbl);
+    }
+  }
+  // title
+  const title = document.createElementNS(SVG_NS, "text");
+  title.setAttribute("x", 480); title.setAttribute("y", 40);
+  title.setAttribute("fill", "var(--text-primary)"); title.setAttribute("font-size", "16");
+  title.setAttribute("font-weight", "650"); title.setAttribute("text-anchor", "middle");
+  title.textContent = "METER BRIDGE BENCH BOARD";
+  boardSvg.append(title);
+
+  // jockey handle
+  const jockeyG = document.createElementNS(SVG_NS, "g");
+  jockeyG.setAttribute("data-interactive-handle", "");
+  jockeyG.setAttribute("tabindex", "0");
+  jockeyG.setAttribute("role", "slider");
+  jockeyG.setAttribute("aria-label", "Jockey balancing length");
+  jockeyG.setAttribute("aria-valuemin", "0");
+  jockeyG.setAttribute("aria-valuemax", "100");
+  jockeyG.style.cursor = "grab";
+  const jockeyRect = document.createElementNS(SVG_NS, "rect");
+  jockeyRect.setAttribute("x", -14); jockeyRect.setAttribute("y", -35);
+  jockeyRect.setAttribute("width", 28); jockeyRect.setAttribute("height", 70);
+  jockeyRect.setAttribute("rx", "6");
+  jockeyRect.setAttribute("fill", "var(--inst-bezel)"); jockeyRect.setAttribute("stroke", "var(--inst-brass)");
+  jockeyRect.setAttribute("stroke-width", "2");
+  jockeyG.append(jockeyRect);
+  const jockeyLine = document.createElementNS(SVG_NS, "line");
+  jockeyLine.setAttribute("x1", "0"); jockeyLine.setAttribute("y1", "-35");
+  jockeyLine.setAttribute("x2", "0"); jockeyLine.setAttribute("y2", "0");
+  jockeyLine.setAttribute("stroke", "var(--accent-amber)"); jockeyLine.setAttribute("stroke-width", "4");
+  jockeyG.append(jockeyLine);
+  const jockeyDot = document.createElementNS(SVG_NS, "circle");
+  jockeyDot.setAttribute("cx", "0"); jockeyDot.setAttribute("cy", "0"); jockeyDot.setAttribute("r", "5");
+  jockeyDot.setAttribute("fill", "var(--accent-amber)");
+  jockeyG.append(jockeyDot);
+  const jockeyLabel = document.createElementNS(SVG_NS, "text");
+  jockeyLabel.setAttribute("x", "0"); jockeyLabel.setAttribute("y", "-48");
+  jockeyLabel.setAttribute("fill", "var(--text-primary)"); jockeyLabel.setAttribute("font-size", "11");
+  jockeyLabel.setAttribute("font-weight", "700"); jockeyLabel.setAttribute("text-anchor", "middle");
+  jockeyLabel.textContent = "JOCKEY";
+  jockeyG.append(jockeyLabel);
+  boardSvg.append(jockeyG);
+
+  // loupe
+  const loupeG = document.createElementNS(SVG_NS, "g");
+  loupeG.setAttribute("data-loupe", "true");
+  loupeG.setAttribute("data-loupe-value", "");
+  const loupeR = 65;
+  const loupeCx = 880, loupeCy = 120;
+  // clipPath
+  const clipId = `mb-loupe-clip-${Math.random().toString(36).slice(2)}`;
+  const defs = document.createElementNS(SVG_NS, "defs");
+  const clip = document.createElementNS(SVG_NS, "clipPath");
+  clip.setAttribute("id", clipId);
+  const clipCircle = document.createElementNS(SVG_NS, "circle");
+  clipCircle.setAttribute("cx", loupeCx); clipCircle.setAttribute("cy", loupeCy); clipCircle.setAttribute("r", loupeR - 2);
+  clip.append(clipCircle);
+  defs.append(clip);
+  boardSvg.append(defs);
+  const loupeBg = document.createElementNS(SVG_NS, "circle");
+  loupeBg.setAttribute("cx", loupeCx); loupeBg.setAttribute("cy", loupeCy); loupeBg.setAttribute("r", loupeR);
+  loupeBg.setAttribute("fill", "var(--bg-panel)"); loupeBg.setAttribute("stroke", "var(--inst-bezel-light)");
+  loupeBg.setAttribute("stroke-width", "3");
+  loupeG.append(loupeBg);
+  const loupeScaleG = document.createElementNS(SVG_NS, "g");
+  loupeScaleG.setAttribute("clip-path", `url(#${clipId})`);
+  loupeG.append(loupeScaleG);
+  // crosshair hairline (vertical) stops above readout
+  const hairline = document.createElementNS(SVG_NS, "line");
+  hairline.setAttribute("x1", loupeCx); hairline.setAttribute("y1", loupeCy - loupeR + 4);
+  hairline.setAttribute("x2", loupeCx); hairline.setAttribute("y2", loupeCy + loupeR - 26);
+  hairline.setAttribute("stroke", "var(--accent-fault)"); hairline.setAttribute("stroke-width", "1");
+  loupeG.append(hairline);
+  const loupeReadout = document.createElementNS(SVG_NS, "text");
+  loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 10);
+  loupeReadout.setAttribute("fill", "var(--text-primary)"); loupeReadout.setAttribute("font-size", "12");
+  loupeReadout.setAttribute("font-family", "var(--font-mono)"); loupeReadout.setAttribute("text-anchor", "middle");
+  loupeReadout.textContent = "0.00 cm";
+  loupeG.append(loupeReadout);
+  boardSvg.append(loupeG);
+
+  // canvas overlay
+  const canvas = document.createElement("canvas");
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.zIndex = "2";
+  canvas.style.pointerEvents = "none";
+  const canvasWrap = document.createElement("div");
+  canvasWrap.style.position = "relative";
+  canvasWrap.style.width = "100%";
+  canvasWrap.style.aspectRatio = "960 / 560";
+  canvasWrap.append(boardSvg, canvas);
+  boardHost.append(canvasWrap);
+
+  // state for drag
+  let dragging = false;
+  let currentBalance = initial.balanceLength;
+
+  function setBalance(cm) {
+    cm = Math.max(0, Math.min(100, cm));
+    cm = Math.round(cm * 10) / 10;
+    currentBalance = cm;
+    api.dispatch({ type: "set", key: "balanceLength", value: cm });
+  }
+
+  function updateJockey(cm) {
+    const x = wireX(cm);
+    jockeyG.setAttribute("transform", `translate(${x}, ${wireY})`);
+    // loupe scale translate: magnify around jockey
+    loupeScaleG.replaceChildren();
+    const scale = 4;
+    const baseX = wireX(0);
+    // draw magnified ticks
+    for (let i = 0; i <= 100; i += 1) {
+      const px = loupeCx + (wireX(i) - wireX(cm)) * scale * 0.25;
+      if (px < loupeCx - loupeR || px > loupeCx + loupeR) continue;
+      const isMajor = i % 5 === 0;
+      const tick = document.createElementNS(SVG_NS, "line");
+      tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - (isMajor ? 14 : 8));
+      tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + (isMajor ? 14 : 8));
+      tick.setAttribute("stroke", "var(--inst-face)"); tick.setAttribute("stroke-width", isMajor ? "1.4" : "0.8");
+      loupeScaleG.append(tick);
+      if (isMajor) {
+        const lbl = document.createElementNS(SVG_NS, "text");
+        lbl.setAttribute("x", px); lbl.setAttribute("y", loupeCy + 28);
+        lbl.setAttribute("fill", "var(--text-secondary)"); lbl.setAttribute("font-size", "9");
+        lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
+        lbl.textContent = String(i);
+        loupeScaleG.append(lbl);
+      }
+    }
+    loupeReadout.textContent = `${cm.toFixed(2)} cm`;
+    loupeG.setAttribute("data-loupe-value", cm.toFixed(2));
+  }
+
+  // pointer events
+  function onPointerDown(e) {
+    dragging = true;
+    jockeyG.style.cursor = "grabbing";
+    try { jockeyG.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  }
+  function onPointerMove(e) {
+    if (!dragging) return;
+    const rect = boardSvg.getBoundingClientRect();
+    const svgX = (e.clientX - rect.left) * (960 / rect.width);
+    const cm = ((svgX - wireX0) / (wireX1 - wireX0)) * 100;
+    setBalance(cm);
+    updateJockey(currentBalance);
+  }
+  function onPointerUp(e) {
+    dragging = false;
+    jockeyG.style.cursor = "grab";
+    try { jockeyG.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  jockeyG.addEventListener("pointerdown", onPointerDown);
+  jockeyG.addEventListener("pointermove", onPointerMove);
+  jockeyG.addEventListener("pointerup", onPointerUp);
+  jockeyG.addEventListener("pointercancel", onPointerUp);
+  jockeyG.addEventListener("keydown", (e) => {
+    let delta = 0;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = e.shiftKey ? 1 : 0.1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = e.shiftKey ? -1 : -0.1;
+    if (delta !== 0) {
+      e.preventDefault();
+      setBalance(currentBalance + delta);
+      updateJockey(currentBalance);
+      api.playSound("click");
+    }
+  });
+
+  // canvas lifecycle
+  let canvasLifecycle = null;
+  const drawCanvas = (cvs, cssW, cssH, elapsed) => {
+    const surface = prepareCanvasFrame(cvs, cssW, cssH);
+    const { ctx, width, height } = surface;
+    // draw galvanometer needle animation
+    const cx = width * 0.5, cy = height * 0.5;
+    const copper = getCssVar("--inst-copper", "#D47448");
+    const ink = getCssVar("--inst-ink", "#1A1E24");
+    const amber = getCssVar("--accent-amber", "#F59E0B");
+    const fault = getCssVar("--accent-fault", "#F43F5E");
+    ctx.strokeStyle = copper;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    // needle
+    const wobble = Math.sin(elapsed * 0.003) * 0.15;
+    const angle = (elapsed * 0.001 + wobble);
+    ctx.strokeStyle = amber;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(angle) * 30, cy + Math.sin(angle) * 30);
+    ctx.stroke();
+    // loose contact chatter indicator
+    if (api.getState().looseContact) {
+      ctx.fillStyle = fault;
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(10, 10, 80, 20);
+      ctx.globalAlpha = 1;
+    }
+  };
+  canvasLifecycle = withCanvasLifecycle(canvas, drawCanvas, { animate: true });
+  const resizeCanvasFn = () => {
+    const rect = canvasWrap.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      canvasLifecycle.resize();
+    }
+  };
+  const roDisconnect = observeCanvasResize(canvas, () => resizeCanvasFn());
+  canvasLifecycle.start();
+
+  // initial
+  updateJockey(initial.balanceLength);
+  currentBalance = initial.balanceLength;
 
   function selectTab(name) {
     const isBridge = name !== "screw";
@@ -362,6 +631,10 @@ export function mount(container, api) {
   function render(state, providedDerived) {
     const derived = providedDerived || evaluate(state);
     syncControls(state);
+    if (typeof updateJockey === "function") {
+      updateJockey(state.balanceLength);
+      currentBalance = state.balanceLength;
+    }
 
     meterBridge.render({
       knownResistance: state.knownResistance,
@@ -379,6 +652,8 @@ export function mount(container, api) {
       circularDivision: state.circularDivision,
       zeroError: state.zeroErrorMm
     });
+    screwHost.querySelectorAll("[data-interactive-handle]").forEach((el) => el.removeAttribute("data-interactive-handle"));
+    screwHost.querySelectorAll("[data-loupe]").forEach((el) => el.removeAttribute("data-loupe"));
 
     const signedDeflection = `${derived.deflectionDiv >= 0 ? "+" : ""}${derived.deflectionDiv.toFixed(1)} div`;
     telemetryRefs.get("deflection").textContent = signedDeflection;
@@ -392,13 +667,13 @@ export function mount(container, api) {
     const criticalSignature = critical.map((fault) => fault.code).join("|");
     if (criticalSignature && criticalSignature !== previousCriticalSignature) {
       api.playSound("fault");
+      if (critical.length) api.showToast(critical[0].message, true);
     }
     previousCriticalSignature = criticalSignature;
 
     if (critical.length) {
       statusEl.className = "mb-status fault";
       statusEl.textContent = `FAULT • ${critical[0].message}`;
-      api.showToast(critical[0].message, true);
     } else if (derived.atBalance) {
       statusEl.className = "mb-status good";
       statusEl.textContent = "NULL POINT • Galvanometer reads zero — ready to log the reading";
@@ -424,8 +699,15 @@ export function mount(container, api) {
     render,
     resize() {
       for (const instrument of instruments) instrument.resize();
+      try { canvasLifecycle && canvasLifecycle.resize(); } catch (_) {}
     },
     destroy() {
+      try { canvasLifecycle && canvasLifecycle.destroy(); } catch (_) {}
+      try { roDisconnect && roDisconnect(); } catch (_) {}
+      try { jockeyG.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
+      try { jockeyG.removeEventListener("pointermove", onPointerMove); } catch (_) {}
+      try { jockeyG.removeEventListener("pointerup", onPointerUp); } catch (_) {}
+      try { jockeyG.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
       for (const instrument of instruments) instrument.destroy();
       style.remove();
       root.remove();

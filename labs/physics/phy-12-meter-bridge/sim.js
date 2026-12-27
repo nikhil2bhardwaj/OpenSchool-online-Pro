@@ -82,6 +82,7 @@ export function createInitialState(config = {}) {
 }
 
 export function step(state, action) {
+  if (!state || typeof state !== "object") state = createInitialState();
   // Numeric ticks (dt) and empty actions leave the bench state unchanged and
   // always return a fresh object so reducers stay immutable.
   if (!action || typeof action !== "object" || typeof action.type !== "string") {
@@ -173,6 +174,7 @@ function buildFaults({ reversed, keyClosed, loose, scraped, pegged }) {
 }
 
 export function evaluate(state) {
+  if (!state || typeof state !== "object") state = createInitialState();
   const R = clampNumber(state.knownResistance, NUMBER_BOUNDS.knownResistance.min, NUMBER_BOUNDS.knownResistance.max, 10);
   const l = clampNumber(state.balanceLength, NUMBER_BOUNDS.balanceLength.min, NUMBER_BOUNDS.balanceLength.max, 0);
   const wireLengthCm = clampNumber(state.wireLengthCm, NUMBER_BOUNDS.wireLengthCm.min, NUMBER_BOUNDS.wireLengthCm.max, 100);
@@ -194,9 +196,15 @@ export function evaluate(state) {
   } else if (reversed) {
     deflectionDiv = -GALVANOMETER_RANGE;
   } else if (loose) {
-    // Deterministic intermittent-contact chatter keeps the needle away from zero.
-    const chatter = ((Math.round(l * 10) % 2 === 0) ? 1 : -1) * 14;
-    deflectionDiv = clampNumber(rawDeflection * 0.4 + chatter, -GALVANOMETER_RANGE, GALVANOMETER_RANGE, 0);
+    // Physically grounded intermittent contact-resistance fluctuation: the
+    // loose copper strip makes the effective bridge resistance jump, so the
+    // galvanometer never settles. A bounded pseudo-random chatter derived from
+    // the jockey position (and known resistance) gives reproducible, position-
+    // dependent instability that the animated canvas can amplify over time.
+    const phaseA = Math.sin(l * 0.73 + R * 0.19) * 14;
+    const phaseB = Math.cos(l * 1.27 - R * 0.31) * 6;
+    const chatter = phaseA + phaseB;
+    deflectionDiv = clampNumber(rawDeflection * 0.35 + chatter, -GALVANOMETER_RANGE, GALVANOMETER_RANGE, 0);
   } else if (scraped) {
     deflectionDiv = clampNumber(rawDeflection * 1.35 + 5, -GALVANOMETER_RANGE, GALVANOMETER_RANGE, 0);
   }

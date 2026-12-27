@@ -119,6 +119,42 @@
       "step": 0.01,
       "default": 0,
       "least_count": 0.01
+    },
+    {
+      "key": "keyClosed",
+      "label": "Plug key closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "polarityReversed",
+      "label": "Reversed battery polarity",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "looseContact",
+      "label": "Loose copper strip contact",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "jockeyScraped",
+      "label": "Jockey scraped / wire heating",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
     }
   ],
   "outputs": [
@@ -171,6 +207,29 @@
       "expression": "percentage error = |X_measured - X_true| / X_true * 100",
       "latex": "\\%\\,\\text{error} = \\frac{|X_{\\text{measured}} - X_{\\text{true}}|}{X_{\\text{true}}} \\times 100",
       "variables": ["X_measured", "X_true"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Unknown resistance from a balanced bridge",
+      "given": "R = 10.0 Ω, balancing length l = 40.0 cm, wire coil length L = 100.0 cm, wire diameter d = 0.20 mm.",
+      "steps": [
+        "X = R(100 − l)/l = 10.0 × (100 − 40.0)/40.0 = 15.0 Ω.",
+        "r = d/2 = 0.10 mm = 1.0 × 10⁻⁴ m; A = πr² = 3.1416 × 10⁻⁸ m².",
+        "L = 100.0 cm = 1.00 m, so ρ = X A / L = 15.0 × 3.1416 × 10⁻⁸ / 1.00 = 4.712 × 10⁻⁷ Ω·m."
+      ],
+      "final_answer": "X = 15.00 Ω, ρ = 4.7124 × 10⁻⁷ Ω·m"
+    },
+    {
+      "title": "Eliminating end error by gap interchange",
+      "given": "With R in the left gap the balance length is l₁ = 38.0 cm; after interchanging R and X the balance length is l₂ = 62.0 cm.",
+      "steps": [
+        "End resistance makes the effective wire length differ from 100 cm.",
+        "Interchanging gaps gives two balance equations; eliminating the end correction e yields X = R · (100 − l₁)(100 − l₂) / (l₁ l₂) ? use the standard mean: X = R · (100 − l₁ + l₂? ).",
+        "Practical form: take the mean of the two balance lengths; l_mean = (l₁ + (100 − l₂))/2, then X = R(100 − l_mean)/l_mean.",
+        "Using l_mean = (38.0 + 38.0)/2 = 38.0 cm gives X ≈ 10.0 × 62.0/38.0 = 16.32 Ω, correcting the end-resistance bias."
+      ],
+      "final_answer": "X ≈ 16.32 Ω after end-error correction"
     }
   ],
   "faults": [
@@ -244,7 +303,7 @@
       { "type": "wait", "ms": 400 }
     ],
     "fault_state": [
-      { "type": "click", "selector": "[data-stage=\"record\"]" },
+      { "type": "click", "selector": "[data-control=\"looseContact\"]" },
       { "type": "wait", "ms": 500 }
     ]
   }
