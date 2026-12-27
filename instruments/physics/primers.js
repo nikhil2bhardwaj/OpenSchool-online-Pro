@@ -72,11 +72,11 @@ function vernier() {
   }
   root.append(
     line(zeroX, 184, zeroX, 282, { stroke: "var(--accent-positive)", "stroke-width": 2 }),
-    label("vernier zero", zeroX + 8, 292, { fill: "var(--accent-positive)", "font-size": 12 }),
-    arrow(120, 320, 120, 254, "var(--accent-fault)"),
-    label("ZE: subtract signed zero error", 132, 320, { fill: "var(--accent-fault)", "font-size": 12 }),
-    label("MSR", 510, 184, { fill: "var(--inst-ink)", "font-family": MONO, "font-size": 12 }),
-    label("VSR × LC", 510, 292, { fill: "var(--inst-ink)", "font-family": MONO, "font-size": 12 })
+    label("vernier zero", zeroX + 8, 286, { fill: "var(--accent-positive)", "font-size": 12 }),
+    arrow(120, 300, 120, 254, "var(--accent-fault)"),
+    label("ZE: subtract signed zero error", 132, 300, { fill: "var(--accent-fault)", "font-size": 12 }),
+    label("MSR", 540, 174, { fill: "var(--inst-ink)", "font-family": MONO, "font-size": 12 }),
+    label("VSR × LC", 510, 310, { fill: "var(--inst-ink)", "font-family": MONO, "font-size": 12 })
   );
   return finish(root, "d = MSR + VSR × LC − ZE", "50 VSD = 49 MSD • LC = 0.002 cm");
 }
@@ -214,9 +214,9 @@ function stokes() {
     path("M 224 102 L 366 102 L 366 282 Q 366 284 360 284 L 230 284 Q 224 284 224 278 Z", { fill: "rgba(170,220,255,.25)" }),
     line(224, 102, 366, 102, { stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
     circle(295, 176, 18, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
-    arrow(295, 198, 295, 250, "var(--accent-amber)"), label("vₜ", 312, 232, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 16 }),
+    arrow(330, 198, 330, 250, "var(--accent-amber)"), label("vₜ", 348, 232, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 16 }),
     arrow(250, 176, 250, 124, "var(--accent-primary)"), label("F_b", 214, 132, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14, "text-anchor": "end" }),
-    arrow(340, 176, 340, 238, "var(--accent-positive)"), label("mg", 352, 214, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 14 }),
+    arrow(295, 176, 295, 238, "var(--accent-positive)"), label("W = mg", 312, 214, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 14 }),
     arrow(295, 176, 295, 124, "var(--accent-amber)"), label("F_v", 278, 150, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 14, "text-anchor": "end" }),
     line(190, 218, 400, 218, { stroke: "var(--accent-success)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }),
     line(190, 254, 400, 254, { stroke: "var(--accent-success)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }),
@@ -257,6 +257,7 @@ function friction() {
   const px = 100; const py = 238; const angle = 28 * Math.PI / 180; const length = 280;
   const ex = px + length * Math.cos(angle); const ey = py - length * Math.sin(angle);
   const bx = px + 150 * Math.cos(angle) - 24 * Math.sin(angle); const by = py - 150 * Math.sin(angle) - 24 * Math.cos(angle);
+  const sin = Math.sin(angle); const cos = Math.cos(angle);
   root.append(
     line(px, py, ex, ey, { stroke: "var(--inst-wood)", "stroke-width": 16, "stroke-linecap": "round" }),
     path(`M ${px} ${py} L ${ex} ${ey} L ${ex} ${py} Z`, { fill: "var(--inst-glass-fill)", stroke: "var(--border-strong)", "stroke-width": 1 }),
@@ -264,30 +265,31 @@ function friction() {
       rect(-32, -21, 64, 42, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       line(-24, 21, 24, 21, { stroke: "var(--inst-brass)", "stroke-width": 3 })
     ]),
-    path(`M ${px + 70} ${py} A 70 70 0 0 0 ${px + 70 * Math.cos(angle)} ${py - 70 * Math.sin(angle)}`, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 2 }),
+    path(`M ${px + 70} ${py} A 70 70 0 0 0 ${px + 70 * cos} ${py - 70 * sin}`, { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 2 }),
     label("θ", px + 82, py - 12, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 16 }),
-    arrow(bx + 30, by - 20, bx + 100, by - 68, "var(--accent-primary)"), label("F along plane", bx + 96, by - 76, { fill: "var(--accent-primary)", "font-size": 12 }),
-    axes(500, 80, 150, 140, "plane", "N"),
-    arrow(575, 150, 575, 220, "var(--accent-positive)"), label("mg", 590, 202, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 14 }),
-    arrow(575, 150, 575, 92, "var(--accent-primary)"), label("N", 590, 104, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14 }),
-    arrow(575, 150, 525, 178, "var(--accent-amber)"), label("f", 510, 190, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 14 })
+    arrow(bx, by, bx, by + 86, "var(--accent-positive)"), label("mg", bx + 14, by + 48, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 14 }),
+    arrow(bx, by, bx - 74 * sin, by - 74 * cos, "var(--accent-primary)"), label("N", bx - 86 * sin, by - 86 * cos, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14 }),
+    arrow(bx, by, bx + 62 * cos, by - 62 * sin, "var(--accent-amber)"), label("f", bx + 74 * cos, by - 74 * sin, { fill: "var(--accent-amber)", "font-family": MONO, "font-size": 14 }),
+    arrow(bx, by, bx + 52 * sin, by + 52 * cos, "var(--accent-primary)", true), label("mg cos θ", bx + 64 * sin, by + 64 * cos, { fill: "var(--accent-primary)", "font-size": 11 }),
+    arrow(bx, by, bx - 52 * cos, by + 52 * sin, "var(--accent-amber)", true), label("mg sin θ", bx - 64 * cos, by + 64 * sin, { fill: "var(--accent-amber)", "font-size": 11 })
   );
   return finish(root, "N = mg cos θ  •  fₘₐₓ = μₛN", "Pull steadily along the plane; align the spring balance");
 }
 
 function buoyancy() {
   const root = diagramRoot("ARCHIMEDES • BUOYANT FORCE", "Suspended solid in liquid with spring balance, weight, buoyancy and displaced-volume arrows.");
+  const stringX = 390;
   root.append(
-    line(150, 70, 150, 112, { stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
-    rect(112, 112, 76, 54, { rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-    label("spring balance", 150, 98, { "text-anchor": "middle", "font-size": 12 }),
-    line(150, 166, 150, 222, { stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    line(stringX, 70, stringX, 112, { stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
+    rect(stringX - 38, 112, 76, 54, { rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    label("spring balance", stringX, 98, { "text-anchor": "middle", "font-size": 12 }),
+    line(stringX, 166, stringX, 214, { stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
     path("M 300 160 L 300 270 Q 300 286 316 286 L 464 286 Q 480 286 480 270 L 480 160", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
     path("M 304 206 L 476 206 L 476 270 Q 476 286 460 286 L 320 286 Q 304 286 304 270 Z", { fill: "rgba(170,220,255,.3)" }),
-    line(150, 222, 390, 238, { stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-    circle(390, 238, 24, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
-    arrow(390, 214, 390, 164, "var(--accent-primary)"), label("F_b", 404, 184, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 15 }),
-    arrow(390, 262, 390, 300, "var(--accent-positive)"), label("W", 404, 296, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 15 }),
+    circle(stringX, 238, 24, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+    arrow(stringX, 214, stringX, 174, "var(--accent-primary)"), label("T", stringX + 14, 192, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14 }),
+    arrow(stringX, 238, stringX, 198, "var(--accent-primary)"), label("F_b", stringX + 14, 214, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14 }),
+    arrow(stringX, 262, stringX, 317, "var(--accent-positive)"), label("W", stringX + 14, 296, { fill: "var(--accent-positive)", "font-family": MONO, "font-size": 14 }),
     line(290, 206, 490, 206, { stroke: "var(--accent-amber)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }),
     label("liquid surface", 500, 230, { "font-size": 12 }),
     arrow(540, 206, 620, 206, "var(--accent-amber)"), label("displaced liquid", 580, 170, { "text-anchor": "middle", "font-size": 12 })
