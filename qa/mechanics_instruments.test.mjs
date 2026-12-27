@@ -252,7 +252,7 @@ test("sound reflection normal DOM order", () => {
 });
 
 test("handle is SVG-integrated with ARIA", () => {
-  for (const name of ["mountVernierCaliper", "mountScrewGauge", "mountSimplePendulum", "mountStokesViscosityTube", "mountSoundReflectionRig"]) {
+  for (const name of MOUNTS) {
     const c = document.createElement("div");
     const inst = mod[name](c, {});
     const handles = c.querySelectorAll("[data-interactive-handle]");
@@ -353,13 +353,13 @@ test("canvas animates across rAF frames (time advances)", () => {
     if (cb) cb(ts);
   };
   // reset recorded arcs
+  const t0 = performance.now();
   canvas._arcs.length = 0;
-  runFrame(1000);
+  runFrame(t0 + 100);
   const arcs1 = canvas._arcs.map((a) => JSON.stringify(a)).join("|");
   canvas._arcs.length = 0;
-  runFrame(2000);
+  runFrame(t0 + 600);
   const arcs2 = canvas._arcs.map((a) => JSON.stringify(a)).join("|");
-
   // Restore
   document.createElement = origCreate;
 

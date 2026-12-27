@@ -58,9 +58,7 @@ function styleText(scope) {
 .${scope} .physics-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .${scope} .physics-help { margin:0; font-size:11px; line-height:1.4; color:var(--text-muted); }
 .${scope} .instrument-mount { min-width:0; }
-.${scope} .instrument-mount .instrument-svg { display:block; width:100%; height:auto; max-height:360px; }
-@media (max-width:1000px) {
-  .${scope} .physics-layout { grid-template-columns:minmax(0,1fr); }
+.${scope} .physics-instruments .instrument-svg { display:block; width:100%; height:auto; max-height:560px; }@media (max-width:1000px) {  .${scope} .physics-layout { grid-template-columns:minmax(0,1fr); }
   .${scope} .physics-instruments.two-up { grid-template-columns:1fr; }
   .${scope} .physics-instruments.three-up { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
