@@ -1,0 +1,308 @@
+{
+  "id": "phy-11-vernier-calipers",
+  "title": "Vernier Calipers: Diameter and Internal Volume of a Beaker",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Units and Measurements",
+  "aim": "To measure the internal diameter and depth of a beaker with a vernier caliper, apply the least count and signed zero error, and compute the internal volume V = pi (d/2)^2 h.",
+  "sign_convention": "Lengths and diameters are positive magnitudes. Observed reading = MSR + VSR x LC. Corrected reading = observed reading - signed zero error, where a positive zero error is subtracted and a negative zero error is added.",
+  "instruments": [
+    "VernierCaliper"
+  ],
+  "constants": {
+    "VERNIER_LEAST_COUNT_CM": {
+      "value": 0.002,
+      "unit": "cm",
+      "symbol": "LC",
+      "description": "Least count of the vernier caliper = 1 MSD / 50 = 0.1 cm / 50."
+    },
+    "VERNIER_MSD_CM": {
+      "value": 0.1,
+      "unit": "cm",
+      "symbol": "MSD",
+      "description": "Main scale division of the vernier caliper."
+    },
+    "VERNIER_VSD_CM": {
+      "value": 0.098,
+      "unit": "cm",
+      "symbol": "VSD",
+      "description": "Vernier scale division = 49 MSD / 50."
+    },
+    "VERNIER_DIVISIONS": {
+      "value": 50,
+      "unit": "div",
+      "symbol": "N",
+      "description": "Number of divisions on the vernier scale."
+    },
+    "PI": {
+      "value": 3.141592653589793,
+      "unit": "1",
+      "symbol": "pi",
+      "description": "Mathematical constant pi used for the cylindrical volume."
+    }
+  },
+  "parameters": [
+    {
+      "key": "mainScale",
+      "label": "Main scale reading MSR",
+      "unit": "cm",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 2.5,
+      "least_count": 0.1
+    },
+    {
+      "key": "vernierDivision",
+      "label": "Vernier coincident division VSR",
+      "unit": "div",
+      "min": 0,
+      "max": 49,
+      "step": 1,
+      "default": 18,
+      "least_count": 1
+    },
+    {
+      "key": "zeroError",
+      "label": "Zero error ZE",
+      "unit": "cm",
+      "min": -0.1,
+      "max": 0.1,
+      "step": 0.01,
+      "default": 0,
+      "least_count": 0.01
+    },
+    {
+      "key": "beakerHeight",
+      "label": "Beaker depth h",
+      "unit": "cm",
+      "min": 5,
+      "max": 15,
+      "step": 0.1,
+      "default": 8.0,
+      "least_count": 0.1
+    },
+    {
+      "key": "zeroCorrectionApplied",
+      "label": "Apply zero-error correction",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "parallaxView",
+      "label": "Parallax viewing angle",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "eyeAligned",
+      "label": "Eye perpendicular to scale",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "observedReadingCm",
+      "label": "Observed diameter",
+      "unit": "cm",
+      "precision": 3
+    },
+    {
+      "key": "correctedDiameterCm",
+      "label": "Corrected diameter d",
+      "unit": "cm",
+      "precision": 3
+    },
+    {
+      "key": "volumeCm3",
+      "label": "Internal volume V",
+      "unit": "cm^3",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "LC",
+      "expression": "LC = MSD - VSD = 0.1 - 0.098 = 0.002 cm",
+      "latex": "LC = MSD - VSD",
+      "variables": [
+        "MSD",
+        "VSD",
+        "LC"
+      ]
+    },
+    {
+      "id": "TR",
+      "expression": "TR = MSR + (VSR x LC) - (C x ZE)   (C = 1 when zero-error correction is applied; otherwise C = 0)",
+      "latex": "TR = MSR + VSR \\cdot LC - C \\cdot ZE",
+      "variables": [
+        "MSR",
+        "VSR",
+        "LC",
+        "C",
+        "ZE",
+        "TR"
+      ]
+    },
+    {
+      "id": "VOLUME",
+      "expression": "V = pi * (d / 2)^2 * h",
+      "latex": "V = \\pi (d/2)^2 h",
+      "variables": [
+        "d",
+        "h",
+        "V"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "uncorrected_positive_zero_error",
+      "trigger_description": "A positive zero error is present but zero-error correction is switched off.",
+      "severity": "warning",
+      "diagnostic_hint": "Subtract the positive zero error from the observed reading before computing volume."
+    },
+    {
+      "code": "uncorrected_negative_zero_error",
+      "trigger_description": "A negative zero error is present but zero-error correction is switched off.",
+      "severity": "warning",
+      "diagnostic_hint": "Add the magnitude of the negative zero error to the observed reading before computing volume."
+    },
+    {
+      "code": "parallax_reading_offset",
+      "trigger_description": "The scale is viewed at an angle while the eye is not perpendicular to the vernier scale.",
+      "severity": "warning",
+      "diagnostic_hint": "Align the eye perpendicular to the scale or compensate the parallax offset before logging."
+    },
+    {
+      "code": "invalid_corrected_diameter",
+      "trigger_description": "The corrected diameter is zero or negative.",
+      "severity": "critical",
+      "diagnostic_hint": "Check the scale readings and zero-error correction before calculating volume."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "msrCm",
+        "header": "MSR",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "vsrDiv",
+        "header": "VSR",
+        "unit": "div",
+        "derived": false
+      },
+      {
+        "key": "observedReadingCm",
+        "header": "Observed diameter",
+        "unit": "cm",
+        "derived": true
+      },
+      {
+        "key": "zeroErrorCm",
+        "header": "Zero error",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "correctedDiameterCm",
+        "header": "Corrected d",
+        "unit": "cm",
+        "derived": true
+      },
+      {
+        "key": "beakerHeightCm",
+        "header": "Depth h",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "volumeCm3",
+        "header": "Volume V",
+        "unit": "cm^3",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "correctedDiameterCm",
+    "y_key": "volumeCm3",
+    "x_label": "Corrected diameter d",
+    "y_label": "Volume V",
+    "fit_type": "scatter",
+    "slope_meaning": "Volume grows with the square of diameter for a fixed beaker depth."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"mainScale\"]",
+        "value": 3.2
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"vernierDivision\"]",
+        "value": 24
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"mainScale\"]",
+        "value": 3.4
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"vernierDivision\"]",
+        "value": 11
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"zeroCorrectionApplied\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"parallaxView\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"eyeAligned\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

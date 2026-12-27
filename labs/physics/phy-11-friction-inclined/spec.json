@@ -1,0 +1,271 @@
+{
+  "id": "phy-11-friction-inclined",
+  "title": "Limiting Friction and Downward Force on Inclined Plane",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Laws of Motion",
+  "aim": "To study limiting friction and the component of weight down an inclined plane, while detecting sudden-jerk and non-horizontal-pulley faults.",
+  "sign_convention": "Masses, forces, angles and friction are positive magnitudes. Down the plane is taken as positive.",
+  "instruments": [
+    "FrictionBlockRamp",
+    "SpringBalance"
+  ],
+  "constants": {
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity."
+    }
+  },
+  "parameters": [
+    {
+      "key": "massKg",
+      "label": "Mass m",
+      "unit": "kg",
+      "min": 0.5,
+      "max": 10,
+      "step": 0.1,
+      "default": 2,
+      "least_count": 0.1
+    },
+    {
+      "key": "angleDeg",
+      "label": "Incline angle theta",
+      "unit": "deg",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 30,
+      "least_count": 1
+    },
+    {
+      "key": "coefficientStatic",
+      "label": "Coefficient mu_s",
+      "unit": "1",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.4,
+      "least_count": 0.01
+    },
+    {
+      "key": "appliedForceN",
+      "label": "Applied force",
+      "unit": "N",
+      "min": 0,
+      "max": 50,
+      "step": 0.1,
+      "default": 5,
+      "least_count": 0.1
+    },
+    {
+      "key": "suddenJerk",
+      "label": "Sudden jerk",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "springHorizontal",
+      "label": "Spring balance horizontal",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "normalForceN",
+      "label": "Normal N",
+      "unit": "N",
+      "precision": 2
+    },
+    {
+      "key": "limitingFrictionN",
+      "label": "f_max",
+      "unit": "N",
+      "precision": 2
+    },
+    {
+      "key": "parallelWeightN",
+      "label": "mg sin theta",
+      "unit": "N",
+      "precision": 2
+    },
+    {
+      "key": "coefficientStatic",
+      "label": "Coefficient mu_s",
+      "unit": "1",
+      "precision": 2
+    },
+    {
+      "key": "appliedForceN",
+      "label": "Applied spring-balance force",
+      "unit": "N",
+      "precision": 1
+    }
+  ],
+  "equations": [
+    {
+      "id": "NORMAL",
+      "expression": "N = m * g * cos(theta)",
+      "latex": "N = mg\\cos\\theta",
+      "variables": [
+        "N",
+        "m",
+        "g",
+        "theta"
+      ]
+    },
+    {
+      "id": "FMAX",
+      "expression": "f_max = mu_s * N",
+      "latex": "f_{\\max}=\\mu_s N",
+      "variables": [
+        "f_max",
+        "mu_s",
+        "N"
+      ]
+    },
+    {
+      "id": "WPAR",
+      "expression": "W_parallel = m * g * sin(theta)",
+      "latex": "W_\\parallel=mg\\sin\\theta",
+      "variables": [
+        "W_parallel",
+        "m",
+        "g",
+        "theta"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "sudden_jerk_breaks_static_friction",
+      "trigger_description": "A sudden jerk breaks static friction.",
+      "severity": "warning",
+      "diagnostic_hint": "Pull slowly and steadily."
+    },
+    {
+      "code": "non_horizontal_pulley_string",
+      "trigger_description": "The spring balance is not horizontal.",
+      "severity": "warning",
+      "diagnostic_hint": "Align the spring balance horizontally."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "massKg",
+        "header": "m",
+        "unit": "kg",
+        "derived": false
+      },
+      {
+        "key": "angleDeg",
+        "header": "theta",
+        "unit": "deg",
+        "derived": false
+      },
+      {
+        "key": "normalForceN",
+        "header": "N",
+        "unit": "N",
+        "derived": true
+      },
+      {
+        "key": "limitingFrictionN",
+        "header": "f_max",
+        "unit": "N",
+        "derived": true
+      },
+      {
+        "key": "parallelWeightN",
+        "header": "mg sin theta",
+        "unit": "N",
+        "derived": true
+      },
+      {
+        "key": "coefficientStatic",
+        "header": "mu_s",
+        "unit": "1",
+        "derived": false
+      },
+      {
+        "key": "appliedForceN",
+        "header": "F_applied",
+        "unit": "N",
+        "derived": false
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "angleDeg",
+    "y_key": "parallelWeightN",
+    "x_label": "Incline angle theta",
+    "y_label": "mg sin theta",
+    "fit_type": "scatter",
+    "slope_meaning": "Parallel component grows with sin theta."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"massKg\"]",
+        "value": 3
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleDeg\"]",
+        "value": 30
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"massKg\"]",
+        "value": 2
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleDeg\"]",
+        "value": 45
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"suddenJerk\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"springHorizontal\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

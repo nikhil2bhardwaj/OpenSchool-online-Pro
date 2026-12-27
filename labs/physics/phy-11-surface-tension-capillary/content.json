@@ -1,0 +1,168 @@
+{
+  "lab_id": "phy-11-surface-tension-capillary",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Mechanical Properties of Fluids",
+    "section": "Surface tension of water by capillary rise method",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Capillary rise lets a simple height measurement reveal the surface tension of a liquid.",
+    "core_intuition": "In a clean glass capillary, adhesive forces between water and glass pull the liquid upward until the upward surface-tension force balances the weight of the liquid column. The rise h depends on the tube radius r, the contact angle θ, the liquid density ρ, and surface tension T. Including a correction for the meniscus mass gives T = r(h + r/3)ρg / (2 cos θ). All lengths must be in SI units (metres) for T to come out in N/m. A greasy tube increases the contact angle θ, reducing the rise, while trapped air bubbles distort the column and invalidate h.",
+    "equation_ids": [
+      "T"
+    ],
+    "sign_convention_note": "Radius, height and surface tension are positive. Contact angle is acute for water in clean glass.",
+    "key_takeaways": [
+      "T = r(h + r/3)ρg / (2 cos θ).",
+      "Convert r to metres and h to metres before calculating.",
+      "Clean glass gives a small contact angle (θ ≈ 0).",
+      "Grease increases θ and reduces capillary rise.",
+      "Remove air bubbles before reading h."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Capillary tube rig",
+      "role": "Capillary tube and water reservoir",
+      "range_or_spec": "Radius 0.5-2 mm, rise 1-10 cm"
+    },
+    {
+      "name": "Travelling microscope",
+      "role": "Measures radius and height",
+      "range_or_spec": "0.001 cm resolution"
+    },
+    {
+      "name": "Thermometer",
+      "role": "Records water temperature",
+      "range_or_spec": "0-50 C"
+    }
+  ],
+  "procedure_steps": [
+    "Clean the capillary tube thoroughly.",
+    "Measure its radius with a travelling microscope.",
+    "Dip the tube in water and measure the capillary rise h.",
+    "Record the contact angle or assume zero for clean glass.",
+    "Compute T using the capillary-rise formula."
+  ],
+  "precautions": [
+    "Use a clean glass tube.",
+    "Avoid air bubbles in the column.",
+    "Measure h to the bottom of the meniscus.",
+    "Keep the tube vertical."
+  ],
+  "sources_of_error": [
+    "Greasy tube giving high contact angle.",
+    "Trapped air bubbles.",
+    "Parallax in reading h.",
+    "Temperature variation."
+  ],
+  "worked_example": {
+    "given": {
+      "r": "1 mm",
+      "h": "5 cm",
+      "theta": "0 deg"
+    },
+    "steps": [
+      "Convert r = 1 mm = 0.001 m and h = 5 cm = 0.05 m; cos0° = 1.",
+      "T = 0.001 × (0.05 + 0.000333) × 1000 × 9.8 / 2.",
+      "T = 0.001 × 0.050333 × 4900 = 0.2466 N/m (rounded to 4 decimal places)."
+    ],
+    "final_answer": 0.2466,
+    "unit": "N/m"
+  },
+  "viva_bank": [
+    {
+      "id": "st-viva-1",
+      "question": "What is capillary rise?",
+      "expected_concepts": [
+        "surface tension",
+        "adhesion",
+        "cohesion"
+      ],
+      "model_answer": "It is the rise or fall of liquid in a narrow tube due to surface tension.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "st-viva-2",
+      "question": "Why include r/3 in the formula?",
+      "expected_concepts": [
+        "meniscus mass",
+        "correction",
+        "column weight"
+      ],
+      "model_answer": "It corrects for the mass of liquid in the meniscus.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "st-viva-3",
+      "question": "Your latest trial used r = {{latest.capillaryRadiusMm}} mm and h = {{latest.capillaryRiseCm}} cm, giving T = {{latest.surfaceTensionNm}} N/m. How does grease affect the result?",
+      "expected_concepts": [
+        "contact angle",
+        "wetting",
+        "surface tension"
+      ],
+      "model_answer": "Grease increases contact angle and reduces capillary rise. Your T = {{latest.surfaceTensionNm}} N/m assumes a clean tube with θ = {{latest.contactAngleDeg}}°.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "st-viva-4",
+      "question": "Why use a clean glass tube?",
+      "expected_concepts": [
+        "wetting",
+        "contact angle near zero",
+        "accuracy"
+      ],
+      "model_answer": "Clean glass is wetted by water, so θ is small and the formula is accurate.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "st-viva-5",
+      "question": "For your logged h = {{latest.capillaryRiseCm}} cm, what happens if an air bubble is trapped?",
+      "expected_concepts": [
+        "column height",
+        "pressure",
+        "error"
+      ],
+      "model_answer": "The trapped bubble distorts the liquid column and h reading, invalidating T = {{latest.surfaceTensionNm}} N/m.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "st-viva-6",
+      "question": "Why measure radius carefully? Your r = {{latest.capillaryRadiusMm}} mm.",
+      "expected_concepts": [
+        "r in numerator",
+        "small tube",
+        "precision"
+      ],
+      "model_answer": "Surface tension is sensitive to tube radius since T ∝ r. Your r = {{latest.capillaryRadiusMm}} mm must be measured accurately.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Contact angle is always zero.",
+      "correction": "Use the measured contact angle in cos θ.",
+      "quick_check": "Clean glass only approximates zero."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Meniscus correction r/3 can be ignored.",
+      "correction": "Include r/3 for better accuracy.",
+      "quick_check": "Compare with and without correction."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Grease does not affect surface tension.",
+      "correction": "Grease changes wetting and contact angle.",
+      "quick_check": "Clean the tube."
+    }
+  ]
+}

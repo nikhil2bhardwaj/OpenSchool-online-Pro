@@ -1,0 +1,206 @@
+{
+  "id": "phy-11-surface-tension-capillary",
+  "title": "Surface Tension of Water by Capillary Rise Method",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Mechanical Properties of Fluids",
+  "aim": "To determine the surface tension of water using capillary rise, contact angle and tube radius, while detecting greasy-tube and air-bubble faults.",
+  "sign_convention": "Radius, height and surface tension are positive magnitudes. Contact angle is measured inside the liquid.",
+  "instruments": [
+    "CapillaryTubeRig",
+    "TravellingMicroscope"
+  ],
+  "constants": {
+    "WATER_DENSITY_KG_M3": {
+      "value": 1000,
+      "unit": "kg/m^3",
+      "symbol": "rho",
+      "description": "Density of water at room temperature."
+    },
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity."
+    }
+  },
+  "parameters": [
+    {
+      "key": "capillaryRadiusMm",
+      "label": "Capillary radius r",
+      "unit": "mm",
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1,
+      "default": 1,
+      "least_count": 0.1
+    },
+    {
+      "key": "capillaryRiseCm",
+      "label": "Capillary rise h",
+      "unit": "cm",
+      "min": 1,
+      "max": 10,
+      "step": 0.1,
+      "default": 5,
+      "least_count": 0.1
+    },
+    {
+      "key": "contactAngleDeg",
+      "label": "Contact angle theta",
+      "unit": "deg",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "greasy",
+      "label": "Greasy tube",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "airBubble",
+      "label": "Air bubble trapped",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "surfaceTensionNm",
+      "label": "Surface tension T",
+      "unit": "N/m",
+      "precision": 4
+    }
+  ],
+  "equations": [
+    {
+      "id": "T",
+      "expression": "T = (r_m) * (h_m + r_m/3) * rho * g / (2 * cos(theta))   (r_m = capillaryRadiusMm/1000 m; h_m = capillaryRiseCm/100 m)",
+      "latex": "T = \\frac{r_m(h_m+r_m/3)\\rho g}{2\\cos\\theta}   (r_m in m; h_m in m)",
+      "variables": [
+        "T",
+        "r_m",
+        "h_m",
+        "rho",
+        "g",
+        "theta"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "greasy_capillary_high_contact_angle",
+      "trigger_description": "The tube is greasy, giving a high contact angle.",
+      "severity": "warning",
+      "diagnostic_hint": "Clean the tube so water wets the glass."
+    },
+    {
+      "code": "air_bubble_trapped_column",
+      "trigger_description": "An air bubble is trapped in the capillary column.",
+      "severity": "warning",
+      "diagnostic_hint": "Remove bubbles before reading h."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "capillaryRadiusMm",
+        "header": "r",
+        "unit": "mm",
+        "derived": false
+      },
+      {
+        "key": "capillaryRiseCm",
+        "header": "h",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "contactAngleDeg",
+        "header": "theta",
+        "unit": "deg",
+        "derived": false
+      },
+      {
+        "key": "surfaceTensionNm",
+        "header": "T",
+        "unit": "N/m",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "capillaryRiseCm",
+    "y_key": "surfaceTensionNm",
+    "x_label": "Capillary rise h",
+    "y_label": "Surface tension T",
+    "fit_type": "scatter",
+    "slope_meaning": "T is computed from each measured rise and radius."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"capillaryRadiusMm\"]",
+        "value": 1
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"capillaryRiseCm\"]",
+        "value": 6
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"capillaryRadiusMm\"]",
+        "value": 1.5
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"capillaryRiseCm\"]",
+        "value": 4
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"greasy\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"airBubble\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

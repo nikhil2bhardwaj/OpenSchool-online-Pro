@@ -1,0 +1,291 @@
+{
+  "id": "phy-11-simple-pendulum",
+  "title": "Simple Pendulum: L-T^2 Graph and Effective Length of a Second's Pendulum",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Oscillations",
+  "aim": "To determine g from a simple pendulum using effective length L = string length + bob radius, measure the time for 20 oscillations, and identify amplitude, conical swing, and length-measurement faults.",
+  "sign_convention": "Lengths are positive magnitudes in centimetres. Period and time are positive seconds. g is positive downward acceleration.",
+  "instruments": [
+    "SimplePendulum",
+    "DigitalStopwatch",
+    "VernierCaliper"
+  ],
+  "constants": {
+    "PI": {
+      "value": 3.141592653589793,
+      "unit": "1",
+      "symbol": "pi",
+      "description": "Mathematical constant pi."
+    },
+    "OSCILLATION_COUNT": {
+      "value": 20,
+      "unit": "osc",
+      "symbol": "n",
+      "description": "Number of oscillations timed for one trial."
+    }
+  },
+  "parameters": [
+    {
+      "key": "stringLength",
+      "label": "String length",
+      "unit": "cm",
+      "min": 60,
+      "max": 100,
+      "step": 0.1,
+      "default": 80,
+      "least_count": 0.1
+    },
+    {
+      "key": "bobRadius",
+      "label": "Bob radius",
+      "unit": "cm",
+      "min": 1,
+      "max": 2,
+      "step": 0.1,
+      "default": 1.2,
+      "least_count": 0.1
+    },
+    {
+      "key": "includeBobRadius",
+      "label": "Include bob radius in L",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "amplitudeDeg",
+      "label": "Amplitude",
+      "unit": "deg",
+      "min": 5,
+      "max": 20,
+      "step": 1,
+      "default": 10,
+      "least_count": 1
+    },
+    {
+      "key": "conical",
+      "label": "Conical swing",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "measuredTime20",
+      "label": "Time for 20 oscillations",
+      "unit": "s",
+      "min": 20,
+      "max": 60,
+      "step": 0.1,
+      "default": 36.0,
+      "least_count": 0.1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "effectiveLengthCm",
+      "label": "Effective length L",
+      "unit": "cm",
+      "precision": 1
+    },
+    {
+      "key": "periodS",
+      "label": "Period T",
+      "unit": "s",
+      "precision": 3
+    },
+    {
+      "key": "periodSquaredS2",
+      "label": "T^2",
+      "unit": "s^2",
+      "precision": 3
+    },
+    {
+      "key": "gCmS2",
+      "label": "g",
+      "unit": "cm/s^2",
+      "precision": 1
+    }
+  ],
+  "equations": [
+    {
+      "id": "L",
+      "expression": "L = string_length + (include_bob_radius x bob_radius)   (with L, string_length and bob_radius in cm)",
+      "latex": "L = l + I r",
+      "variables": [
+        "L",
+        "l",
+        "I",
+        "r"
+      ]
+    },
+    {
+      "id": "T",
+      "expression": "T = 2 * pi * sqrt(L / g)",
+      "latex": "T = 2\\pi\\sqrt{L/g}",
+      "variables": [
+        "T",
+        "L",
+        "g"
+      ]
+    },
+    {
+      "id": "G",
+      "expression": "g = 4 * pi^2 * (L / T^2)",
+      "latex": "g = 4\\pi^2 L/T^2",
+      "variables": [
+        "g",
+        "L",
+        "T"
+      ]
+    },
+    {
+      "id": "T2",
+      "expression": "T_squared = t20^2 / 20^2   (T_squared is T^2 in s^2; t20 is the measured time for 20 oscillations)",
+      "latex": "T^2 = t_{20}^2/20^2",
+      "variables": [
+        "T_squared",
+        "t20"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "large_amplitude_non_shm",
+      "trigger_description": "Amplitude exceeds the small-angle SHM limit.",
+      "severity": "warning",
+      "diagnostic_hint": "Keep amplitude below about 15 degrees."
+    },
+    {
+      "code": "conical_swing_spin",
+      "trigger_description": "The bob swings conically instead of in one plane.",
+      "severity": "warning",
+      "diagnostic_hint": "Ensure the pendulum swings in a single vertical plane."
+    },
+    {
+      "code": "forgot_bob_radius_in_length",
+      "trigger_description": "Bob radius is not included in the effective length.",
+      "severity": "warning",
+      "diagnostic_hint": "Measure L to the centre of the bob."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 5,
+    "columns": [
+      {
+        "key": "stringLengthCm",
+        "header": "String length",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "bobRadiusCm",
+        "header": "Bob radius",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "effectiveLengthCm",
+        "header": "L",
+        "unit": "cm",
+        "derived": true
+      },
+      {
+        "key": "time20S",
+        "header": "t for 20",
+        "unit": "s",
+        "derived": false
+      },
+      {
+        "key": "periodS",
+        "header": "T",
+        "unit": "s",
+        "derived": true
+      },
+      {
+        "key": "periodSquaredS2",
+        "header": "T^2",
+        "unit": "s^2",
+        "derived": true
+      },
+      {
+        "key": "gCmS2",
+        "header": "g",
+        "unit": "cm/s^2",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "effectiveLengthCm",
+    "y_key": "periodSquaredS2",
+    "x_label": "Effective length L",
+    "y_label": "T^2",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = 4 pi^2 / g for the L-T^2 graph."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"stringLength\"]",
+        "value": 90
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"measuredTime20\"]",
+        "value": 38.2
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"stringLength\"]",
+        "value": 70
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"measuredTime20\"]",
+        "value": 33.8
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"amplitudeDeg\"]",
+        "value": 20
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"conical\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"includeBobRadius\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

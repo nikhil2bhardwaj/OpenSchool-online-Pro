@@ -57,7 +57,9 @@
       "StokesViscosityTube",
       "ResonanceTube",
       "SpringBalance",
-      "DigitalStopwatch"
+      "DigitalStopwatch",
+      "ArchimedesRig",
+      "SoundReflectionRig"
     ],
     "chemistry": [
       "GraduatedBurette",
@@ -93,7 +95,7 @@
       "type": "practical",
       "wave": 0,
       "golden_slice": true,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "MeterBridge",
         "CenterZeroGalvanometer",
@@ -123,7 +125,7 @@
       "type": "practical",
       "wave": 0,
       "golden_slice": true,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "GraduatedBurette",
         "ConicalFlask",
@@ -151,7 +153,7 @@
       "type": "practical",
       "wave": 0,
       "golden_slice": true,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CompoundMicroscope",
         "SlidePrepTray",
@@ -176,7 +178,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "VernierCaliper"
       ],
@@ -200,7 +202,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "ScrewGauge"
       ],
@@ -223,7 +225,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "Spherometer"
       ],
@@ -244,7 +246,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "SimplePendulum",
         "DigitalStopwatch",
@@ -269,7 +271,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "FrictionBlockRamp",
         "SpringBalance"
@@ -292,7 +294,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "HelicalSpringRig"
       ],
@@ -314,7 +316,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CapillaryTubeRig",
         "TravellingMicroscope"
@@ -336,7 +338,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "StokesViscosityTube",
         "ScrewGauge",
@@ -359,7 +361,7 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "ResonanceTube"
       ],
@@ -381,10 +383,10 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "SpringBalance",
-        "GraduatedBurette"
+        "ArchimedesRig"
       ],
       "primary_equations": [
         "F_b = W_air - W_liquid = rho_l * V_sub * g",
@@ -404,9 +406,9 @@
       "type": "practical",
       "wave": 1,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
-        "OpticalBench"
+        "SoundReflectionRig"
       ],
       "primary_equations": [
         "angle_i = angle_r"

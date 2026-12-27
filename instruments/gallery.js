@@ -7,7 +7,13 @@ import {
   mountBatteryEliminator, mountPlugKey
 } from "./electrical/instruments.js";
 import { mountOpticalBench, mountRayTracer2D } from "./optics/instruments.js";
-import { mountVernierCaliper, mountScrewGauge } from "./optics/instruments.js";
+import {
+  mountVernierCaliper, mountScrewGauge, mountSpherometer, mountSimplePendulum,
+  mountDigitalStopwatch, mountHelicalSpring, mountCapillaryTubeRig,
+  mountStokesViscosityTube, mountResonanceTube, mountFrictionBlockRamp,
+  mountSpringBalance, mountArchimedesRig, mountSoundReflectionRig,
+  mountTravellingMicroscope
+} from "./mechanics/instruments.js";
 import {
   mountGraduatedBurette, mountConicalFlask, mountVolumetricPipette,
   mountBunsenBurner, mountTestTubeRack, mountDropperBottle
@@ -133,6 +139,123 @@ const definitions = [
       { key: "zeroError", label: "Signed zero error", min: -0.01, max: 0.01, step: 0.001, unit: "mm" }
     ],
     note: "LC = pitch / circular divisions = 0.5 mm / 50 = 0.01 mm."
+  },
+  {
+    id: "spherometer", group: "Physics · Mechanics", name: "Spherometer", mount: mountSpherometer,
+    initial: { legSpacing: 50, height: 5, unevenBase: false },
+    controls: [
+      { key: "legSpacing", label: "Leg spacing", min: 20, max: 80, step: 1, unit: "mm" },
+      { key: "height", label: "Sagitta", min: 0.1, max: 10, step: 0.1, unit: "mm" },
+      { key: "unevenBase", label: "Uneven base", type: "checkbox" }
+    ],
+    note: "R = l^2/(6h) + h/2; level the base before reading h."
+  },
+  {
+    id: "simple-pendulum", group: "Physics · Mechanics", name: "Simple Pendulum", mount: mountSimplePendulum,
+    initial: { lengthCm: 80, amplitudeDeg: 10, conical: false, bobRadiusCm: 1.2 },
+    controls: [
+      { key: "lengthCm", label: "Effective length", min: 20, max: 120, step: 1, unit: "cm" },
+      { key: "amplitudeDeg", label: "Amplitude", min: -30, max: 30, step: 1, unit: "°" },
+      { key: "bobRadiusCm", label: "Bob radius", min: 0.5, max: 3, step: 0.1, unit: "cm" },
+      { key: "conical", label: "Conical swing fault", type: "checkbox" }
+    ],
+    note: "The string and bob move with amplitude; effective length is measured to the bob centre."
+  },
+  {
+    id: "digital-stopwatch", group: "Physics · Mechanics", name: "Digital Stopwatch", mount: mountDigitalStopwatch,
+    initial: { timeS: 36, running: false },
+    controls: [
+      { key: "timeS", label: "Elapsed time", min: 0, max: 120, step: 0.01, unit: "s" },
+      { key: "running", label: "Running", type: "checkbox" }
+    ],
+    note: "Displays elapsed time to 0.01 s; start and stop controls are shown separately from the reading."
+  },
+  {
+    id: "helical-spring", group: "Physics · Mechanics", name: "Helical Spring Rig", mount: mountHelicalSpring,
+    initial: { loadN: 2, extensionCm: 4, elasticLimitN: 8, exceeded: false },
+    controls: [
+      { key: "loadN", label: "Applied load", min: 0, max: 20, step: 0.1, unit: "N" },
+      { key: "extensionCm", label: "Extension", min: 0, max: 30, step: 0.1, unit: "cm" },
+      { key: "elasticLimitN", label: "Elastic limit", min: 5, max: 10, step: 0.5, unit: "N" },
+      { key: "exceeded", label: "Permanent-set fault", type: "checkbox" }
+    ],
+    note: "Coil spacing follows extension; exceeding the elastic limit produces a visible warning."
+  },
+  {
+    id: "capillary-tube", group: "Physics · Mechanics", name: "Capillary Tube Rig", mount: mountCapillaryTubeRig,
+    initial: { radiusMm: 1, riseCm: 5, contactAngleDeg: 0, greasy: false, airBubble: false },
+    controls: [
+      { key: "radiusMm", label: "Tube radius", min: 0.2, max: 3, step: 0.1, unit: "mm" },
+      { key: "riseCm", label: "Capillary rise", min: 0, max: 15, step: 0.1, unit: "cm" },
+      { key: "contactAngleDeg", label: "Contact angle", min: 0, max: 40, step: 1, unit: "°" },
+      { key: "greasy", label: "Greasy tube", type: "checkbox" },
+      { key: "airBubble", label: "Trapped air bubble", type: "checkbox" }
+    ],
+    note: "Water in clean glass has a concave meniscus; grease and trapped bubbles remain visible faults."
+  },
+  {
+    id: "stokes-viscosity-tube", group: "Physics · Mechanics", name: "Stokes Viscosity Tube", mount: mountStokesViscosityTube,
+    initial: { ballRadiusMm: 2, terminalVelocityCmS: 5, wallEffect: false, tooEarly: false },
+    controls: [
+      { key: "ballRadiusMm", label: "Ball radius", min: 0.5, max: 5, step: 0.1, unit: "mm" },
+      { key: "terminalVelocityCmS", label: "Terminal velocity", min: 0.1, max: 20, step: 0.1, unit: "cm/s" },
+      { key: "wallEffect", label: "Near-wall fall", type: "checkbox" },
+      { key: "tooEarly", label: "Before terminal velocity", type: "checkbox" }
+    ],
+    note: "A spherical ball falls through a tall liquid column; wall proximity and premature timing are visible."
+  },
+  {
+    id: "resonance-tube", group: "Physics · Mechanics", name: "Resonance Tube", mount: mountResonanceTube,
+    initial: { frequencyHz: 512, l1Cm: 16, l2Cm: 50 },
+    controls: [
+      { key: "frequencyHz", label: "Tuning-fork frequency", min: 100, max: 1000, step: 1, unit: "Hz" },
+      { key: "l1Cm", label: "First resonance length", min: 1, max: 80, step: 0.1, unit: "cm" },
+      { key: "l2Cm", label: "Second resonance length", min: 1, max: 120, step: 0.1, unit: "cm" }
+    ],
+    note: "Two air-column lengths are marked from the tube mouth; the speed uses their separation."
+  },
+  {
+    id: "friction-block-ramp", group: "Physics · Mechanics", name: "Friction Block and Ramp", mount: mountFrictionBlockRamp,
+    initial: { massKg: 2, angleDeg: 30, appliedForceN: 5, coefficient: 0.4 },
+    controls: [
+      { key: "massKg", label: "Block mass", min: 0.5, max: 10, step: 0.1, unit: "kg" },
+      { key: "angleDeg", label: "Incline angle", min: 0, max: 60, step: 1, unit: "°" },
+      { key: "appliedForceN", label: "Applied force", min: 0, max: 50, step: 0.5, unit: "N" },
+      { key: "coefficient", label: "Static friction coefficient", min: 0.1, max: 1, step: 0.01 }
+    ],
+    note: "The block rotates with the plane and the applied force acts parallel to its surface."
+  },
+  {
+    id: "spring-balance", group: "Physics · Mechanics", name: "Spring Balance", mount: mountSpringBalance,
+    initial: { loadN: 5, rangeN: 10 },
+    controls: [
+      { key: "loadN", label: "Load", min: 0, max: 20, step: 0.1, unit: "N" },
+      { key: "rangeN", label: "Full-scale range", min: 1, max: 20, step: 1, unit: "N" }
+    ],
+    note: "The extension indicator and numerical load respond to the applied force and selected range."
+  },
+  {
+    id: "archimedes-rig", group: "Physics · Mechanics", name: "Archimedes Buoyancy Rig", mount: mountArchimedesRig,
+    initial: { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: false, spoutNotPrimed: false },
+    controls: [
+      { key: "weightAirN", label: "Weight in air", min: 0, max: 20, step: 0.1, unit: "N" },
+      { key: "weightWaterN", label: "Weight in liquid", min: 0, max: 20, step: 0.1, unit: "N" },
+      { key: "liquidDensityKgM3", label: "Liquid density", min: 800, max: 1300, step: 10, unit: "kg/m³" },
+      { key: "touchingBottom", label: "Solid touches bottom", type: "checkbox" },
+      { key: "spoutNotPrimed", label: "Overflow spout not primed", type: "checkbox" }
+    ],
+    note: "The suspended solid and liquid level make the buoyant-force measurement physically explicit."
+  },
+  {
+    id: "sound-reflection-rig", group: "Physics · Acoustics", name: "Sound Reflection Rig", mount: mountSoundReflectionRig,
+    initial: { angleIncidenceDeg: 45, angleReflectionDeg: 45, bafflePresent: true, directLeakage: false },
+    controls: [
+      { key: "angleIncidenceDeg", label: "Angle of incidence", min: 0, max: 90, step: 1, unit: "°" },
+      { key: "angleReflectionDeg", label: "Angle of reflection", min: 0, max: 90, step: 1, unit: "°" },
+      { key: "bafflePresent", label: "Baffle present", type: "checkbox" },
+      { key: "directLeakage", label: "Direct sound leakage", type: "checkbox" }
+    ],
+    note: "Incident and reflected paths are measured from the normal; the baffle blocks the direct path."
   },
   {
     id: "graduated-burette", group: "Chemistry · Volumetric", name: "Graduated Burette", mount: mountGraduatedBurette,
@@ -336,6 +459,9 @@ function makeIndex() {
     const link = document.createElement("a");
     link.href = `#${definition.id}`;
     link.textContent = definition.name;
+    link.addEventListener("click", () => {
+      document.getElementById(definition.id)?.scrollIntoView({ block: "start" });
+    });
     index.append(link);
   }
   return index;
@@ -353,7 +479,7 @@ function makeIntro(actions = null) {
   const description = document.createElement("p");
   description.textContent = qaMode
     ? "Electrical, volumetric, and microscopy apparatus — log a reading, then open the practical record."
-    : "Twenty-two parametric instruments for the NCERT/CBSE virtual laboratory. Every scale, wire, meniscus, ray, and focal plane is rendered locally with SVG or HiDPI Canvas 2D.";
+    : `${definitions.length} parametric instruments for the NCERT/CBSE virtual laboratory. Every scale, wire, meniscus, ray, and focal plane is rendered locally with SVG or HiDPI Canvas 2D.`;
   copy.append(eyebrow, title, description);
   if (actions) copy.append(actions);
   const stats = document.createElement("div");

@@ -234,7 +234,8 @@
       { "key": "metaphaseCells", "header": "Metaphase", "unit": "1", "derived": true },
       { "key": "anaphaseCells", "header": "Anaphase", "unit": "1", "derived": true },
       { "key": "telophaseCells", "header": "Telophase", "unit": "1", "derived": true },
-      { "key": "mitoticIndexPct", "header": "Mitotic index", "unit": "%", "derived": true }
+      { "key": "mitoticIndexPct", "header": "Mitotic index", "unit": "%", "derived": true },
+      { "key": "dividingCells", "header": "Dividing cells", "unit": "1", "derived": true }
     ]
   },
   "graph": {

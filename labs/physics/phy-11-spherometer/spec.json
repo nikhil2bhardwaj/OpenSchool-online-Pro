@@ -1,0 +1,195 @@
+{
+  "id": "phy-11-spherometer",
+  "title": "Spherometer: Radius of Curvature of a Spherical Surface",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Units and Measurements",
+  "aim": "To measure the radius of curvature of a spherical surface with a spherometer using leg spacing l and sagitta height h, and to guard against uneven base and backlash faults.",
+  "sign_convention": "Leg spacing l and sagitta h are positive lengths in millimetres. Radius of curvature R is positive for the measured spherical surface.",
+  "instruments": [
+    "Spherometer"
+  ],
+  "constants": {
+    "SPHEROMETER_MIN_LEG_SPACING_MM": {
+      "value": 20,
+      "unit": "mm",
+      "symbol": "l_min",
+      "description": "Minimum practical distance between two spherometer legs."
+    },
+    "SPHEROMETER_MAX_LEG_SPACING_MM": {
+      "value": 80,
+      "unit": "mm",
+      "symbol": "l_max",
+      "description": "Maximum practical distance between two spherometer legs."
+    }
+  },
+  "parameters": [
+    {
+      "key": "legSpacing",
+      "label": "Leg spacing l",
+      "unit": "mm",
+      "min": 20,
+      "max": 80,
+      "step": 1,
+      "default": 50,
+      "least_count": 1
+    },
+    {
+      "key": "height",
+      "label": "Sagitta h",
+      "unit": "mm",
+      "min": 0.1,
+      "max": 10,
+      "step": 0.1,
+      "default": 5,
+      "least_count": 0.1
+    },
+    {
+      "key": "baseLevel",
+      "label": "Base level on sphere",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "backlash",
+      "label": "Backlash in screw",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "backlashCompensated",
+      "label": "Backlash compensated",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "radiusMm",
+      "label": "Radius of curvature R",
+      "unit": "mm",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "R",
+      "expression": "R = (l^2 / (6 * h)) + (h / 2)",
+      "latex": "R = l^2/(6h) + h/2",
+      "variables": [
+        "l",
+        "h",
+        "R"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "uneven_leg_base_plane",
+      "trigger_description": "The three legs do not lie in one plane on the spherical surface.",
+      "severity": "warning",
+      "diagnostic_hint": "Level the spherometer base before reading h."
+    },
+    {
+      "code": "backlash_screw_play",
+      "trigger_description": "The central screw has backlash that is not compensated.",
+      "severity": "warning",
+      "diagnostic_hint": "Rotate in one direction and compensate backlash before reading."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "legSpacingMm",
+        "header": "l",
+        "unit": "mm",
+        "derived": false
+      },
+      {
+        "key": "heightMm",
+        "header": "h",
+        "unit": "mm",
+        "derived": false
+      },
+      {
+        "key": "radiusMm",
+        "header": "R",
+        "unit": "mm",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "heightMm",
+    "y_key": "radiusMm",
+    "x_label": "Sagitta h",
+    "y_label": "Radius R",
+    "fit_type": "scatter",
+    "slope_meaning": "Radius decreases as sagitta increases for a fixed leg spacing."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"legSpacing\"]",
+        "value": 60
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"height\"]",
+        "value": 3
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"legSpacing\"]",
+        "value": 40
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"height\"]",
+        "value": 6
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"baseLevel\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"backlash\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

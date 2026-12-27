@@ -93,7 +93,7 @@
       "id": "v3",
       "question": "Your recorded trials have balancing lengths such as {{latest.l_cm}} cm. Why should the balance point be kept between 30 cm and 70 cm?",
       "expected_concepts": ["percentage error", "end resistance", "uniform sensitivity"],
-      "model_answer": "Near the ends l approaches 0 or 100 cm, so a small error in l causes a large percentage error in X and end resistances of the copper strips become significant. The middle region keeps the bridge sensitive and the percentage error small.",
+      "model_answer": "Near the ends l approaches 0 or 100 cm, so a small error in l causes a large percentage error in X and end resistances of the copper strips become significant. The middle region keeps the bridge sensitive and the percentage error small. Your balancing length is {{latest.l_cm}} cm.",
       "difficulty": "board",
       "uses_student_readings": true
     },

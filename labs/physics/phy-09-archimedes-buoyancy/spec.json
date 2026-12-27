@@ -1,0 +1,252 @@
+{
+  "id": "phy-09-archimedes-buoyancy",
+  "title": "Archimedes' Principle and Relative Density of a Solid",
+  "class": 9,
+  "subject": "physics",
+  "chapter": "Gravitation (Floatation)",
+  "aim": "To verify Archimedes' principle and determine the relative density of a solid using its weight in air and water. A loggable trial requires weightAirN > weightWaterN so buoyant force, displaced volume and relative density are positive.",
+  "sign_convention": "Weights and buoyant force are positive magnitudes. Displaced volume is positive.",
+  "instruments": [
+    "SpringBalance",
+    "ArchimedesRig"
+  ],
+  "constants": {
+    "WATER_DENSITY_KG_M3": {
+      "value": 1000,
+      "unit": "kg/m^3",
+      "symbol": "rho_w",
+      "description": "Density of water."
+    },
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity."
+    }
+  },
+  "parameters": [
+    {
+      "key": "weightAirN",
+      "label": "Weight in air W_air",
+      "unit": "N",
+      "min": 0,
+      "max": 20,
+      "step": 0.1,
+      "default": 10,
+      "least_count": 0.1
+    },
+    {
+      "key": "weightWaterN",
+      "label": "Weight in water W_water",
+      "unit": "N",
+      "min": 0,
+      "max": 20,
+      "step": 0.1,
+      "default": 6,
+      "least_count": 0.1
+    },
+    {
+      "key": "liquidDensityKgM3",
+      "label": "Liquid density",
+      "unit": "kg/m^3",
+      "min": 800,
+      "max": 1300,
+      "step": 10,
+      "default": 1000,
+      "least_count": 10
+    },
+    {
+      "key": "touchingBottom",
+      "label": "Solid touching bottom",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "spoutNotPrimed",
+      "label": "Overflow spout not primed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "buoyantForceN",
+      "label": "Buoyant force F_b",
+      "unit": "N",
+      "precision": 2
+    },
+    {
+      "key": "displacedVolumeCm3",
+      "label": "Displaced volume",
+      "unit": "cm^3",
+      "precision": 1
+    },
+    {
+      "key": "relativeDensity",
+      "label": "Relative density",
+      "unit": "1",
+      "precision": 3
+    }
+  ],
+  "equations": [
+    {
+      "id": "FB",
+      "expression": "F_b = W_air - W_water = rho_l * V * g   (a loggable trial requires W_air > W_water)",
+      "latex": "F_b = W_{air} - W_{water} = \\rho_l V g",
+      "variables": [
+        "F_b",
+        "W_air",
+        "W_water",
+        "rho_l",
+        "V",
+        "g"
+      ]
+    },
+    {
+      "id": "VOLUME",
+      "expression": "V_cm3 = (F_b / (rho_l * g)) * 1e6   (F_b in N, rho_l in kg/m^3, g in m/s^2; V_cm3 is displaced volume in cm^3)",
+      "latex": "V_{cm^3} = \\frac{F_b}{\\rho_l g} \\times 10^6",
+      "variables": [
+        "V_cm3",
+        "F_b",
+        "rho_l",
+        "g"
+      ]
+    },
+    {
+      "id": "RD",
+      "expression": "RD = W_air / F_b = W_air / (W_air - W_water)   (F_b > 0)",
+      "latex": "RD = W_{air}/(W_{air}-W_{water})",
+      "variables": [
+        "RD",
+        "W_air",
+        "W_water",
+        "F_b"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "solid_touching_beaker_bottom",
+      "trigger_description": "The solid touches the beaker bottom.",
+      "severity": "warning",
+      "diagnostic_hint": "Suspend the solid freely in the liquid."
+    },
+    {
+      "code": "overflow_spout_not_primed",
+      "trigger_description": "The overflow spout is not primed.",
+      "severity": "warning",
+      "diagnostic_hint": "Fill the spout before collecting displaced water."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "weightAirN",
+        "header": "W_air",
+        "unit": "N",
+        "derived": false
+      },
+      {
+        "key": "weightWaterN",
+        "header": "W_water",
+        "unit": "N",
+        "derived": false
+      },
+      {
+        "key": "liquidDensityKgM3",
+        "header": "rho_l",
+        "unit": "kg/m^3",
+        "derived": false
+      },
+      {
+        "key": "buoyantForceN",
+        "header": "F_b",
+        "unit": "N",
+        "derived": true
+      },
+      {
+        "key": "displacedVolumeCm3",
+        "header": "V",
+        "unit": "cm^3",
+        "derived": true
+      },
+      {
+        "key": "relativeDensity",
+        "header": "RD",
+        "unit": "1",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "weightWaterN",
+    "y_key": "buoyantForceN",
+    "x_label": "Weight in water",
+    "y_label": "Buoyant force",
+    "fit_type": "scatter",
+    "slope_meaning": "Buoyant force is the difference between air and water weights."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"weightAirN\"]",
+        "value": 10
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"weightWaterN\"]",
+        "value": 6
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"weightAirN\"]",
+        "value": 12
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"weightWaterN\"]",
+        "value": 7
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"touchingBottom\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"spoutNotPrimed\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

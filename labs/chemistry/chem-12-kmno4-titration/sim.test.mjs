@@ -220,3 +220,40 @@ test("summarize recovers KMnO4 molarity from the titre-vs-pipette-volume slope",
   assert.equal(single.items.length, 3);
   assert.equal(single.items[2].value, "—");
 });
+
+test("boundary guards and stoichiometry verification", () => {
+  // Out-of-range burette reading clamps to 0-50 mL
+  const over = step(createInitialState(), { type: "set", key: "buretteReadingMl", value: 999 });
+  assert.equal(over.buretteReadingMl, 50);
+  const under = step(createInitialState(), { type: "set", key: "buretteReadingMl", value: -10 });
+  assert.equal(under.buretteReadingMl, 0);
+
+  // Stoichiometry: oxalic acid 0.1 M × 20 mL = 4. eq; KMnO4 0.02 M at V2=40 mL
+  // Verify M2 = 2*M1*V1/(5*V2) = 2*0.1*20/(5*40) = 0.02 M
+  const state = { ...createInitialState({ pipetteVolumeMl: 20 }), buretteReadingMl: 40 };
+  const d = evaluate(state);
+  assert.equal(d.atEndpoint, true);
+  assert.equal(d.canLog, true);
+  close(d.kmno4MolarityM, 0.02, 1e-12);
+  close(d.kmno4StrengthGL, 0.02 * 158.034, 1e-9);
+
+  // Mohr's salt: M1*V1 = 5*M2*V2 → M2 = M1*V1/(5*V2)
+  // With M1=0.05, V1=10, V2=10 → M2 = 0.05*10/(5*10) = 0.01 M
+  // Strength = 0.01 * 158.034 = 1.58034 g/L
+  const mohrState = { ...createInitialState({ standard: "mohr", pipetteVolumeMl: 10 }), buretteReadingMl: 10 };
+  const dMohr = evaluate(mohrState);
+  assert.equal(dMohr.standardLabel, "Mohr's salt");
+  close(dMohr.kmno4MolarityM, 0.01, 1e-12);
+  close(dMohr.kmno4StrengthGL, 1.58034, 1e-4);
+
+  // Verify wrong_meniscus_read_upper_vs_lower fault is suppressed when readingMode is "upper"
+  const upperState = { ...createInitialState(), buretteReadingMl: 40, readingMode: "upper" };
+  const upperFaults = evaluateFaults(upperState);
+  assert.equal(upperFaults.length, 0, "Upper meniscus should not trigger wrong_meniscus_read_upper_vs_lower fault");
+
+  // Verify the fault triggers when readingMode is "lower" with same reading
+  const lowerState = { ...createInitialState(), buretteReadingMl: 40, readingMode: "lower" };
+  const lowerFaults = evaluateFaults(lowerState);
+  assert.equal(lowerFaults.length, 1);
+  assert.equal(lowerFaults[0].code, "wrong_meniscus_read_upper_vs_lower");
+});

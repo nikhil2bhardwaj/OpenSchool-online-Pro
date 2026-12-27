@@ -1,0 +1,169 @@
+{
+  "lab_id": "phy-11-friction-inclined",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Laws of Motion",
+    "section": "Limiting friction and downward force on inclined plane",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "An inclined plane splits the weight of a block into a normal component pressing it into the surface and a downhill component trying to slide it.",
+    "core_intuition": "Resolve the block’s weight into N = mg cosθ perpendicular to the ramp and W∥ = mg sinθ down the ramp, using g = 9.8 m/s^2. At impending slip, static friction reaches f_max = μsN. Compare the net force along the ramp with f_max to predict sliding. Apply the pull steadily with the spring balance horizontal; a jerk or tilted pull changes the normal force and invalidates the reading.",
+    "equation_ids": [
+      "FMAX",
+      "WPAR"
+    ],
+    "sign_convention_note": "Forces down the plane are positive. Normal force is positive.",
+    "key_takeaways": [
+      "N = mg cos θ; downhill component = mg sin θ.",
+      "f_max = μ_s N = μ_s mg cos θ.",
+      "Pull slowly and horizontally to avoid jerks and tilt errors.",
+      "Slipping begins when applied force exceeds f_max.",
+      "Keep the spring balance horizontal to preserve N."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Friction block and ramp",
+      "role": "Block on an adjustable incline",
+      "range_or_spec": "Mass 0.5-10 kg, angle 0-60 deg"
+    },
+    {
+      "name": "Spring balance",
+      "role": "Measures applied force",
+      "range_or_spec": "0-50 N"
+    },
+    {
+      "name": "Protractor",
+      "role": "Sets incline angle",
+      "range_or_spec": "1 deg resolution"
+    }
+  ],
+  "procedure_steps": [
+    "Set the incline angle and place the block on the ramp.",
+    "Measure the mass and coefficient.",
+    "Pull slowly horizontally and record the force at slip.",
+    "Compute normal force and limiting friction.",
+    "Repeat for several angles."
+  ],
+  "precautions": [
+    "Pull slowly and steadily.",
+    "Keep the spring balance horizontal.",
+    "Avoid jerks.",
+    "Ensure the block is uniform."
+  ],
+  "sources_of_error": [
+    "Sudden jerk breaking static friction.",
+    "Non-horizontal spring balance.",
+    "Angle measurement error.",
+    "Block not uniform."
+  ],
+  "worked_example": {
+    "given": {
+      "m": "2 kg",
+      "theta": "30 deg",
+      "mu_s": "0.4"
+    },
+    "steps": [
+      "N = mg cos θ = 2 × 9.8 × cos 30° = 19.6 × 0.8660 = 16.97 N.",
+      "f_max = μ_s N = 0.4 × 16.97 = 6.79 N.",
+      "Downhill component = mg sin θ = 2 × 9.8 × sin 30° = 19.6 × 0.5 = 9.8 N."
+    ],
+    "final_answer": 6.79,
+    "unit": "N"
+  },
+  "viva_bank": [
+    {
+      "id": "fi-viva-1",
+      "question": "What is limiting friction?",
+      "expected_concepts": [
+        "maximum static friction",
+        "mu_s N",
+        "threshold"
+      ],
+      "model_answer": "It is the maximum static friction before slipping begins.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "fi-viva-2",
+      "question": "How does angle affect normal force?",
+      "expected_concepts": [
+        "cos theta",
+        "decreases",
+        "weight component"
+      ],
+      "model_answer": "Normal force decreases as angle increases because N = mg cos θ.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "fi-viva-3",
+      "question": "Your latest trial used m = {{latest.massKg}} kg at θ = {{latest.angleDeg}}°, giving N = {{latest.normalForceN}} N and f_max = {{latest.limitingFrictionN}} N. What is the downhill component?",
+      "expected_concepts": [
+        "mg sin theta",
+        "parallel",
+        "acceleration"
+      ],
+      "model_answer": "The downhill component is mg sin θ = {{latest.parallelWeightN}} N. Compare this with f_max = {{latest.limitingFrictionN}} N to see whether the block slides.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "fi-viva-4",
+      "question": "Why pull slowly?",
+      "expected_concepts": [
+        "static friction",
+        "jerk",
+        "threshold"
+      ],
+      "model_answer": "A sudden jerk can exceed static friction prematurely.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "fi-viva-5",
+      "question": "For your logged N = {{latest.normalForceN}} N, why must the spring balance be kept horizontal?",
+      "expected_concepts": [
+        "force component",
+        "accuracy",
+        "normal"
+      ],
+      "model_answer": "A tilted pull adds a vertical component and changes normal force. Your N = {{latest.normalForceN}} N assumes a purely horizontal pull.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "fi-viva-6",
+      "question": "When does the block start to slide? Compare mg sin θ = {{latest.parallelWeightN}} N with f_max = {{latest.limitingFrictionN}} N.",
+      "expected_concepts": [
+        "applied force exceeds f_max",
+        "threshold",
+        "slip"
+      ],
+      "model_answer": "Slipping begins when the net downhill force exceeds limiting friction. Here mg sin θ = {{latest.parallelWeightN}} N versus f_max = {{latest.limitingFrictionN}} N.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Limiting friction is independent of normal force.",
+      "correction": "f_max = μ_s N.",
+      "quick_check": "N changes with angle."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Normal force equals mg on an incline.",
+      "correction": "N = mg cos θ.",
+      "quick_check": "Resolve weight."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "A jerk gives a more accurate threshold.",
+      "correction": "Jerk breaks static friction too early.",
+      "quick_check": "Pull slowly."
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "lab_id": "phy-11-spherometer",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Units and Measurements",
+    "section": "Measurement of radius of curvature using a spherometer",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A spherometer measures the tiny sagitta of a spherical surface to find its radius of curvature.",
+    "core_intuition": "Three legs of the spherometer rest on the surface and define a plane; the central screw measures the sagitta h between that plane and the sphere. For leg spacing l (the distance between any two legs), geometry gives R = l^2/(6h) + h/2. For fixed l in the usual small-sagitta regime, a larger h gives a smaller R. The base must be level so all three legs touch the surface, and backlash in the screw must be compensated by rotating in one direction before reading h.",
+    "equation_ids": [
+      "R"
+    ],
+    "sign_convention_note": "Leg spacing, sagitta and radius of curvature are positive magnitudes in millimetres.",
+    "key_takeaways": [
+      "R = l^2/(6h) + h/2.",
+      "l is the distance between any two legs.",
+      "h is the sagitta measured by the central screw.",
+      "For fixed l, larger h means smaller R.",
+      "Level the base and compensate backlash before reading."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Spherometer",
+      "role": "Measures sagitta h for a known leg spacing l",
+      "range_or_spec": "Leg spacing 20-80 mm, height 0.1-10 mm"
+    },
+    {
+      "name": "Spherical surface",
+      "role": "Convex or concave surface whose radius is required",
+      "range_or_spec": "Radius of curvature 50-500 mm"
+    }
+  ],
+  "procedure_steps": [
+    "Place the spherometer on the spherical surface and level the three legs.",
+    "Raise the central screw until it just touches the surface.",
+    "Compensate backlash by rotating in one direction.",
+    "Read l and h carefully.",
+    "Compute R = l^2/(6h) + h/2.",
+    "Repeat for different positions and average."
+  ],
+  "precautions": [
+    "Ensure all three legs touch the surface.",
+    "Compensate backlash before reading.",
+    "Do not overtighten the central screw.",
+    "Keep the spherometer perpendicular to the surface."
+  ],
+  "sources_of_error": [
+    "Uneven leg base plane.",
+    "Backlash in the screw.",
+    "Parallax in reading h.",
+    "Surface not truly spherical."
+  ],
+  "worked_example": {
+    "given": {
+      "l": "50 mm",
+      "h": "5 mm"
+    },
+    "steps": [
+      "R = l^2/(6h) + h/2 = 50^2/(6 x 5) + 5/2.",
+      "R = 2500/30 + 2.5 = 83.333 + 2.5 = 85.833 mm.",
+      "Rounded to two decimals: R = 85.83 mm."
+    ],
+    "final_answer": 85.83,
+    "unit": "mm"
+  },
+  "viva_bank": [
+    {
+      "id": "sph-viva-1",
+      "question": "What does a spherometer measure?",
+      "expected_concepts": [
+        "sagitta",
+        "radius of curvature",
+        "leg spacing"
+      ],
+      "model_answer": "It measures the sagitta h for a known leg spacing l, then computes R.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sph-viva-2",
+      "question": "What is the formula for radius of curvature?",
+      "expected_concepts": [
+        "l",
+        "h",
+        "R = l^2/(6h)+h/2"
+      ],
+      "model_answer": "R = l^2/(6h) + h/2.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sph-viva-3",
+      "question": "Your latest sagitta reading is {{latest.heightMm}} mm. Why must the base be level?",
+      "expected_concepts": [
+        "three legs",
+        "plane",
+        "h accuracy"
+      ],
+      "model_answer": "If the three legs are not level, {{latest.heightMm}} mm is not the true sagitta between the leg plane and the spherical surface.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sph-viva-4",
+      "question": "What is backlash in a spherometer?",
+      "expected_concepts": [
+        "screw play",
+        "lost motion",
+        "compensation"
+      ],
+      "model_answer": "Backlash is lost motion in the screw; compensate by rotating in one direction.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sph-viva-5",
+      "question": "With l = {{latest.legSpacingMm}} mm and h = {{latest.heightMm}} mm, your radius is {{latest.radiusMm}} mm. How does h affect R?",
+      "expected_concepts": [
+        "inverse relation",
+        "small sagitta",
+        "large radius"
+      ],
+      "model_answer": "For fixed l, R = l^2/(6h) + h/2 decreases as h increases, so a smaller h gives a larger R; here R = {{latest.radiusMm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sph-viva-6",
+      "question": "Your latest radius is {{latest.radiusMm}} mm. Why measure at multiple positions and average?",
+      "expected_concepts": [
+        "surface variation",
+        "mean",
+        "random error"
+      ],
+      "model_answer": "Multiple positions reduce local surface irregularities, giving a mean R near {{latest.radiusMm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "R is proportional to h.",
+      "correction": "R decreases as h increases for fixed l.",
+      "quick_check": "Compare two h values."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Use l instead of l^2 in the formula.",
+      "correction": "R = l^2/(6h) + h/2.",
+      "quick_check": "Units must be length."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Backlash can be ignored if the reading repeats.",
+      "correction": "Compensate backlash before every reading.",
+      "quick_check": "Rotate in one direction only."
+    }
+  ]
+}

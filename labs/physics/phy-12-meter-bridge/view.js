@@ -6,7 +6,7 @@ import {
   mountMeterBridge, mountCenterZeroGalvanometer, mountResistanceBox,
   mountBatteryEliminator, mountPlugKey, mountWireRouter
 } from "../../../instruments/electrical/instruments.js";
-import { mountScrewGauge } from "../../../instruments/optics/instruments.js";
+import { mountScrewGauge } from "../../../instruments/mechanics/instruments.js";
 import { evaluate, CONSTANTS } from "./sim.js";
 
 const FAULT_TITLES = {

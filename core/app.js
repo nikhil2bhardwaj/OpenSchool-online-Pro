@@ -43,7 +43,25 @@ const LABS = [
     chapter: "Cell Cycle & Cell Division",
     title: "Onion Root Tip Mitosis: Mitotic Index",
     blurb: "Prepare a stained root-tip squash, resolve chromosomes under the compound microscope, and compute the mitotic index."
-  }
+  },
+  {
+    id: "phy-11-vernier-calipers",
+    subject: "physics",
+    class: 11,
+    chapter: "Units and Measurements",
+    title: "Vernier Calipers: Diameter and Internal Volume of a Beaker",
+    blurb: "Read MSR and VSR, correct for signed zero error, and compute beaker volume from the corrected diameter."
+  },
+  { id: "phy-11-screw-gauge", subject: "physics", class: 11, chapter: "Units and Measurements", title: "Screw Gauge: Diameter of a Wire", blurb: "Measure wire diameter with pitch and circular scale." },
+  { id: "phy-11-spherometer", subject: "physics", class: 11, chapter: "Units and Measurements", title: "Spherometer: Radius of Curvature of a Spherical Surface", blurb: "Measure sagitta and leg spacing to find radius of curvature." },
+  { id: "phy-11-simple-pendulum", subject: "physics", class: 11, chapter: "Oscillations", title: "Simple Pendulum: Acceleration Due to Gravity", blurb: "Time oscillations and compute g." },
+  { id: "phy-11-hookes-law-spring", subject: "physics", class: 11, chapter: "Mechanical Properties of Solids", title: "Helical Spring: Force Constant via Load-Extension Graph", blurb: "Measure load and extension, then determine k from the graph." },
+  { id: "phy-11-surface-tension-capillary", subject: "physics", class: 11, chapter: "Mechanical Properties of Fluids", title: "Surface Tension of Water by Capillary Rise Method", blurb: "Measure capillary rise and compute surface tension." },
+  { id: "phy-11-stokes-viscosity", subject: "physics", class: 11, chapter: "Mechanical Properties of Fluids", title: "Coefficient of Viscosity by Terminal Velocity (Stokes' Law)", blurb: "Measure terminal velocity and compute viscosity." },
+  { id: "phy-11-resonance-tube", subject: "physics", class: 11, chapter: "Waves", title: "Speed of Sound in Air Using Resonance Tube (Two Positions)", blurb: "Find two resonances and compute the speed of sound." },
+  { id: "phy-11-friction-inclined", subject: "physics", class: 11, chapter: "Laws of Motion", title: "Limiting Friction and Downward Force on Inclined Plane", blurb: "Measure limiting friction and downhill force on an incline." },
+  { id: "phy-09-archimedes-buoyancy", subject: "physics", class: 9, chapter: "Gravitation (Floatation)", title: "Archimedes' Principle and Relative Density of a Solid", blurb: "Weigh in air and water to find buoyant force and relative density." },
+  { id: "phy-09-sound-reflection", subject: "physics", class: 9, chapter: "Sound", title: "Verification of Laws of Reflection of Sound Waves", blurb: "Verify angle_i = angle_r with a baffle." }
 ];
 
 function labMeta(id) {
@@ -164,6 +182,10 @@ async function boot() {
   const host = document.getElementById("app");
   if (!host) return;
   const params = new URLSearchParams(location.search);
+  const qaMode = params.has("qa");
+  if (!qaMode && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
   const labId = params.get("lab");
   if (!labId) {
     renderHub(host);
@@ -247,7 +269,7 @@ async function bootLab(host, meta, params) {
   buildProcedurePanel(panels.procedure, spec, content);
   const benchRefs = buildBenchPanel(panels.bench, spec, sim, view, meta);
   const recordRefs = buildRecordPanel(panels.record, spec);
-  const vivaRefs = buildVivaPanel(panels.viva, content);
+  const vivaRefs = buildVivaPanel(panels.viva, content, () => trials);
 
   /* ---------------- Bench API ---------------- */
   const api = {
@@ -294,7 +316,9 @@ async function bootLab(host, meta, params) {
 
   async function logReading() {
     derived = sim.evaluate(state);
-    const row = sim.computeObservationRow(state);
+    const row = typeof sim.captureReading === "function"
+      ? sim.captureReading(state)
+      : sim.computeObservationRow(state);
     if (!row) {
       const reason = derived?.logBlockReason
         || derived?.faults?.[0]?.message
@@ -368,11 +392,27 @@ async function bootLab(host, meta, params) {
   /* ---------------- Record panel ---------------- */
   function summarize() {
     if (typeof sim.summarize === "function") {
-      try { return sim.summarize(trials) || { items: [], values: {} }; } catch (error) { console.warn(error); }
+      try {
+        const result = sim.summarize(trials) || { items: [], values: {} };
+        if (!Array.isArray(result.items)) result.items = [];
+        if (typeof result.values !== "object" || result.values === null) result.values = {};
+        return result;
+      } catch (error) { console.warn(error); }
+    }
+    const rows = trials
+      .map((trial) => trial?.values || trial)
+      .filter((row) => row && typeof row === "object");
+    if (!rows.length) return { items: [], values: {} };
+    const firstKey = Object.keys(rows[0]).find((key) => Number.isFinite(Number(rows[0][key])));
+    const values = {};
+    if (firstKey) {
+      const numericRows = rows.filter((row) => Number.isFinite(Number(row[firstKey])));
+      values[firstKey] = numericRows.reduce((sum, row) => sum + Number(row[firstKey]), 0) / numericRows.length;
+      values.trials = numericRows.length;
     }
     return {
-      items: trials.length ? [{ label: "Readings logged", value: String(trials.length) }] : [],
-      values: {}
+      items: [{ label: "Readings logged", value: String(rows.length) }],
+      values
     };
   }
 
@@ -381,9 +421,13 @@ async function bootLab(host, meta, params) {
     recordRefs.renderTable(trials, spec, removeTrial);
     recordRefs.renderResults(summary, trials.length);
     const graph = spec.graph || {};
-    const points = trials
+    const points = graph.enabled === false ? [] : trials
       .map((trial) => trial?.values || trial)
-      .map((row) => ({ x: Number(row?.[graph.x_key]), y: Number(row?.[graph.y_key]) }))
+      .map((row, index) => ({
+        x: Number(row?.[graph.x_key]),
+        y: Number(row?.[graph.y_key]),
+        label: `T${index + 1}`
+      }))
       .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
     recordRefs.grapher.render(points);
   }
@@ -396,8 +440,9 @@ async function bootLab(host, meta, params) {
     const observations = trials.map((trial, index) => {
       const values = trial?.values || trial || {};
       const row = { Trial: index + 1 };
-      columns.forEach((column, columnIndex) => {
-        row[headers[columnIndex]] = formatCellForRecord(values[column.key], column.decimals);
+      columns.forEach((column) => {
+        row[column.header + (column.unit && column.unit !== "1" ? ` (${column.unit})` : "")] =
+          formatCellForRecord(values[column.key], column.decimals);
       });
       return row;
     });
@@ -440,24 +485,36 @@ async function bootLab(host, meta, params) {
   });
 
   /* ---------------- Viva panel ---------------- */
-  function placeholderValues() {
+  function placeholderValues(trialsLocal) {
     const summary = summarize();
-    const latest = trials.length ? (trials[trials.length - 1].values || trials[trials.length - 1]) : {};
-    return { latest, result: summary.values || {} };
+    const latest = trialsLocal.length ? (trialsLocal[trialsLocal.length - 1].values || trialsLocal[trialsLocal.length - 1]) : {};
+    const rows = trialsLocal
+      .map((trial) => trial?.values || trial)
+      .filter((row) => row && typeof row === "object");
+    const mean = {};
+    const numericKeys = new Set(rows.flatMap((row) => Object.keys(row)));
+    for (const key of numericKeys) {
+      const values = rows.map((row) => Number(row[key])).filter(Number.isFinite);
+      if (values.length === rows.length && values.length) {
+        mean[key] = values.reduce((sum, value) => sum + value, 0) / values.length;
+      }
+    }
+    return { latest, result: summary.values || {}, mean };
   }
 
   function resolvePlaceholders(text) {
-    const { latest, result } = placeholderValues();
+    const { latest, result, mean } = placeholderValues(trials);
+    const sources = { latest, result, mean };
     return String(text ?? "").replace(/\{\{\s*(latest|result|mean)\.([A-Za-z0-9_]+)\s*\}\}/g, (match, scope, key) => {
-      const source = scope === "latest" ? latest : result;
-      const value = source?.[key];
+      const value = sources[scope]?.[key];
       return value === undefined || value === null ? "—" : formatSmart(value);
     });
   }
 
   function refreshViva() {
-    vivaRefs.cards.forEach(({ item, questionEl }) => {
+    vivaRefs.cards.forEach(({ item, questionEl, modelEl }) => {
       questionEl.textContent = resolvePlaceholders(item.question);
+      if (modelEl) modelEl.textContent = resolvePlaceholders(item.model_answer || "");
     });
   }
 
@@ -496,9 +553,6 @@ async function bootLab(host, meta, params) {
     audio.destroy();
   }, { once: true });
 
-  if (!qaMode && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
 }
 
 function formatCellForRecord(value, decimals) {
@@ -791,8 +845,8 @@ function buildRecordPanel(panel, spec) {
     if (trialCount === 1) {
       resultHost.append(h("div", { class: "result-card" },
         h("span", { text: "Next step" }),
-        h("strong", { text: "Repeat for ≥ 2 R values" }),
-        h("small", { text: "The graph slope check needs at least two distinct trials." })
+        h("strong", { text: "Repeat the measurement" }),
+        h("small", { text: "Log at least two readings with distinct graph x values; the graph fit needs two distinct points." })
       ));
     }
   }
@@ -804,7 +858,7 @@ function buildRecordPanel(panel, spec) {
 /* Stage 5 — Socratic Viva & Exam Bridge                               */
 /* ------------------------------------------------------------------ */
 
-function buildVivaPanel(panel, content) {
+function buildVivaPanel(panel, content, getReadings) {
   const cards = [];
   const vivaStack = h("div", { class: "viva-stack" });
   const scores = [];
@@ -845,8 +899,8 @@ function buildVivaPanel(panel, content) {
       store.saveProgress(content.lab_id, { vivaScore: average }).catch(() => {});
     });
     hintButton.addEventListener("click", () => {
-      const latest = [];
-      const hint = offlineViva(questionEl.textContent, latest);
+      const readings = getReadings();
+      const hint = offlineViva(questionEl.textContent, readings);
       feedback.className = "viva-feedback";
       feedback.textContent = hint.answer;
     });
@@ -863,7 +917,7 @@ function buildVivaPanel(panel, content) {
       feedback,
       model
     ));
-    cards.push({ item, questionEl });
+    cards.push({ item, questionEl, modelEl: model });
   }
 
   const trapStack = h("div", { class: "viva-stack" },

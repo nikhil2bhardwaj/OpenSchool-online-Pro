@@ -1,0 +1,229 @@
+{
+  "id": "phy-11-resonance-tube",
+  "title": "Speed of Sound in Air Using Resonance Tube (Two Positions)",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Waves",
+  "aim": "To determine the speed of sound in air using a resonance tube and two resonance positions, including end correction, while detecting missed-harmonic and fork-contact faults.",
+  "sign_convention": "Lengths l1 and l2 are positive. Speed v is positive. End correction e is positive.",
+  "instruments": [
+    "ResonanceTube"
+  ],
+  "constants": {
+    "PI": {
+      "value": 3.141592653589793,
+      "unit": "1",
+      "symbol": "pi",
+      "description": "Mathematical constant pi."
+    }
+  },
+  "parameters": [
+    {
+      "key": "frequencyHz",
+      "label": "Tuning fork frequency",
+      "unit": "Hz",
+      "min": 256,
+      "max": 512,
+      "step": 1,
+      "default": 512,
+      "least_count": 1
+    },
+    {
+      "key": "l1Cm",
+      "label": "First resonance length l1",
+      "unit": "cm",
+      "min": 1,
+      "max": 40,
+      "step": 0.1,
+      "default": 16.5,
+      "least_count": 0.1
+    },
+    {
+      "key": "l2Cm",
+      "label": "Second resonance length l2",
+      "unit": "cm",
+      "min": 20,
+      "max": 120,
+      "step": 0.1,
+      "default": 51.0,
+      "least_count": 0.1
+    },
+    {
+      "key": "missedFirstHarmonic",
+      "label": "Missed first resonance",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "tuningForkTouching",
+      "label": "Fork touching tube",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "speedMPerS",
+      "label": "Speed of sound v",
+      "unit": "m/s",
+      "precision": 1
+    },
+    {
+      "key": "endCorrectionCm",
+      "label": "End correction e",
+      "unit": "cm",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "V",
+      "expression": "v = 2 * nu * (l2 - l1) / 100   (l1 and l2 in cm; v in m/s)",
+      "latex": "v = \\frac{2\\nu(l_2-l_1)}{100}\\quad (l_1,l_2\\text{ in cm};\\ v\\text{ in m/s})",
+      "variables": [
+        "v",
+        "nu",
+        "l1",
+        "l2"
+      ]
+    },
+    {
+      "id": "E",
+      "expression": "e = (l2 - 3 * l1) / 2",
+      "latex": "e = (l_2-3l_1)/2",
+      "variables": [
+        "e",
+        "l1",
+        "l2"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "missed_first_harmonic",
+      "trigger_description": "The first resonance position was missed.",
+      "severity": "warning",
+      "diagnostic_hint": "Lower the water level slowly from a high position."
+    },
+    {
+      "code": "tuning_fork_touching_tube_rim",
+      "trigger_description": "The tuning fork touches the tube rim.",
+      "severity": "warning",
+      "diagnostic_hint": "Hold the fork just above the tube opening."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "frequencyHz",
+        "header": "nu",
+        "unit": "Hz",
+        "derived": false
+      },
+      {
+        "key": "l1Cm",
+        "header": "l1",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "l2Cm",
+        "header": "l2",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "speedMPerS",
+        "header": "v",
+        "unit": "m/s",
+        "derived": true
+      },
+      {
+        "key": "endCorrectionCm",
+        "header": "e",
+        "unit": "cm",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "frequencyHz",
+    "y_key": "speedMPerS",
+    "x_label": "Frequency nu",
+    "y_label": "Speed v",
+    "fit_type": "scatter",
+    "slope_meaning": "v is determined from resonance lengths for each fork."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"frequencyHz\"]",
+        "value": 512
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"l1Cm\"]",
+        "value": 16.5
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"l2Cm\"]",
+        "value": 51.0
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"frequencyHz\"]",
+        "value": 384
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"l1Cm\"]",
+        "value": 22.0
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"l2Cm\"]",
+        "value": 68.0
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"missedFirstHarmonic\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"tuningForkTouching\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

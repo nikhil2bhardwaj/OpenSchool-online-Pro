@@ -1,0 +1,280 @@
+{
+  "id": "phy-11-screw-gauge",
+  "title": "Screw Gauge: Wire Diameter and Sheet Thickness",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Units and Measurements",
+  "aim": "To measure the diameter of a wire and the thickness of a sheet with a screw gauge, apply pitch, least count and signed zero error, and avoid backlash and overtightening faults.",
+  "sign_convention": "PSR and CSR are nonnegative division counts; PSR is converted to millimetres using the pitch. Zero error is signed: corrected reading = observed reading - ZE when correction is applied. A positive zero error is subtracted and a negative zero error is added.",
+  "instruments": [
+    "ScrewGauge"
+  ],
+  "constants": {
+    "SCREW_GAUGE_PITCH_MM": {
+      "value": 0.5,
+      "unit": "mm",
+      "symbol": "p",
+      "description": "Pitch of the screw gauge: axial advance per full rotation."
+    },
+    "SCREW_GAUGE_CIRCULAR_DIVISIONS": {
+      "value": 50,
+      "unit": "div",
+      "symbol": "N",
+      "description": "Number of divisions on the circular scale."
+    },
+    "SCREW_GAUGE_LEAST_COUNT_MM": {
+      "value": 0.01,
+      "unit": "mm",
+      "symbol": "LC",
+      "description": "Least count = pitch / circular divisions = 0.5 mm / 50."
+    }
+  },
+  "parameters": [
+    {
+      "key": "pitchReading",
+      "label": "Pitch-scale full-turn count PSR",
+      "unit": "div",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 10,
+      "least_count": 1
+    },
+    {
+      "key": "circularDivision",
+      "label": "Circular scale reading CSR",
+      "unit": "div",
+      "min": 0,
+      "max": 49,
+      "step": 1,
+      "default": 32,
+      "least_count": 1
+    },
+    {
+      "key": "zeroError",
+      "label": "Zero error ZE",
+      "unit": "mm",
+      "min": -0.01,
+      "max": 0.01,
+      "step": 0.001,
+      "default": 0,
+      "least_count": 0.001
+    },
+    {
+      "key": "zeroCorrectionApplied",
+      "label": "Apply zero-error correction",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "ratchetUsed",
+      "label": "Ratchet used",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "overtightened",
+      "label": "Overtightened",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "backlash",
+      "label": "Backlash from reverse turn",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "backlashCompensated",
+      "label": "Backlash compensated",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "zeroErrorSignFlipped",
+      "label": "Zero-error sign flipped",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "observedReadingMm",
+      "label": "Observed reading",
+      "unit": "mm",
+      "precision": 2
+    },
+    {
+      "key": "correctedReadingMm",
+      "label": "Corrected reading",
+      "unit": "mm",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "LC",
+      "expression": "LC = Pitch / N = 0.5 mm / 50 = 0.01 mm",
+      "latex": "LC = p/N",
+      "variables": [
+        "p",
+        "N",
+        "LC"
+      ]
+    },
+    {
+      "id": "TR",
+      "expression": "TR = (PSR x p) + (CSR x LC) - (C x ZE)   (C = 1 when zero-error correction is applied; otherwise C = 0; PSR is a full-turn division count)",
+      "latex": "TR = PSR \\cdot p + CSR \\cdot LC - C \\cdot ZE",
+      "variables": [
+        "PSR",
+        "p",
+        "CSR",
+        "LC",
+        "C",
+        "ZE",
+        "TR"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "uncorrected_zero_error",
+      "trigger_description": "A nonzero zero error is present but zero-error correction is switched off.",
+      "severity": "warning",
+      "diagnostic_hint": "Enable zero-error correction and subtract the signed zero error."
+    },
+    {
+      "code": "backlash_error_reverse_turn",
+      "trigger_description": "The thimble is reversed without compensating backlash.",
+      "severity": "warning",
+      "diagnostic_hint": "Rotate in one direction and compensate backlash before reading."
+    },
+    {
+      "code": "overtightened_without_ratchet",
+      "trigger_description": "The screw is overtightened without using the ratchet.",
+      "severity": "critical",
+      "diagnostic_hint": "Use the ratchet to avoid deforming the sample."
+    },
+    {
+      "code": "zero_error_sign_flip",
+      "trigger_description": "The sign of the zero error is flipped during correction.",
+      "severity": "warning",
+      "diagnostic_hint": "Subtract the signed zero error; do not reverse its sign."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "pitchReading",
+        "header": "PSR",
+        "unit": "div",
+        "derived": false
+      },
+      {
+        "key": "circularDivision",
+        "header": "CSR",
+        "unit": "div",
+        "derived": false
+      },
+      {
+        "key": "observedReadingMm",
+        "header": "Observed",
+        "unit": "mm",
+        "derived": true
+      },
+      {
+        "key": "zeroErrorMm",
+        "header": "Zero error",
+        "unit": "mm",
+        "derived": false
+      },
+      {
+        "key": "correctedReadingMm",
+        "header": "Corrected",
+        "unit": "mm",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": false
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"pitchReading\"]",
+        "value": 12
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"circularDivision\"]",
+        "value": 20
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"pitchReading\"]",
+        "value": 8
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"circularDivision\"]",
+        "value": 40
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"ratchetUsed\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"overtightened\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"backlash\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

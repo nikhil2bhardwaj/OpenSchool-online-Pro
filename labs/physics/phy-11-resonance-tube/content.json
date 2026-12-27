@@ -1,0 +1,169 @@
+{
+  "lab_id": "phy-11-resonance-tube",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Waves",
+    "section": "Speed of sound in air using resonance tube (two positions)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A resonance tube turns the water level at which sound is loudest into a measurement of the speed of sound in air.",
+    "core_intuition": "A tuning fork of frequency ν drives the air column in a tube closed at the water end. Resonance occurs when the effective air-column length equals an odd multiple of λ/4, but the open end radiates slightly beyond the tube rim, so an end correction e must be added: l1 + e = λ/4 for the first resonance and l2 + e = 3λ/4 for the second. Subtracting eliminates e: l2 − l1 = λ/2, so v = νλ = 2ν(l2 − l1). The end correction can then be recovered as e = (l2 − 3l1)/2. The first resonance must not be missed, and the fork must be held just above the rim without touching the tube.",
+    "equation_ids": [
+      "V",
+      "E"
+    ],
+    "sign_convention_note": "Lengths l1 and l2 and speed v are positive. End correction e is positive for an open tube.",
+    "key_takeaways": [
+      "v = 2ν(l2 − l1); the difference l2 − l1 = λ/2.",
+      "Using two resonances eliminates the end correction.",
+      "e = (l2 − 3l1)/2.",
+      "Do not miss the first resonance; lower the water slowly.",
+      "Hold the fork above the rim without touching the tube."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Resonance tube",
+      "role": "Vertical tube with adjustable water level",
+      "range_or_spec": "Length 1 m, diameter 2-4 cm"
+    },
+    {
+      "name": "Tuning forks",
+      "role": "Known frequencies",
+      "range_or_spec": "256-512 Hz"
+    },
+    {
+      "name": "Thermometer",
+      "role": "Records air temperature",
+      "range_or_spec": "0-50 C"
+    }
+  ],
+  "procedure_steps": [
+    "Set the tuning fork vibrating and hold it near the tube mouth.",
+    "Lower the water level slowly until the first resonance occurs.",
+    "Record l1.",
+    "Continue lowering until the second resonance occurs.",
+    "Record l2 and compute v and e."
+  ],
+  "precautions": [
+    "Do not let the fork touch the tube.",
+    "Lower the water level slowly.",
+    "Keep the tube vertical.",
+    "Avoid drafts and noise."
+  ],
+  "sources_of_error": [
+    "Missing the first resonance.",
+    "Fork touching the rim.",
+    "Non-uniform tube diameter.",
+    "Temperature variation."
+  ],
+  "worked_example": {
+    "given": {
+      "nu": "512 Hz",
+      "l1": "16.5 cm",
+      "l2": "51.0 cm"
+    },
+    "steps": [
+      "v = 2ν(l2 − l1) = 2 × 512 × (51.0 − 16.5) cm/s = 1024 × 34.5 = 35328 cm/s.",
+      "Convert to SI units: v = 35328 / 100 = 353.28 ≈ 353.3 m/s.",
+      "End correction e = (l2 − 3l1)/2 = (51.0 − 3 × 16.5)/2 = (51.0 − 49.5)/2 = 0.75 cm."
+    ],
+    "final_answer": 353.3,
+    "unit": "m/s"
+  },
+  "viva_bank": [
+    {
+      "id": "rt-viva-1",
+      "question": "Why use two resonance positions?",
+      "expected_concepts": [
+        "end correction",
+        "elimination",
+        "lambda/2"
+      ],
+      "model_answer": "The difference l2 − l1 equals half a wavelength, removing end correction.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "rt-viva-2",
+      "question": "What is end correction?",
+      "expected_concepts": [
+        "open end",
+        "radiation",
+        "effective length"
+      ],
+      "model_answer": "It is the extra length beyond the tube end where the wave behaves as if in the tube.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "rt-viva-3",
+      "question": "Your latest trial used ν = {{latest.frequencyHz}} Hz, l1 = {{latest.l1Cm}} cm and l2 = {{latest.l2Cm}} cm. Why must the fork not touch the tube?",
+      "expected_concepts": [
+        "damping",
+        "energy loss",
+        "resonance"
+      ],
+      "model_answer": "Contact damps the fork and weakens resonance. Your computed speed is v = {{latest.speedMPerS}} m/s.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "rt-viva-4",
+      "question": "For your logged l1 = {{latest.l1Cm}} cm and l2 = {{latest.l2Cm}} cm, what is the end correction e = {{latest.endCorrectionCm}} cm and why does using two positions help?",
+      "expected_concepts": [
+        "end correction elimination",
+        "lambda/2",
+        "speed"
+      ],
+      "model_answer": "e = (l2 − 3l1)/2 = {{latest.endCorrectionCm}} cm. Taking the difference l2 − l1 = λ/2 cancels e, so v = 2ν(l2 − l1) = {{latest.speedMPerS}} m/s does not depend on e.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "rt-viva-5",
+      "question": "Your speed of sound is v = {{latest.speedMPerS}} m/s. How does air temperature affect this result?",
+      "expected_concepts": [
+        "speed of sound",
+        "air temperature",
+        "kinetic theory"
+      ],
+      "model_answer": "Speed of sound in air increases with temperature (about 0.6 m/s per °C near room temperature), so v = {{latest.speedMPerS}} m/s corresponds to the air temperature at the time of the experiment.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "rt-viva-6",
+      "question": "What is the relation between l1 = {{latest.l1Cm}} cm and the wavelength?",
+      "expected_concepts": [
+        "lambda/4",
+        "end correction",
+        "first resonance"
+      ],
+      "model_answer": "At the first resonance l1 + e = λ/4, so l1 itself is slightly less than λ/4 because of the end correction e = {{latest.endCorrectionCm}} cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "l1 itself equals lambda/4 exactly.",
+      "correction": "Include end correction: l1 + e = lambda/4.",
+      "quick_check": "Use two positions to eliminate e."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "l2 - l1 equals lambda.",
+      "correction": "l2 - l1 equals lambda/2.",
+      "quick_check": "Check harmonic numbers."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Fork frequency can be ignored if length is known.",
+      "correction": "Frequency is required to compute v.",
+      "quick_check": "v = 2 nu (l2-l1)."
+    }
+  ]
+}

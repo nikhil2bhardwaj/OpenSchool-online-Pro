@@ -1,0 +1,173 @@
+{
+  "lab_id": "phy-09-sound-reflection",
+  "ncert_reference": {
+    "class": 9,
+    "chapter": "Sound",
+    "section": "Verification of laws of reflection of sound waves",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Sound waves reflect from a large, smooth surface just as light rays reflect from a mirror.",
+    "core_intuition": "When a sound pulse travelling toward a reflecting board makes an angle i with the normal, the reflected pulse leaves at an angle r equal to i. Experimentally, a source tube sends sound toward the board and a detector tube is moved until the sound is loudest; that detector direction gives the reflected angle r. The law i = r is verified by repeating for several incidence angles. A baffle placed between source and detector blocks the direct sound path so that only reflected sound is heard, and a smooth board is needed to avoid diffuse scattering.",
+    "equation_ids": [
+      "REFLECTION"
+    ],
+    "sign_convention_note": "Angles are positive magnitudes measured from the normal to the reflecting surface.",
+    "key_takeaways": [
+      "angle of incidence = angle of reflection (i = r).",
+      "Measure both angles from the normal, not the surface.",
+      "Use a baffle to block direct sound.",
+      "A smooth reflecting board gives a clear reflected signal.",
+      "Repeat for several incidence angles to verify the law."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Sound reflection board",
+      "role": "Reflecting surface",
+      "range_or_spec": "Smooth plane board"
+    },
+    {
+      "name": "Tubes",
+      "role": "Direct and collect sound",
+      "range_or_spec": "Two identical tubes"
+    },
+    {
+      "name": "Baffle",
+      "role": "Blocks direct sound path",
+      "range_or_spec": "Cardboard screen"
+    },
+    {
+      "name": "Protractor",
+      "role": "Measures angles",
+      "range_or_spec": "1 deg resolution"
+    }
+  ],
+  "procedure_steps": [
+    "Place the reflecting board vertically.",
+    "Fix the protractor at the normal point.",
+    "Set the source tube at angle i.",
+    "Move the detector tube until maximum sound is heard.",
+    "Record the reflected angle r."
+  ],
+  "precautions": [
+    "Block direct sound with a baffle.",
+    "Keep the board smooth and vertical.",
+    "Avoid background noise.",
+    "Repeat readings."
+  ],
+  "sources_of_error": [
+    "Direct sound leakage.",
+    "Rough reflecting surface.",
+    "Background noise.",
+    "Angle measurement error."
+  ],
+  "worked_example": {
+    "given": {
+      "i": "30 deg",
+      "r": "30 deg"
+    },
+    "steps": [
+      "Set the angle of incidence i = 30° measured from the normal.",
+      "Move the detector tube until maximum reflected sound is heard.",
+      "The observed angle of reflection is r = 30°, so i = r.",
+      "Angle difference Δ = |i − r| = |30 − 30| = 0°."
+    ],
+    "final_answer": 0,
+    "unit": "deg"
+  },
+  "viva_bank": [
+    {
+      "id": "sr-viva-1",
+      "question": "State the law of reflection of sound.",
+      "expected_concepts": [
+        "angle of incidence",
+        "angle of reflection",
+        "normal"
+      ],
+      "model_answer": "The angle of incidence equals the angle of reflection.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sr-viva-2",
+      "question": "Why use a baffle?",
+      "expected_concepts": [
+        "direct sound",
+        "reflected sound",
+        "isolation"
+      ],
+      "model_answer": "It blocks direct sound so only reflected sound is detected.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sr-viva-3",
+      "question": "From what line are angles measured?",
+      "expected_concepts": [
+        "normal",
+        "perpendicular",
+        "surface"
+      ],
+      "model_answer": "Angles are measured from the normal to the reflecting surface.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sr-viva-4",
+      "question": "Your latest trial set i = {{latest.angleIncidenceDeg}}° and found r = {{latest.angleReflectionDeg}}°, giving Δ = {{latest.angleDifferenceDeg}}°. What happens if the board is rough?",
+      "expected_concepts": [
+        "scattering",
+        "diffuse reflection",
+        "weak signal"
+      ],
+      "model_answer": "Sound scatters and the reflected signal weakens, making the maximum-sound position hard to locate. A small Δ = {{latest.angleDifferenceDeg}}° supports i ≈ r, but it does not by itself prove that the board is smooth.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sr-viva-5",
+      "question": "How is the reflected angle r = {{latest.angleReflectionDeg}}° found experimentally for i = {{latest.angleIncidenceDeg}}°?",
+      "expected_concepts": [
+        "maximum sound",
+        "detector tube",
+        "adjustment"
+      ],
+      "model_answer": "Move the detector tube until the sound is loudest; that direction gives r = {{latest.angleReflectionDeg}}°, which should equal i = {{latest.angleIncidenceDeg}}°.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sr-viva-6",
+      "question": "Does sound reflection obey the same law as light, given your measured Δ = {{latest.angleDifferenceDeg}}°?",
+      "expected_concepts": [
+        "same law",
+        "wave nature",
+        "angles"
+      ],
+      "model_answer": "Yes, both obey i = r. Your measured angle difference Δ = {{latest.angleDifferenceDeg}}° near zero verifies the law for sound.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Angles are measured from the surface.",
+      "correction": "Measure from the normal.",
+      "quick_check": "Use a protractor normal."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Direct sound does not affect the experiment.",
+      "correction": "It must be blocked by a baffle.",
+      "quick_check": "Check baffle position."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Rough surfaces reflect sound better.",
+      "correction": "Smooth surfaces give clearer reflection.",
+      "quick_check": "Use a polished board."
+    }
+  ]
+}

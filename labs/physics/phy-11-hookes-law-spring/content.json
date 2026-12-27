@@ -1,0 +1,167 @@
+{
+  "lab_id": "phy-11-hookes-law-spring",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Mechanical Properties of Solids",
+    "section": "Force constant of a helical spring by load-extension graph",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A helical spring stretches in proportion to the applied load, and the slope of that line reveals its stiffness.",
+    "core_intuition": "Within the elastic limit, Hooke's law states F = kx, where F is the applied force, x is the extension, and k is the force constant (spring stiffness). By hanging known loads and measuring the extension each produces, a plot of F versus x gives a straight line through the origin whose slope equals k. Beyond the elastic limit the spring deforms permanently (permanent set) and the graph becomes nonlinear. A mirror scale is used to read the pointer position without parallax: the eye, pointer, and its reflection must be collinear.",
+    "equation_ids": [
+      "F",
+      "K"
+    ],
+    "sign_convention_note": "Load and extension are positive magnitudes. k is positive.",
+    "key_takeaways": [
+      "F = kx within the elastic limit.",
+      "k = F/x; the F-vs-x graph slope equals k.",
+      "The graph is linear only in the elastic region.",
+      "Exceeding the elastic limit causes permanent set.",
+      "Align eye, pointer and mirror reflection to avoid parallax."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Helical spring rig",
+      "role": "Spring, pointer and load hanger",
+      "range_or_spec": "Load 0-10 N, extension 0-20 cm"
+    },
+    {
+      "name": "Slotted weights",
+      "role": "Apply known loads",
+      "range_or_spec": "0.1 N resolution"
+    },
+    {
+      "name": "Mirror scale",
+      "role": "Read extension without parallax",
+      "range_or_spec": "0.1 cm resolution"
+    }
+  ],
+  "procedure_steps": [
+    "Set up the spring vertically and note the initial pointer position.",
+    "Add loads in steps and record extension.",
+    "Remove loads and check for permanent set.",
+    "Plot F versus x and determine k from the slope.",
+    "Repeat with different springs if required."
+  ],
+  "precautions": [
+    "Do not exceed the elastic limit.",
+    "Read the scale with the mirror aligned.",
+    "Avoid jerks while adding loads.",
+    "Allow the spring to settle before reading."
+  ],
+  "sources_of_error": [
+    "Parallax in reading extension.",
+    "Exceeding the elastic limit.",
+    "Non-vertical spring or friction.",
+    "Load hanger mass ignored."
+  ],
+  "worked_example": {
+    "given": {
+      "F": "4 N",
+      "x": "8 cm"
+    },
+    "steps": [
+      "k = F / x = 4 / 8 = 0.5 N/cm.",
+      "For 2 N, expected extension = F/k = 2 / 0.5 = 4 cm."
+    ],
+    "final_answer": 0.5,
+    "unit": "N/cm"
+  },
+  "viva_bank": [
+    {
+      "id": "hs-viva-1",
+      "question": "What is Hooke's law?",
+      "expected_concepts": [
+        "F proportional to x",
+        "elastic limit",
+        "k"
+      ],
+      "model_answer": "Within the elastic limit, F = kx.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "hs-viva-2",
+      "question": "How is k found graphically?",
+      "expected_concepts": [
+        "slope",
+        "F vs x",
+        "linear fit"
+      ],
+      "model_answer": "k is the slope of the load-extension graph.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "hs-viva-3",
+      "question": "Your latest trial used F = {{latest.loadN}} N and x = {{latest.extensionCm}} cm, giving k = {{latest.springConstantNPerCm}} N/cm. What happens beyond the elastic limit?",
+      "expected_concepts": [
+        "permanent set",
+        "plastic deformation",
+        "nonlinear"
+      ],
+      "model_answer": "The spring no longer obeys Hooke's law and may retain permanent set. Your k = {{latest.springConstantNPerCm}} N/cm is valid only within the elastic region.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "hs-viva-4",
+      "question": "Why use a mirror scale?",
+      "expected_concepts": [
+        "parallax",
+        "reflection",
+        "alignment"
+      ],
+      "model_answer": "The mirror helps align the eye so the reading has no parallax.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "hs-viva-5",
+      "question": "For your logged extension x = {{latest.extensionCm}} cm at load F = {{latest.loadN}} N, what does a nonzero intercept in the F-vs-x graph indicate?",
+      "expected_concepts": [
+        "zero load",
+        "initial extension",
+        "origin"
+      ],
+      "model_answer": "Ideally the line passes through the origin; a nonzero intercept indicates initial tension or error. Your point (x = {{latest.extensionCm}} cm, F = {{latest.loadN}} N) should lie on a line through the origin with slope k = {{latest.springConstantNPerCm}} N/cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "hs-viva-6",
+      "question": "How do you check for permanent set?",
+      "expected_concepts": [
+        "remove load",
+        "initial length",
+        "comparison"
+      ],
+      "model_answer": "Remove all loads and compare the pointer position with the initial reading.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "k is F divided by maximum extension only.",
+      "correction": "Use the slope over the linear region.",
+      "quick_check": "Fit multiple points."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Hooke's law holds for any extension.",
+      "correction": "It holds only within the elastic limit.",
+      "quick_check": "Check linearity."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Parallax error is random and cancels.",
+      "correction": "Parallax is systematic; align the mirror.",
+      "quick_check": "Eye, pointer and reflection collinear."
+    }
+  ]
+}

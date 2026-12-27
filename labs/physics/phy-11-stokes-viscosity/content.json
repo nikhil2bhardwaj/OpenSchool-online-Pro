@@ -1,0 +1,174 @@
+{
+  "lab_id": "phy-11-stokes-viscosity",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Mechanical Properties of Fluids",
+    "section": "Coefficient of viscosity by terminal velocity (Stokes' law)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A sphere falling through a viscous liquid reaches a steady terminal speed that reveals the liquid's viscosity.",
+    "core_intuition": "When a dense sphere falls through a fluid, it accelerates until the viscous drag balances its net weight (weight minus buoyancy). At this terminal velocity v_t, Stokes' law gives the drag force F = 6πηrv, leading to η = 2r^2(ρ − σ)g / (9v_t), where r is the sphere radius, ρ its density, σ the fluid density, and g gravitational acceleration. The sphere must fall along the central axis of a wide tube to avoid wall effects, and timing must begin only after terminal velocity is reached in the lower steady region. All quantities must be in SI units for η to come out in Pa·s.",
+    "equation_ids": [
+      "ETA"
+    ],
+    "sign_convention_note": "All quantities are positive magnitudes. The sphere must be denser than the fluid (ρ > σ) for downward fall.",
+    "key_takeaways": [
+      "η = 2r^2(ρ − σ)g / (9v_t).",
+      "Terminal velocity occurs when drag balances net weight.",
+      "Measure velocity only in the lower steady region.",
+      "Keep the fall path central to avoid wall effects.",
+      "Use SI units (m, kg/m³, m/s) for the final viscosity in Pa·s."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Stokes viscosity tube",
+      "role": "Long vertical cylinder of viscous liquid",
+      "range_or_spec": "Length 1 m, diameter 5 cm"
+    },
+    {
+      "name": "Steel balls",
+      "role": "Falling spheres of known radius and density",
+      "range_or_spec": "Radius 1-5 mm"
+    },
+    {
+      "name": "Screw gauge",
+      "role": "Measures ball radius",
+      "range_or_spec": "LC 0.01 mm"
+    },
+    {
+      "name": "Stopwatch",
+      "role": "Times the fall over a measured distance",
+      "range_or_spec": "0.1 s resolution"
+    }
+  ],
+  "procedure_steps": [
+    "Measure the radius and density of the steel balls.",
+    "Fill the tube with the viscous liquid and let it settle.",
+    "Drop a ball centrally and time its fall over a lower steady region.",
+    "Compute terminal velocity and viscosity.",
+    "Repeat with balls of different radius."
+  ],
+  "precautions": [
+    "Ensure terminal velocity is reached before timing.",
+    "Keep the fall path central.",
+    "Use balls of uniform size.",
+    "Avoid bubbles and impurities."
+  ],
+  "sources_of_error": [
+    "Measuring before terminal velocity.",
+    "Wall effect near the jar edge.",
+    "Non-spherical balls.",
+    "Temperature variation."
+  ],
+  "worked_example": {
+    "given": {
+      "r": "2 mm",
+      "rho": "7800 kg/m^3",
+      "sigma": "1000 kg/m^3",
+      "v_t": "5 cm/s"
+    },
+    "steps": [
+      "Convert r = 2 mm = 0.002 m and v_t = 5 cm/s = 0.05 m/s.",
+      "η = 2r^2(ρ − σ)g / (9v_t) = 2 × (0.002)^2 × (7800 − 1000) × 9.8 / (9 × 0.05).",
+      "η = 2 × 0.000004 × 6800 × 9.8 / 0.45 = 0.53312 / 0.45 = 1.185 Pa·s."
+    ],
+    "final_answer": 1.185,
+    "unit": "Pa s"
+  },
+  "viva_bank": [
+    {
+      "id": "sv-viva-1",
+      "question": "What is terminal velocity?",
+      "expected_concepts": [
+        "force balance",
+        "constant speed",
+        "drag"
+      ],
+      "model_answer": "It is the constant speed reached when drag balances net weight.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sv-viva-2",
+      "question": "State Stokes' law.",
+      "expected_concepts": [
+        "drag",
+        "6 pi eta r v",
+        "viscous force"
+      ],
+      "model_answer": "Viscous drag on a sphere is 6πηrv.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sv-viva-3",
+      "question": "Your latest trial used v_t = {{latest.terminalVelocityCmS}} cm/s and gave η = {{latest.viscosityPaS}} Pa·s. Why must you measure in the lower region?",
+      "expected_concepts": [
+        "acceleration",
+        "terminal",
+        "steady state"
+      ],
+      "model_answer": "The sphere accelerates initially and reaches terminal speed only later. Your v_t = {{latest.terminalVelocityCmS}} cm/s must be measured in the steady lower region.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sv-viva-4",
+      "question": "What is the wall effect?",
+      "expected_concepts": [
+        "boundary",
+        "drag increase",
+        "proximity"
+      ],
+      "model_answer": "Near the wall, flow is restricted and drag increases.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sv-viva-5",
+      "question": "For your logged r = {{latest.ballRadiusMm}} mm, η = {{latest.viscosityPaS}} Pa·s. How does radius affect the viscosity result?",
+      "expected_concepts": [
+        "r squared",
+        "sensitivity",
+        "measurement"
+      ],
+      "model_answer": "Viscosity depends on r^2, so radius must be measured accurately. Your r = {{latest.ballRadiusMm}} mm gives η = {{latest.viscosityPaS}} Pa·s.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sv-viva-6",
+      "question": "Your ball density is ρ = {{latest.ballDensityKgM3}} kg/m³ and fluid density σ = {{latest.fluidDensityKgM3}} kg/m³. Why use a dense sphere?",
+      "expected_concepts": [
+        "density difference",
+        "terminal velocity",
+        "measurable time"
+      ],
+      "model_answer": "A dense sphere (ρ > σ) gives a measurable terminal velocity. Here ρ = {{latest.ballDensityKgM3}} kg/m³ exceeds σ = {{latest.fluidDensityKgM3}} kg/m³, so the net downward force drives the ball to a steady terminal speed.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Any measured speed is terminal velocity.",
+      "correction": "Measure only after acceleration ceases.",
+      "quick_check": "Use the lower steady region."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Viscosity is independent of temperature.",
+      "correction": "Viscosity changes strongly with temperature.",
+      "quick_check": "Record temperature."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Wall effect can be ignored in a narrow tube.",
+      "correction": "Keep the path central or apply corrections.",
+      "quick_check": "Tube diameter much larger than sphere."
+    }
+  ]
+}

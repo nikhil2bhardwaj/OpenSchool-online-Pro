@@ -1,0 +1,170 @@
+{
+  "lab_id": "phy-11-screw-gauge",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Units and Measurements",
+    "section": "Measurement of length using screw gauge",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A screw gauge converts one rotation into a 0.5 mm axial advance that can be read to 0.01 mm.",
+    "core_intuition": "One full turn of the thimble advances the screw by the pitch p = 0.5 mm. The circular scale has N = 50 divisions, so the least count is LC = p/N = 0.01 mm. The pitch-scale contribution is PSR divisions × 0.5 mm, and the observed reading is that contribution plus CSR × LC. Zero error is signed: corrected reading = observed reading - ZE, so a positive ZE is subtracted and a negative ZE added. Rotate in one direction to avoid backlash and use the ratchet to prevent overtightening.",
+    "equation_ids": [
+      "LC",
+      "TR"
+    ],
+    "sign_convention_note": "PSR and CSR are nonnegative division counts; pitch and LC convert them to millimetres. Zero error is signed: corrected reading = observed reading - ZE.",
+    "key_takeaways": [
+      "LC = pitch / N = 0.5 mm / 50 = 0.01 mm.",
+      "Observed reading = (PSR divisions × 0.5 mm) + CSR × 0.01 mm.",
+      "Corrected reading = observed reading - signed zero error.",
+      "Use the ratchet to avoid deforming the sample.",
+      "Rotate in one direction and compensate backlash before reading."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Screw gauge",
+      "role": "Measures small lengths with pitch and circular scales",
+      "range_or_spec": "Pitch 0.5 mm, 50 circular divisions, LC 0.01 mm"
+    },
+    {
+      "name": "Wire sample",
+      "role": "Cylindrical specimen for diameter measurement",
+      "range_or_spec": "Diameter 1-10 mm"
+    },
+    {
+      "name": "Metal sheet",
+      "role": "Thin specimen for thickness measurement",
+      "range_or_spec": "Thickness 0.1-2 mm"
+    }
+  ],
+  "procedure_steps": [
+    "Check the screw gauge for zero error with the jaws closed.",
+    "Record the zero error with its sign.",
+    "Place the wire between the jaws and use the ratchet to tighten gently.",
+    "Read PSR and CSR, then compute the corrected diameter.",
+    "Measure at several positions and take the mean.",
+    "Repeat for the sheet thickness."
+  ],
+  "precautions": [
+    "Always use the ratchet to avoid overtightening.",
+    "Avoid backlash by rotating in one direction.",
+    "View the circular scale without parallax.",
+    "Do not force the screw against a hard sample."
+  ],
+  "sources_of_error": [
+    "Uncorrected zero error.",
+    "Backlash from reversing the thimble.",
+    "Overtightening deforming the sample.",
+    "Parallax in reading CSR."
+  ],
+  "worked_example": {
+    "given": {
+      "PSR": "10 div",
+      "CSR": "32 div",
+      "ZE": "0.00 mm"
+    },
+    "steps": [
+      "LC = pitch / N = 0.5 mm / 50 = 0.01 mm.",
+      "Observed reading = PSR x pitch + CSR x LC = 10 x 0.5 + 32 x 0.01 = 5.00 + 0.32 = 5.32 mm.",
+      "Corrected reading = 5.32 - 0.00 = 5.32 mm."
+    ],
+    "final_answer": 5.32,
+    "unit": "mm"
+  },
+  "viva_bank": [
+    {
+      "id": "sg-viva-1",
+      "question": "What is the least count of this screw gauge?",
+      "expected_concepts": [
+        "pitch 0.5 mm",
+        "50 divisions",
+        "LC 0.01 mm"
+      ],
+      "model_answer": "LC = pitch / N = 0.5 mm / 50 = 0.01 mm.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sg-viva-2",
+      "question": "Your latest observed reading is {{latest.observedReadingMm}} mm. How is it calculated from the pitch and circular scales?",
+      "expected_concepts": [
+        "PSR",
+        "CSR",
+        "least count"
+      ],
+      "model_answer": "Observed reading = (PSR divisions x pitch) + (CSR divisions x LC). PSR = {{latest.pitchReading}} divisions gives {{latest.pitchReading}} x 0.5 mm, and CSR = {{latest.circularDivision}} divisions gives {{latest.circularDivision}} x 0.01 mm. Their sum is {{latest.observedReadingMm}} mm.",
+      "difficulty": "foundation",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sg-viva-3",
+      "question": "Why use the ratchet?",
+      "expected_concepts": [
+        "constant force",
+        "avoid deformation",
+        "repeatability"
+      ],
+      "model_answer": "The ratchet applies a consistent small force and prevents overtightening.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sg-viva-4",
+      "question": "What is backlash error?",
+      "expected_concepts": [
+        "reverse rotation",
+        "gap",
+        "compensation"
+      ],
+      "model_answer": "Backlash is the lost motion when reversing direction; compensate by rotating in one direction.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "sg-viva-5",
+      "question": "Your latest zero error is {{latest.zeroErrorMm}} mm. How does zero error affect the corrected reading of {{latest.correctedReadingMm}} mm?",
+      "expected_concepts": [
+        "systematic error",
+        "signed correction",
+        "accuracy"
+      ],
+      "model_answer": "Corrected reading = observed reading - ZE = {{latest.observedReadingMm}} - ({{latest.zeroErrorMm}}) = {{latest.correctedReadingMm}} mm; the signed ZE shifts every reading by a constant systematic amount.",
+      "difficulty": "foundation",
+      "uses_student_readings": true
+    },
+    {
+      "id": "sg-viva-6",
+      "question": "Your latest corrected reading is {{latest.correctedReadingMm}} mm. Why measure at multiple positions and take the mean?",
+      "expected_concepts": [
+        "non-uniformity",
+        "mean value",
+        "random error"
+      ],
+      "model_answer": "Multiple positions average out local diameter or thickness variations, reducing random error around the mean near {{latest.correctedReadingMm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Zero error is always added.",
+      "correction": "Use the signed zero error: corrected reading = observed reading - ZE.",
+      "quick_check": "A positive zero error is subtracted."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "CSR is multiplied by pitch instead of LC.",
+      "correction": "CSR is multiplied by LC = 0.01 mm.",
+      "quick_check": "32 divisions contribute 0.32 mm."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Backlash can be ignored if the reading is stable.",
+      "correction": "Backlash changes the actual position; compensate before reading.",
+      "quick_check": "Rotate in one direction only."
+    }
+  ]
+}

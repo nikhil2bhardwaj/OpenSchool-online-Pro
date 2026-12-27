@@ -1,0 +1,172 @@
+{
+  "lab_id": "phy-11-vernier-calipers",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Units and Measurements",
+    "section": "Measurement of length using vernier calipers",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A vernier caliper resolves a fraction of a millimetre into one clearly coincident division, making sub-millimetre length measurement readable by eye.",
+    "core_intuition": "The main scale is graduated in 0.1 cm divisions. The vernier scale carries 50 divisions spanning 49 main-scale divisions, so each vernier division is 0.098 cm and the least count is LC = 0.1 − 0.098 = 0.002 cm. To read a length, note the main-scale reading MSR just before the vernier zero, then find the vernier division VSR that coincides with a main-scale line. The observed reading is MSR + VSR × LC. If the closed jaws show the vernier zero misaligned with the main-scale zero, the instrument has a signed zero error ZE; the corrected reading is observed − ZE. For a cylindrical beaker, V = π(d/2)^2h uses the corrected diameter d and measured depth h.",
+    "equation_ids": [
+      "LC",
+      "TR",
+      "VOLUME"
+    ],
+    "sign_convention_note": "Diameters and depths are positive magnitudes. Zero error is signed: subtract a positive zero error and add the magnitude of a negative zero error. Parallax is an alignment error, not a sign convention.",
+    "key_takeaways": [
+      "LC = MSD − VSD = 0.1 cm − 0.098 cm = 0.002 cm.",
+      "Observed reading = MSR + VSR × 0.002 cm; corrected reading = observed − signed ZE.",
+      "A positive zero error makes every raw reading too large; a negative zero error makes it too small.",
+      "Volume of a cylinder uses the zero-error-corrected diameter, not the observed diameter.",
+      "View the scale perpendicular to the eye to eliminate parallax."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Vernier calipers",
+      "role": "Measures internal diameter with main and vernier scales",
+      "range_or_spec": "MSD 0.1 cm, 50 vernier divisions, LC 0.002 cm"
+    },
+    {
+      "name": "Beaker",
+      "role": "Cylindrical vessel whose internal volume is required",
+      "range_or_spec": "Diameter 2-10 cm, depth 5-15 cm"
+    },
+    {
+      "name": "Depth rod",
+      "role": "Measures internal depth h",
+      "range_or_spec": "Same caliper, vertical depth measurement"
+    }
+  ],
+  "procedure_steps": [
+    "Check the vernier calipers for zero error by closing the jaws fully and reading the vernier coincidence.",
+    "Record the zero error with its sign.",
+    "Measure the internal diameter at two perpendicular positions and take the mean.",
+    "Measure the internal depth h of the beaker with the depth rod.",
+    "Correct each diameter for zero error before computing volume.",
+    "Compute V = π (d/2)^2 h and repeat for at least three trials."
+  ],
+  "precautions": [
+    "View the scale perpendicular to the eye to avoid parallax.",
+    "Do not apply excessive force with the jaws.",
+    "Use the same units for diameter and depth.",
+    "Repeat diameter measurements in perpendicular directions."
+  ],
+  "sources_of_error": [
+    "Uncorrected positive or negative zero error.",
+    "Parallax while reading the coincident division.",
+    "Non-cylindrical beaker or meniscus/edge effects.",
+    "Jaw wear or loose sliding fit."
+  ],
+  "worked_example": {
+    "given": {
+      "MSR": "2.5 cm",
+      "VSR": "18",
+      "ZE": "0.05 cm",
+      "h": "8.0 cm"
+    },
+    "steps": [
+      "Observed reading = 2.5 + 18 × 0.002 = 2.536 cm.",
+      "Corrected diameter = 2.536 − 0.05 = 2.486 cm.",
+      "Radius = 2.486/2 = 1.243 cm; radius squared = 1.243^2 = 1.545049 cm^2.",
+      "V = π × 1.545049 × 8.0 = 38.8313 cm^3, which rounds to 38.83 cm^3."
+    ],
+    "final_answer": 38.83,
+    "unit": "cm^3"
+  },
+  "viva_bank": [
+    {
+      "id": "vc-viva-1",
+      "question": "What is the least count of this vernier caliper?",
+      "expected_concepts": [
+        "MSD = 0.1 cm",
+        "50 vernier divisions span 49 MSD",
+        "LC = 0.002 cm"
+      ],
+      "model_answer": "The least count is 0.1 cm / 50 = 0.002 cm.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "vc-viva-2",
+      "question": "How is the observed reading obtained?",
+      "expected_concepts": [
+        "MSR",
+        "VSR",
+        "least count"
+      ],
+      "model_answer": "Observed reading = MSR + VSR × LC.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "vc-viva-3",
+      "question": "Your latest trial logged a zero error of {{latest.zeroErrorCm}} cm and a corrected diameter of {{latest.correctedDiameterCm}} cm. Why must zero error be corrected before computing volume?",
+      "expected_concepts": [
+        "jaw offset",
+        "systematic error",
+        "corrected reading"
+      ],
+      "model_answer": "Zero error shifts every reading by a constant amount, so it must be subtracted with its sign. With ZE = {{latest.zeroErrorCm}} cm and observed diameter giving corrected d = {{latest.correctedDiameterCm}} cm, failing to correct would bias the diameter and hence the volume.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "vc-viva-4",
+      "question": "For your logged trial the corrected diameter is {{latest.correctedDiameterCm}} cm and the volume is {{latest.volumeCm3}} cm³. How does an uncorrected positive zero error affect the calculated volume?",
+      "expected_concepts": [
+        "diameter too large",
+        "volume scales as d squared"
+      ],
+      "model_answer": "A positive zero error makes the raw diameter too large if uncorrected. Since V = π(d/2)^2h, the volume scales with the square of diameter, so even a small positive zero error inflates V noticeably. Your logged V = {{latest.volumeCm3}} cm³ already uses the corrected d = {{latest.correctedDiameterCm}} cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "vc-viva-5",
+      "question": "What is parallax error in a vernier reading?",
+      "expected_concepts": [
+        "eye position",
+        "coincidence",
+        "perpendicular viewing"
+      ],
+      "model_answer": "Parallax error occurs when the eye is not perpendicular to the scale, shifting the apparent coincident division.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "vc-viva-6",
+      "question": "You measured the beaker diameter in two perpendicular directions. Why is the mean of these readings, such as {{latest.correctedDiameterCm}} cm, more reliable than a single diameter?",
+      "expected_concepts": [
+        "non-circularity",
+        "mean diameter",
+        "random error"
+      ],
+      "model_answer": "A beaker may not be perfectly circular, so measuring in two perpendicular directions and averaging reduces shape error. Your corrected diameter {{latest.correctedDiameterCm}} cm from the latest trial represents this averaged value.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Zero error is always subtracted as a positive number.",
+      "correction": "Use the signed zero error: corrected reading = observed reading − ZE.",
+      "quick_check": "If ZE is −0.03 cm, add 0.03 cm."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "VSR is multiplied by MSD instead of LC.",
+      "correction": "VSR is multiplied by the least count LC = 0.002 cm.",
+      "quick_check": "18 divisions contribute 0.036 cm, not 1.8 cm."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Volume uses observed diameter directly.",
+      "correction": "Use the zero-error-corrected diameter in V = π (d/2)^2 h.",
+      "quick_check": "Compare observed and corrected volumes."
+    }
+  ]
+}

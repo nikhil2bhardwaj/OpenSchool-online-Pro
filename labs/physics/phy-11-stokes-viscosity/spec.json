@@ -1,0 +1,217 @@
+{
+  "id": "phy-11-stokes-viscosity",
+  "title": "Coefficient of Viscosity by Terminal Velocity (Stokes' Law)",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Mechanical Properties of Fluids",
+  "aim": "To determine the coefficient of viscosity of a liquid using a falling sphere, terminal velocity, and Stokes' law, while detecting wall-effect and premature-measurement faults.",
+  "sign_convention": "Radii, densities, velocity and viscosity are positive magnitudes.",
+  "instruments": [
+    "StokesViscosityTube",
+    "ScrewGauge",
+    "DigitalStopwatch"
+  ],
+  "constants": {
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity."
+    }
+  },
+  "parameters": [
+    {
+      "key": "ballRadiusMm",
+      "label": "Ball radius r",
+      "unit": "mm",
+      "min": 1,
+      "max": 5,
+      "step": 0.1,
+      "default": 2,
+      "least_count": 0.1
+    },
+    {
+      "key": "ballDensityKgM3",
+      "label": "Ball density rho",
+      "unit": "kg/m^3",
+      "min": 2000,
+      "max": 8000,
+      "step": 100,
+      "default": 7800,
+      "least_count": 100
+    },
+    {
+      "key": "fluidDensityKgM3",
+      "label": "Fluid density sigma",
+      "unit": "kg/m^3",
+      "min": 800,
+      "max": 1300,
+      "step": 10,
+      "default": 1000,
+      "least_count": 10
+    },
+    {
+      "key": "terminalVelocityCmS",
+      "label": "Terminal velocity v_t",
+      "unit": "cm/s",
+      "min": 1,
+      "max": 20,
+      "step": 0.1,
+      "default": 5,
+      "least_count": 0.1
+    },
+    {
+      "key": "wallEffect",
+      "label": "Wall effect",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "measuredTooEarly",
+      "label": "Measured before terminal",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "viscosityPaS",
+      "label": "Viscosity eta",
+      "unit": "Pa s",
+      "precision": 4
+    }
+  ],
+  "equations": [
+    {
+      "id": "ETA",
+      "expression": "eta = 2 * r_m^2 * (rho - sigma) * g / (9 * v_m_s)   (r_m = ballRadiusMm/1000 m; v_m_s = terminalVelocityCmS/100 m/s)",
+      "latex": "\\eta = \\frac{2r_m^2(\\rho-\\sigma)g}{9v_m}   (r_m and v_m in SI units)",
+      "variables": [
+        "eta",
+        "r_m",
+        "rho",
+        "sigma",
+        "g",
+        "v_m"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "wall_effect_near_jar_edge",
+      "trigger_description": "The sphere falls too close to the jar wall.",
+      "severity": "warning",
+      "diagnostic_hint": "Keep the fall path central."
+    },
+    {
+      "code": "measured_before_terminal_velocity",
+      "trigger_description": "Velocity is measured before terminal velocity is reached.",
+      "severity": "warning",
+      "diagnostic_hint": "Measure over the lower, steady region."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "ballRadiusMm",
+        "header": "r",
+        "unit": "mm",
+        "derived": false
+      },
+      {
+        "key": "ballDensityKgM3",
+        "header": "rho",
+        "unit": "kg/m^3",
+        "derived": false
+      },
+      {
+        "key": "fluidDensityKgM3",
+        "header": "sigma",
+        "unit": "kg/m^3",
+        "derived": false
+      },
+      {
+        "key": "terminalVelocityCmS",
+        "header": "v_t",
+        "unit": "cm/s",
+        "derived": false
+      },
+      {
+        "key": "viscosityPaS",
+        "header": "eta",
+        "unit": "Pa s",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "terminalVelocityCmS",
+    "y_key": "viscosityPaS",
+    "x_label": "Terminal velocity v_t",
+    "y_label": "Viscosity eta",
+    "fit_type": "scatter",
+    "slope_meaning": "eta decreases as v_t increases for fixed r and density difference."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"ballRadiusMm\"]",
+        "value": 2
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"terminalVelocityCmS\"]",
+        "value": 5
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"ballRadiusMm\"]",
+        "value": 3
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"terminalVelocityCmS\"]",
+        "value": 4
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"wallEffect\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"measuredTooEarly\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

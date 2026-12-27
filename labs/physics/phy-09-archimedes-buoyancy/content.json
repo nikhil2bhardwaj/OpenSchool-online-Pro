@@ -1,0 +1,169 @@
+{
+  "lab_id": "phy-09-archimedes-buoyancy",
+  "ncert_reference": {
+    "class": 9,
+    "chapter": "Gravitation (Floatation)",
+    "section": "Archimedes' principle and relative density of a solid",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A submerged solid appears lighter by exactly the weight of the fluid it displaces.",
+    "core_intuition": "Archimedes' principle states that the buoyant force on a body immersed in a fluid equals the weight of the fluid displaced. The loss of weight in water is therefore F_b = W_air − W_water. Dividing the weight in air by this loss gives the relative density: RD = W_air/(W_air − W_water) = ρ_solid/ρ_liquid, a dimensionless ratio. The displaced volume follows from F_b = ρ_liquid V g. The solid must hang freely without touching the beaker bottom, which would add a normal force and corrupt the apparent weight, and the overflow spout must be primed so displaced water is collected correctly.",
+    "equation_ids": [
+      "FB",
+      "RD"
+    ],
+    "sign_convention_note": "Weights and buoyant force are positive magnitudes. Displaced volume is positive.",
+    "key_takeaways": [
+      "F_b = W_air − W_water equals the weight of displaced fluid.",
+      "RD = W_air / F_b = W_air / (W_air − W_water).",
+      "Displaced volume V = F_b / (ρ_liquid g).",
+      "Suspend the solid freely; touching the bottom adds a normal force.",
+      "Prime the overflow spout before collecting displaced water."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Spring balance",
+      "role": "Measures weight in air and water",
+      "range_or_spec": "0-20 N"
+    },
+    {
+      "name": "Graduated measuring cylinder",
+      "role": "Collects and measures displaced water",
+      "range_or_spec": "0-500 mL"
+    },
+    {
+      "name": "Solid sample",
+      "role": "Object whose relative density is found",
+      "range_or_spec": "Denser than water"
+    }
+  ],
+  "procedure_steps": [
+    "Weigh the solid in air.",
+    "Immerse it in water without touching the bottom.",
+    "Weigh it in water.",
+    "Collect displaced water in the primed spout.",
+    "Compute buoyant force and relative density."
+  ],
+  "precautions": [
+    "Suspend the solid freely.",
+    "Prime the overflow spout.",
+    "Avoid splashing.",
+    "Read the spring balance vertically."
+  ],
+  "sources_of_error": [
+    "Solid touching the bottom.",
+    "Unprimed overflow spout.",
+    "Water splashing out.",
+    "Parallax in reading volume."
+  ],
+  "worked_example": {
+    "given": {
+      "W_air": "10 N",
+      "W_water": "6 N",
+      "rho_water": "1000 kg/m^3"
+    },
+    "steps": [
+      "Buoyant force F_b = W_air − W_water = 10 − 6 = 4 N.",
+      "Relative density RD = W_air / F_b = 10 / 4 = 2.5.",
+      "Displaced volume V = F_b / (ρ g) = 4 / (1000 × 9.8) = 4.082 × 10^-4 m^3 = 408.2 cm^3."
+    ],
+    "final_answer": 2.5,
+    "unit": "1"
+  },
+  "viva_bank": [
+    {
+      "id": "ab-viva-1",
+      "question": "State Archimedes' principle.",
+      "expected_concepts": [
+        "buoyant force",
+        "weight of displaced fluid",
+        "immersion"
+      ],
+      "model_answer": "The buoyant force equals the weight of fluid displaced by the body.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "ab-viva-2",
+      "question": "How is relative density found here?",
+      "expected_concepts": [
+        "weight in air",
+        "loss of weight",
+        "ratio"
+      ],
+      "model_answer": "RD = weight in air / loss of weight in water.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "ab-viva-3",
+      "question": "Your latest trial gave W_air = {{latest.weightAirN}} N and W_water = {{latest.weightWaterN}} N, so F_b = {{latest.buoyantForceN}} N. Why must the solid not touch the bottom?",
+      "expected_concepts": [
+        "normal force",
+        "apparent weight",
+        "error"
+      ],
+      "model_answer": "Contact with the bottom adds a normal force and distorts the apparent weight. Your buoyant force F_b = {{latest.buoyantForceN}} N is valid only when the solid hangs freely.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "ab-viva-4",
+      "question": "What does the overflow spout measure?",
+      "expected_concepts": [
+        "displaced volume",
+        "water level",
+        "collection"
+      ],
+      "model_answer": "It collects the volume of water displaced by the solid.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "ab-viva-5",
+      "question": "For your logged W_air = {{latest.weightAirN}} N and F_b = {{latest.buoyantForceN}} N, the relative density is {{latest.relativeDensity}}. Why does it have no unit?",
+      "expected_concepts": [
+        "ratio",
+        "same units",
+        "dimensionless"
+      ],
+      "model_answer": "RD = {{latest.weightAirN}} / {{latest.buoyantForceN}} = {{latest.relativeDensity}} is a ratio of two weights measured in the same units, so the units cancel.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "ab-viva-6",
+      "question": "Your displaced volume is {{latest.displacedVolumeCm3}} cm³ for a liquid density of {{latest.liquidDensityKgM3}} kg/m³. What happens if the solid floats instead?",
+      "expected_concepts": [
+        "partial immersion",
+        "displaced weight equals body weight",
+        "RD less than 1"
+      ],
+      "model_answer": "Only part of the solid is immersed; the weight of displaced fluid equals the body's weight, giving RD < 1. Your fully submerged solid displaces {{latest.displacedVolumeCm3}} cm³.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Buoyant force equals total weight of the solid.",
+      "correction": "It equals weight of displaced fluid.",
+      "quick_check": "Compare W_air and W_water."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Relative density needs volume measurement directly.",
+      "correction": "Weight ratio gives RD without measuring volume.",
+      "quick_check": "RD = W_air / (W_air - W_water)."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Touching the bottom does not affect the result.",
+      "correction": "It introduces a normal force and wrong apparent weight.",
+      "quick_check": "Suspend freely."
+    }
+  ]
+}

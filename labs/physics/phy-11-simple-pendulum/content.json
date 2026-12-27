@@ -1,0 +1,168 @@
+{
+  "lab_id": "phy-11-simple-pendulum",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Oscillations",
+    "section": "Simple pendulum: T^2 versus L graph and effective length of a second's pendulum",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A simple pendulum converts a length measurement and a timed oscillation into an estimate of g.",
+    "core_intuition": "For small amplitudes the period is T = 2 pi sqrt(L/g), so g = 4 pi^2 L/T^2. The effective length L is measured from the pivot to the centre of the bob, i.e. string length plus bob radius. Timing 20 oscillations and dividing by 20 reduces the relative effect of reaction time. Plotting T^2 against L gives a straight line whose slope is 4 pi^2/g. Keep the amplitude below about 15 degrees, ensure the swing stays in one plane, and include the bob radius in L.",
+    "equation_ids": [
+      "T",
+      "G"
+    ],
+    "sign_convention_note": "Lengths, periods and g are positive magnitudes. Effective length includes the bob radius.",
+    "key_takeaways": [
+      "T = 2 pi sqrt(L/g) and g = 4 pi^2 L / T^2.",
+      "L = string length + bob radius (measured to the bob's centre).",
+      "Time 20 oscillations to reduce timing error.",
+      "A T^2-versus-L graph is linear with slope 4 pi^2/g.",
+      "Keep amplitude small and the swing planar for SHM."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Simple pendulum",
+      "role": "Provides a near-ideal oscillating mass on a string",
+      "range_or_spec": "String length 60-100 cm, bob radius 1-2 cm"
+    },
+    {
+      "name": "Digital stopwatch",
+      "role": "Times 20 oscillations",
+      "range_or_spec": "Resolution 0.1 s"
+    },
+    {
+      "name": "Vernier calipers",
+      "role": "Measures bob radius",
+      "range_or_spec": "LC 0.002 cm"
+    }
+  ],
+  "procedure_steps": [
+    "Measure the bob radius and string length.",
+    "Set a small amplitude and ensure planar swing.",
+    "Time 20 oscillations and repeat for several lengths.",
+    "Compute T and g for each trial.",
+    "Plot T^2 versus L and determine g from the slope."
+  ],
+  "precautions": [
+    "Keep amplitude below about 15 degrees.",
+    "Avoid conical swing.",
+    "Measure effective length to the centre of the bob.",
+    "Count oscillations carefully."
+  ],
+  "sources_of_error": [
+    "Large amplitude makes the motion non-SHM.",
+    "Conical swing changes the effective length.",
+    "Omitting bob radius from L.",
+    "Timing and counting errors."
+  ],
+  "worked_example": {
+    "given": {
+      "L": "81.2 cm",
+      "t20": "36.0 s"
+    },
+    "steps": [
+      "T = t20 / 20 = 36.0 / 20 = 1.80 s.",
+      "g = 4 pi^2 L / T^2 = 4 pi^2 x 81.2 / 1.80^2 = 4 pi^2 x 81.2 / 3.24 = 989.4 cm/s^2.",
+      "Convert to SI units: g = 989.4 / 100 = 9.894 = 9.89 m/s^2 (approx)."
+    ],
+    "final_answer": 9.89,
+    "unit": "m/s^2"
+  },
+  "viva_bank": [
+    {
+      "id": "pend-viva-1",
+      "question": "Your latest time for 20 oscillations is {{latest.time20S}} s, giving T = {{latest.periodS}} s. Why time many oscillations instead of one?",
+      "expected_concepts": [
+        "reduce timing error",
+        "mean period",
+        "reaction time"
+      ],
+      "model_answer": "Timing 20 oscillations and dividing by 20 reduces the relative error from reaction time; here T = {{latest.time20S}} / 20 = {{latest.periodS}} s.",
+      "difficulty": "foundation",
+      "uses_student_readings": true
+    },
+    {
+      "id": "pend-viva-2",
+      "question": "Your latest string length is {{latest.stringLengthCm}} cm with bob radius {{latest.bobRadiusCm}} cm. What is the effective length?",
+      "expected_concepts": [
+        "string length",
+        "bob radius",
+        "centre of mass"
+      ],
+      "model_answer": "Effective length is measured from the pivot to the centre of the bob: L = {{latest.stringLengthCm}} + {{latest.bobRadiusCm}} = {{latest.effectiveLengthCm}} cm.",
+      "difficulty": "foundation",
+      "uses_student_readings": true
+    },
+    {
+      "id": "pend-viva-3",
+      "question": "Why must amplitude be small?",
+      "expected_concepts": [
+        "SHM",
+        "sin theta approx theta",
+        "isochronism"
+      ],
+      "model_answer": "Small amplitude keeps sin theta approximately theta, so the motion is SHM.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "pend-viva-4",
+      "question": "Your latest period is {{latest.periodS}} s and g = {{latest.gCmS2}} cm/s^2. What does the graph of T^2 versus effective length L show?",
+      "expected_concepts": [
+        "linear relation",
+        "slope",
+        "g"
+      ],
+      "model_answer": "T^2 is proportional to L; the slope of T^2 versus L is 4 pi^2/g, so g follows from the slope (your single-trial g = {{latest.gCmS2}} cm/s^2).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "pend-viva-5",
+      "question": "What happens in conical swing?",
+      "expected_concepts": [
+        "horizontal circle",
+        "effective length changes",
+        "not SHM"
+      ],
+      "model_answer": "The bob moves in a horizontal circle, so the simple pendulum formula no longer applies.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "pend-viva-6",
+      "question": "If you used only the string length {{latest.stringLengthCm}} cm instead of L = {{latest.effectiveLengthCm}} cm, how would g = {{latest.gCmS2}} cm/s^2 change?",
+      "expected_concepts": [
+        "L too small",
+        "g underestimated",
+        "systematic error"
+      ],
+      "model_answer": "Using too small L underestimates g, because g = 4 pi^2 L/T^2 is proportional to L; omitting the bob radius is a systematic error.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "String length alone is the pendulum length.",
+      "correction": "Use effective length including bob radius.",
+      "quick_check": "L = string length + bob radius."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Period is independent of amplitude for any amplitude.",
+      "correction": "Isochronism holds only for small amplitudes.",
+      "quick_check": "Amplitude below 15 degrees."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Timing one oscillation is equally accurate.",
+      "correction": "Time many oscillations and divide.",
+      "quick_check": "Use 20 oscillations."
+    }
+  ]
+}

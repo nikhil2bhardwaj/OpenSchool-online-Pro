@@ -182,3 +182,10 @@ export function calculateMicroscopeReading({ eyepiece = 10, objective = 40, focu
     blur: clampNumber(Math.abs(focalPlane - 0.5) * 2, 0, 1, 0)
   };
 }
+
+export function calculateSpherometerRadius({ legSpacing = 50, height = 5 } = {}) {
+  const l = clampNumber(legSpacing, 1, 200, 50);
+  const h = clampNumber(height, 0.1, 100, 5);
+  const radius = (l * l) / (6 * h) + h / 2;
+  return { legSpacing: l, height: h, radius: Number.isFinite(radius) ? radius : null };
+}

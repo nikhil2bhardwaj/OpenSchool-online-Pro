@@ -1,0 +1,174 @@
+{
+  "id": "phy-09-sound-reflection",
+  "title": "Verification of Laws of Reflection of Sound Waves",
+  "class": 9,
+  "subject": "physics",
+  "chapter": "Sound",
+  "aim": "To verify that the angle of incidence equals the angle of reflection for sound, while blocking direct sound with a baffle.",
+  "sign_convention": "Angles are positive magnitudes measured from the normal. Angle difference is nonnegative.",
+  "instruments": [
+    "SoundReflectionRig"
+  ],
+  "constants": {
+    "PROTRACTOR_LEAST_COUNT_DEG": {
+      "value": 1,
+      "unit": "deg",
+      "symbol": "LC",
+      "description": "Least count of the protractor used to measure the incidence and reflection angles."
+    }
+  },
+  "parameters": [
+    {
+      "key": "angleIncidenceDeg",
+      "label": "Angle of incidence i",
+      "unit": "deg",
+      "min": 0,
+      "max": 90,
+      "step": 1,
+      "default": 45,
+      "least_count": 1
+    },
+    {
+      "key": "angleReflectionDeg",
+      "label": "Angle of reflection r",
+      "unit": "deg",
+      "min": 0,
+      "max": 90,
+      "step": 1,
+      "default": 45,
+      "least_count": 1
+    },
+    {
+      "key": "bafflePresent",
+      "label": "Baffle present",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "directLeakage",
+      "label": "Direct leakage",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "angleDifferenceDeg",
+      "label": "Angle difference",
+      "unit": "deg",
+      "precision": 1
+    }
+  ],
+  "equations": [
+    {
+      "id": "REFLECTION",
+      "expression": "angle_i = angle_r   (and angleDifferenceDeg = abs(angleIncidenceDeg - angleReflectionDeg))",
+      "latex": "\\angle_i = \\angle_r",
+      "variables": [
+        "angle_i",
+        "angle_r",
+        "angleDifferenceDeg"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "direct_sound_leakage_without_baffle",
+      "trigger_description": "The baffle is absent or direct sound leakage is detected; either condition can allow direct sound to reach the detector.",
+      "severity": "warning",
+      "diagnostic_hint": "Use the baffle to block the direct path."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "angleIncidenceDeg",
+        "header": "i",
+        "unit": "deg",
+        "derived": false
+      },
+      {
+        "key": "angleReflectionDeg",
+        "header": "r",
+        "unit": "deg",
+        "derived": false
+      },
+      {
+        "key": "angleDifferenceDeg",
+        "header": "Delta",
+        "unit": "deg",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "angleIncidenceDeg",
+    "y_key": "angleReflectionDeg",
+    "x_label": "Angle of incidence",
+    "y_label": "Angle of reflection",
+    "fit_type": "scatter",
+    "slope_meaning": "The law predicts a 45-degree line through the origin."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleIncidenceDeg\"]",
+        "value": 30
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleReflectionDeg\"]",
+        "value": 30
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleIncidenceDeg\"]",
+        "value": 45
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"angleReflectionDeg\"]",
+        "value": 45
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"bafflePresent\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"directLeakage\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "id": "phy-11-hookes-law-spring",
+  "title": "Helical Spring: Force Constant via Load-Extension Graph",
+  "class": 11,
+  "subject": "physics",
+  "chapter": "Mechanical Properties of Solids",
+  "aim": "To determine the force constant of a helical spring from the load-extension graph and to detect elastic-limit and parallax faults.",
+  "sign_convention": "Load and extension are positive magnitudes. Force constant k = F/x is positive.",
+  "instruments": [
+    "HelicalSpringRig"
+  ],
+  "constants": {
+    "GRAVITY_CM_S2": {
+      "value": 980,
+      "unit": "cm/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity used for load conversions."
+    }
+  },
+  "parameters": [
+    {
+      "key": "loadN",
+      "label": "Load F",
+      "unit": "N",
+      "min": 0,
+      "max": 10,
+      "step": 0.1,
+      "default": 2,
+      "least_count": 0.1
+    },
+    {
+      "key": "extensionCm",
+      "label": "Extension x",
+      "unit": "cm",
+      "min": 0,
+      "max": 20,
+      "step": 0.1,
+      "default": 4,
+      "least_count": 0.1
+    },
+    {
+      "key": "elasticLimitN",
+      "label": "Elastic limit",
+      "unit": "N",
+      "min": 5,
+      "max": 10,
+      "step": 0.1,
+      "default": 8,
+      "least_count": 0.1
+    },
+    {
+      "key": "parallax",
+      "label": "Parallax viewing",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "mirrorAligned",
+      "label": "Mirror aligned",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "loadN",
+      "label": "Load F",
+      "unit": "N",
+      "precision": 1
+    },
+    {
+      "key": "extensionCm",
+      "label": "Extension x",
+      "unit": "cm",
+      "precision": 1
+    },
+    {
+      "key": "springConstantNPerCm",
+      "label": "k",
+      "unit": "N/cm",
+      "precision": 3
+    }
+  ],
+  "equations": [
+    {
+      "id": "F",
+      "expression": "F = k * x",
+      "latex": "F = kx",
+      "variables": [
+        "F",
+        "k",
+        "x"
+      ]
+    },
+    {
+      "id": "K",
+      "expression": "k = F / x = loadN / extensionCm   (F in N, x in cm, k in N/cm; undefined at x = 0)",
+      "latex": "k = \\frac{F}{x}\\quad (x>0)",
+      "variables": [
+        "k",
+        "F",
+        "x"
+      ]
+    }
+  ],
+  "faults": [
+    {
+      "code": "exceeded_elastic_limit_permanent_set",
+      "trigger_description": "Load exceeds the elastic limit of the spring.",
+      "severity": "critical",
+      "diagnostic_hint": "Reduce the load to the elastic region."
+    },
+    {
+      "code": "parallax_mirror_scale_error",
+      "trigger_description": "The scale is viewed with parallax while the mirror is not aligned.",
+      "severity": "warning",
+      "diagnostic_hint": "Align the eye with the mirror reflection."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 5,
+    "columns": [
+      {
+        "key": "loadN",
+        "header": "Load F",
+        "unit": "N",
+        "derived": false
+      },
+      {
+        "key": "extensionCm",
+        "header": "Extension x",
+        "unit": "cm",
+        "derived": false
+      },
+      {
+        "key": "springConstantNPerCm",
+        "header": "k",
+        "unit": "N/cm",
+        "derived": true
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "extensionCm",
+    "y_key": "loadN",
+    "x_label": "Extension x",
+    "y_label": "Load F",
+    "fit_type": "linear",
+    "slope_meaning": "Slope of F vs x is the force constant k."
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"loadN\"]",
+        "value": 2
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"extensionCm\"]",
+        "value": 4
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 250
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"loadN\"]",
+        "value": 4
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"extensionCm\"]",
+        "value": 8
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"loadN\"]",
+        "value": 10
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"parallax\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"mirrorAligned\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}
