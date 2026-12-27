@@ -222,14 +222,14 @@
     },
     {
       "title": "Eliminating end error by gap interchange",
-      "given": "With R in the left gap the balance length is l₁ = 38.0 cm; after interchanging R and X the balance length is l₂ = 62.0 cm.",
+      "given": "R = 10.0 Ω, balancing length before interchange l₁ = 40.0 cm, balancing length after interchange l₂ = 60.0 cm.",
       "steps": [
-        "End resistance makes the effective wire length differ from 100 cm.",
-        "Interchanging gaps gives two balance equations; eliminating the end correction e yields X = R · (100 − l₁)(100 − l₂) / (l₁ l₂) ? use the standard mean: X = R · (100 − l₁ + l₂? ).",
-        "Practical form: take the mean of the two balance lengths; l_mean = (l₁ + (100 − l₂))/2, then X = R(100 − l_mean)/l_mean.",
-        "Using l_mean = (38.0 + 38.0)/2 = 38.0 cm gives X ≈ 10.0 × 62.0/38.0 = 16.32 Ω, correcting the end-resistance bias."
+        "Before interchange: X₁ = R(100 − l₁)/l₁ = 10.0 × (100 − 40.0)/40.0 = 10.0 × 60.0/40.0 = 15.0 Ω.",
+        "After interchange (R and X swapped): X₂ = R · l₂/(100 − l₂) = 10.0 × 60.0/(100 − 60.0) = 10.0 × 60.0/40.0 = 15.0 Ω.",
+        "Mean value: X = (X₁ + X₂)/2 = (15.0 + 15.0)/2 = 15.0 Ω.",
+        "Interchanging cancels asymmetric copper-strip end-resistance errors, so the mean gives the true unknown resistance."
       ],
-      "final_answer": "X ≈ 16.32 Ω after end-error correction"
+      "final_answer": "X = 15.00 Ω after end-error correction"
     }
   ],
   "faults": [

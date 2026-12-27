@@ -117,7 +117,7 @@
       "id": "v6",
       "question": "Your mean unknown resistance is {{result.X_ohm}} ohm from the trials. If the battery polarity is reversed, does the null point change, and what happens to the galvanometer deflection?",
       "expected_concepts": ["balance unchanged", "deflection reverses", "polarity"],
-      "model_answer": "The balance condition depends only on resistance ratios, so the null length is unchanged in theory. In practice reversing the battery reverses the deflection direction and in this simulation the reversed leads drive the galvanometer hard negative; the leads must be corrected.",
+      "model_answer": "The balance condition depends only on resistance ratios, so the null length is unchanged in theory. Your mean unknown resistance is {{result.X_ohm}} Ω. In practice reversing the battery reverses the deflection direction and in this simulation the reversed leads drive the galvanometer hard negative; the leads must be corrected.",
       "difficulty": "board",
       "uses_student_readings": true
     },
@@ -125,7 +125,7 @@
       "id": "v7",
       "question": "You measured a wire diameter of {{latest.diameter_mm}} mm with the screw gauge. How does the least count of the screw gauge limit the accuracy of rho?",
       "expected_concepts": ["least count 0.01 mm", "d squared", "percentage error"],
-      "model_answer": "The screw gauge least count is pitch / circular divisions = 0.5 mm / 50 = 0.01 mm. Since rho depends on d^2, the percentage error in rho is about twice the percentage error in d, so the diameter must be measured at several places and averaged.",
+      "model_answer": "The screw gauge least count is pitch / circular divisions = 0.5 mm / 50 = 0.01 mm. You measured d = {{latest.diameter_mm}} mm. Since rho depends on d^2, the percentage error in rho is about twice the percentage error in d, so the diameter must be measured at several places and averaged.",
       "difficulty": "board",
       "uses_student_readings": true
     },

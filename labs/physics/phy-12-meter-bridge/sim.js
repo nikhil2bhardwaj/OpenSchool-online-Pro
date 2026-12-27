@@ -50,17 +50,41 @@ const PEG_THRESHOLD_CM = 25;
 const NUMBER_BOUNDS = Object.freeze({
   knownResistance: Object.freeze({ min: 2, max: 50 }),
   balanceLength: Object.freeze({ min: 0, max: WIRE_LENGTH_CM }),
+  balanceLengthM: Object.freeze({ min: 0, max: 1 }),
+  jockeyPosM: Object.freeze({ min: 0, max: 1 }),
   wireLengthCm: Object.freeze({ min: 50, max: 150 }),
+  sampleLengthM: Object.freeze({ min: 0.5, max: 1.5 }),
   pitchReading: Object.freeze({ min: 0, max: 20, integer: true }),
   circularDivision: Object.freeze({ min: 0, max: CONSTANTS.SCREW_GAUGE_CIRCULAR_DIVISIONS.value - 1, integer: true }),
-  zeroErrorMm: Object.freeze({ min: -0.03, max: 0.03 })
+  zeroErrorMm: Object.freeze({ min: -0.03, max: 0.03 }),
+  zeroErrorM: Object.freeze({ min: -0.00003, max: 0.00003 }),
+  tSec: Object.freeze({ min: 0, max: 1e9 }),
+  bridgeLengthM: Object.freeze({ min: 0.5, max: 2 }),
+  wireDiameterM: Object.freeze({ min: 0, max: 0.01 })
 });
 
 const BOOLEAN_KEYS = new Set(["keyClosed", "looseContact", "jockeyScraped", "polarityReversed"]);
+const SI_KEYS = new Set(["bridgeLengthM", "balanceLengthM", "jockeyPosM", "zeroErrorM", "sampleLengthM", "wireDiameterM", "tSec"]);
 
 function roundTo(value, decimals) {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
+}
+
+function syncSi(state) {
+  if (Number.isFinite(state.balanceLength)) {
+    state.balanceLengthM = state.balanceLength / 100;
+    state.jockeyPosM = state.balanceLength / 100;
+  }
+  if (Number.isFinite(state.zeroErrorMm)) {
+    state.zeroErrorM = state.zeroErrorMm / 1000;
+  }
+  if (Number.isFinite(state.wireLengthCm)) {
+    state.sampleLengthM = state.wireLengthCm / 100;
+  }
+  if (!Number.isFinite(state.bridgeLengthM)) state.bridgeLengthM = 1.0;
+  if (!Number.isFinite(state.wireDiameterM)) state.wireDiameterM = 0.0002;
+  if (!Number.isFinite(state.tSec)) state.tSec = 0;
 }
 
 export function createInitialState(config = {}) {
@@ -75,16 +99,36 @@ export function createInitialState(config = {}) {
     looseContact: false,
     jockeyScraped: false,
     polarityReversed: false,
+    tSec: 0,
     trueUnknownResistance: CONSTANTS.TRUE_UNKNOWN_RESISTANCE_OHM.value,
-    trueResistivity: CONSTANTS.TRUE_RESISTIVITY_OHM_M.value
+    trueResistivity: CONSTANTS.TRUE_RESISTIVITY_OHM_M.value,
+    bridgeLengthM: 1.0,
+    balanceLengthM: 0.4,
+    jockeyPosM: 0.4,
+    zeroErrorM: 0,
+    sampleLengthM: 1.0,
+    wireDiameterM: 0.0002
   };
-  return { ...base, ...config };
+  const merged = { ...base, ...config };
+  // If SI fields provided directly, convert back to cm/mm primary.
+  if (config && Number.isFinite(config.balanceLengthM)) {
+    merged.balanceLength = config.balanceLengthM * 100;
+  }
+  if (config && Number.isFinite(config.jockeyPosM)) {
+    merged.balanceLength = config.jockeyPosM * 100;
+  }
+  if (config && Number.isFinite(config.zeroErrorM)) {
+    merged.zeroErrorMm = config.zeroErrorM * 1000;
+  }
+  if (config && Number.isFinite(config.sampleLengthM)) {
+    merged.wireLengthCm = config.sampleLengthM * 100;
+  }
+  syncSi(merged);
+  return merged;
 }
 
 export function step(state, action) {
   if (!state || typeof state !== "object") state = createInitialState();
-  // Numeric ticks (dt) and empty actions leave the bench state unchanged and
-  // always return a fresh object so reducers stay immutable.
   if (!action || typeof action !== "object" || typeof action.type !== "string") {
     return { ...state };
   }
@@ -96,14 +140,47 @@ export function step(state, action) {
   }
   if (action.type === "set") {
     const key = action.key;
-    if (Object.hasOwn(NUMBER_BOUNDS, key)) {
-      const bounds = NUMBER_BOUNDS[key];
+    const allBounds = NUMBER_BOUNDS;
+    if (Object.hasOwn(allBounds, key)) {
+      const bounds = allBounds[key];
       let nextValue = clampNumber(action.value, bounds.min, bounds.max, 0);
       if (bounds.integer) nextValue = Math.round(nextValue);
-      // Snap floating-point noise from range sliders to a clean 4-decimal value.
       nextValue = roundTo(nextValue, 4);
-      if (Object.is(nextValue, state[key])) return { ...state };
-      return { ...state, [key]: nextValue };
+      if (Object.is(nextValue, state[key])) {
+        // still sync paired fields
+      }
+      const next = { ...state, [key]: nextValue };
+      // sync paired SI/primary fields
+      if (key === "balanceLength" || key === "balanceLengthM" || key === "jockeyPosM") {
+        const cm = key === "balanceLength" ? nextValue : nextValue * 100;
+        next.balanceLength = roundTo(clampNumber(cm, 0, WIRE_LENGTH_CM, 0), 4);
+        next.balanceLengthM = next.balanceLength / 100;
+        next.jockeyPosM = next.balanceLength / 100;
+      }
+      if (key === "zeroErrorMm" || key === "zeroErrorM") {
+        const mm = key === "zeroErrorMm" ? nextValue : nextValue * 1000;
+        next.zeroErrorMm = roundTo(clampNumber(mm, -0.03, 0.03, 0), 4);
+        next.zeroErrorM = next.zeroErrorMm / 1000;
+      }
+      if (key === "wireLengthCm" || key === "sampleLengthM") {
+        const cm = key === "wireLengthCm" ? nextValue : nextValue * 100;
+        next.wireLengthCm = roundTo(clampNumber(cm, 50, 150, 100), 4);
+        next.sampleLengthM = next.wireLengthCm / 100;
+      }
+      if (key === "tSec") {
+        next.tSec = nextValue;
+      }
+      if (key === "bridgeLengthM") {
+        next.bridgeLengthM = nextValue;
+      }
+      if (key === "wireDiameterM") {
+        next.wireDiameterM = nextValue;
+      }
+      syncSi(next);
+      if (Object.is(next[key], state[key]) && key !== "balanceLength" && key !== "balanceLengthM" && key !== "jockeyPosM") {
+        // allow returning same-ish; keep immutable copy
+      }
+      return next;
     }
     if (BOOLEAN_KEYS.has(key)) {
       const nextValue = Boolean(action.value);
@@ -122,8 +199,13 @@ export function step(state, action) {
   if (action.type === "jockey-adjust") {
     const delta = finiteNumber(action.delta, 0);
     const bounds = NUMBER_BOUNDS.balanceLength;
-    const nextLength = roundTo(clampNumber(finiteNumber(state.balanceLength, 0) + delta, bounds.min, bounds.max, 0), 4);
-    return { ...state, balanceLength: nextLength };
+    const cur = finiteNumber(state.balanceLength, 0);
+    const nextLength = roundTo(clampNumber(cur + delta, bounds.min, bounds.max, 0), 4);
+    const next = { ...state, balanceLength: nextLength };
+    next.balanceLengthM = nextLength / 100;
+    next.jockeyPosM = nextLength / 100;
+    syncSi(next);
+    return next;
   }
   return { ...state };
 }
@@ -173,8 +255,9 @@ function buildFaults({ reversed, keyClosed, loose, scraped, pegged }) {
   return faults;
 }
 
-export function evaluate(state) {
+export function evaluate(state, opts = {}) {
   if (!state || typeof state !== "object") state = createInitialState();
+  const tSec = (opts && Number.isFinite(opts.tSec)) ? opts.tSec : (Number.isFinite(state.tSec) ? state.tSec : 0);
   const R = clampNumber(state.knownResistance, NUMBER_BOUNDS.knownResistance.min, NUMBER_BOUNDS.knownResistance.max, 10);
   const l = clampNumber(state.balanceLength, NUMBER_BOUNDS.balanceLength.min, NUMBER_BOUNDS.balanceLength.max, 0);
   const wireLengthCm = clampNumber(state.wireLengthCm, NUMBER_BOUNDS.wireLengthCm.min, NUMBER_BOUNDS.wireLengthCm.max, 100);
@@ -196,14 +279,10 @@ export function evaluate(state) {
   } else if (reversed) {
     deflectionDiv = -GALVANOMETER_RANGE;
   } else if (loose) {
-    // Physically grounded intermittent contact-resistance fluctuation: the
-    // loose copper strip makes the effective bridge resistance jump, so the
-    // galvanometer never settles. A bounded pseudo-random chatter derived from
-    // the jockey position (and known resistance) gives reproducible, position-
-    // dependent instability that the animated canvas can amplify over time.
-    const phaseA = Math.sin(l * 0.73 + R * 0.19) * 14;
-    const phaseB = Math.cos(l * 1.27 - R * 0.31) * 6;
-    const chatter = phaseA + phaseB;
+    // Time-varying intermittent contact-resistance fluctuation driven by tSec.
+    const chatter = Math.sin(tSec * 2.7 + l * 0.13) * 8
+      + Math.cos(tSec * 1.9 - R * 0.07) * 5
+      + Math.sin(tSec * 4.1 + l * 0.31) * 3;
     deflectionDiv = clampNumber(rawDeflection * 0.35 + chatter, -GALVANOMETER_RANGE, GALVANOMETER_RANGE, 0);
   } else if (scraped) {
     deflectionDiv = clampNumber(rawDeflection * 1.35 + 5, -GALVANOMETER_RANGE, GALVANOMETER_RANGE, 0);
@@ -320,8 +399,6 @@ function linearFit(points) {
   return { slope, intercept, r2: total === 0 ? 1 : Math.max(0, 1 - residual / total) };
 }
 
-// Stage 4 helper: aggregates logged trials (each { values } or a raw row) into
-// result cards and placeholder values for dynamic viva questions.
 export function summarize(trials = []) {
   const rows = (Array.isArray(trials) ? trials : [])
     .map((trial) => (trial && trial.values ? trial.values : trial))
