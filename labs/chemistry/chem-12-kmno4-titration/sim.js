@@ -3,11 +3,11 @@
 import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
 
 export const CONSTANTS = Object.freeze({
-  KMN04_TRUE_MOLARITY_M: Object.freeze({
+  KMNO4_TRUE_MOLARITY_M: Object.freeze({
     value: 0.02, unit: "mol/L", symbol: "M2_true",
     description: "Hidden reference molarity of the prepared KMnO4 solution used only for percentage error."
   }),
-  KMN04_MOLAR_MASS_G_MOL: Object.freeze({
+  KMNO4_MOLAR_MASS_G_MOL: Object.freeze({
     value: 158.034, unit: "g/mol", symbol: "M_KMnO4",
     description: "Molar mass of potassium permanganate used to convert molarity into strength in g/L."
   }),
@@ -49,14 +49,14 @@ export const CONSTANTS = Object.freeze({
   })
 });
 
-const KMN04_TRUE = CONSTANTS.KMN04_TRUE_MOLARITY_M.value;
-const KMN04_MOLAR_MASS = CONSTANTS.KMN04_MOLAR_MASS_G_MOL.value;
+const KMNO4_TRUE = CONSTANTS.KMNO4_TRUE_MOLARITY_M.value;
+const KMNO4_MOLAR_MASS = CONSTANTS.KMNO4_MOLAR_MASS_G_MOL.value;
 const BURETTE_CAPACITY = CONSTANTS.BURETTE_CAPACITY_ML.value;
 const MAX_EXCESS = CONSTANTS.ENDPOINT_MAX_EXCESS_ML.value;
 const ENDPOINT_TOL = CONSTANTS.ENDPOINT_TOLERANCE_ML.value;
 const MENISCUS_OFFSET = CONSTANTS.MENISCUS_OFFSET_ML.value;
 const OXALIC_SLOW_BELOW_C = 55;
-const KMN04_N_FACTOR = 5;
+const KMNO4_N_FACTOR = 5;
 
 // The standard is always the pipetted titrand (M1, V1); KMnO4 is the titrant
 // in the burette (M2, V2). nStd is the n-factor of the standard (2 for oxalic
@@ -105,12 +105,13 @@ export function createInitialState(config = {}) {
     temperatureC: 65,
     acidAdded: true,
     readingMode: "upper",
-    trueKmno4Molarity: KMN04_TRUE
+    trueKmno4Molarity: KMNO4_TRUE
   };
   return { ...base, ...config };
 }
 
 export function step(state, action) {
+  if (!state || typeof state !== "object") state = createInitialState();
   // Numeric ticks (dt) and empty actions still return a fresh object so
   // reducers stay strictly immutable.
   if (!action || typeof action !== "object" || typeof action.type !== "string") {
@@ -122,9 +123,9 @@ export function step(state, action) {
   if (action.type === "resetFaults") {
     const standard = state.standard === "mohr" ? "mohr" : "oxalic";
     const info = STANDARDS[standard];
-    const trueM = finiteNumber(state.trueKmno4Molarity, KMN04_TRUE) > 0 ? finiteNumber(state.trueKmno4Molarity, KMN04_TRUE) : KMN04_TRUE;
+    const trueM = finiteNumber(state.trueKmno4Molarity, KMNO4_TRUE) > 0 ? finiteNumber(state.trueKmno4Molarity, KMNO4_TRUE) : KMNO4_TRUE;
     const pipette = clampNumber(finiteNumber(state.pipetteVolumeMl, 20), 10, 25, 20);
-    const equivalence = (info.nFactor / KMN04_N_FACTOR) * (info.molarity / trueM) * pipette;
+    const equivalence = (info.nFactor / KMNO4_N_FACTOR) * (info.molarity / trueM) * pipette;
     const reading = clampNumber(finiteNumber(state.buretteReadingMl, 0), 0, BURETTE_CAPACITY, 0);
     const overshot = reading > equivalence + MAX_EXCESS;
     const cold = standard === "oxalic" && finiteNumber(state.temperatureC, 65) < OXALIC_SLOW_BELOW_C;
@@ -219,9 +220,9 @@ export function evaluate(state) {
   const temperatureC = clampNumber(finiteNumber(state.temperatureC, 65), 25, 80, 65);
   const acidAdded = state.acidAdded !== false;
   const readingMode = state.readingMode === "lower" ? "lower" : "upper";
-  const trueM = finiteNumber(state.trueKmno4Molarity, KMN04_TRUE) > 0 ? finiteNumber(state.trueKmno4Molarity, KMN04_TRUE) : KMN04_TRUE;
+  const trueM = finiteNumber(state.trueKmno4Molarity, KMNO4_TRUE) > 0 ? finiteNumber(state.trueKmno4Molarity, KMNO4_TRUE) : KMNO4_TRUE;
 
-  const coefficient = info.nFactor / KMN04_N_FACTOR;
+  const coefficient = info.nFactor / KMNO4_N_FACTOR;
   const equivalenceVolumeMl = coefficient * (info.molarity / trueM) * pipette;
   const excessMl = reading - equivalenceVolumeMl;
   const coldOxalic = standard === "oxalic" && temperatureC < OXALIC_SLOW_BELOW_C;
@@ -240,7 +241,7 @@ export function evaluate(state) {
   const kmno4MolarityM = titreVolumeMl > 0
     ? coefficient * info.molarity * pipette / titreVolumeMl
     : null;
-  const kmno4StrengthGL = kmno4MolarityM === null ? null : kmno4MolarityM * KMN04_MOLAR_MASS;
+  const kmno4StrengthGL = kmno4MolarityM === null ? null : kmno4MolarityM * KMNO4_MOLAR_MASS;
 
   const faults = buildFaults({ acidAdded, reading, standard, temperatureC, excessMl, readingMode });
   const criticalFault = faults.find((fault) => fault.severity === "critical");
@@ -260,9 +261,6 @@ export function evaluate(state) {
     logBlockReason = criticalFault.message;
   }
   const canLog = atEndpoint && !criticalFault;
-  if (canLog && !logBlockReason && coldOxalic) {
-    logBlockReason = "Warm the oxalic acid solution before logging.";
-  }
 
   let flaskColor = "#dbeafe";
   let flaskTint = 0.28;
@@ -367,11 +365,11 @@ export function summarize(trials = []) {
   );
   if (!valid.length) return { items: [], values: {}, fit: { slope: null, intercept: null, r2: null } };
   const meanMolarity = valid.reduce((sum, row) => sum + Number(row.kmno4MolarityM), 0) / valid.length;
-  const meanStrength = meanMolarity * KMN04_MOLAR_MASS;
+  const meanStrength = meanMolarity * KMNO4_MOLAR_MASS;
   const last = valid[valid.length - 1];
   const lastMode = last.standardMode === "mohr" ? "mohr" : "oxalic";
   const modeInfo = STANDARDS[lastMode];
-  const errorPercent = Math.abs(meanMolarity - KMN04_TRUE) / KMN04_TRUE * 100;
+  const errorPercent = Math.abs(meanMolarity - KMNO4_TRUE) / KMNO4_TRUE * 100;
   const sameMode = valid.filter((row) => {
     const mode = row.standardMode || (String(row.standard || "").toLowerCase().includes("mohr") ? "mohr" : "oxalic");
     return mode === lastMode;
@@ -380,18 +378,18 @@ export function summarize(trials = []) {
     .map((row) => ({ x: Number(row.pipetteVolumeMl), y: Number(row.titreVolumeMl) }))
     .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y) && point.x > 0 && point.y > 0);
   const fit = linearFit(points);
-  const coefficient = modeInfo.nFactor / KMN04_N_FACTOR;
+  const coefficient = modeInfo.nFactor / KMNO4_N_FACTOR;
   const mFromSlope = fit.slope !== null && fit.slope > 0 ? coefficient * modeInfo.molarity / fit.slope : null;
   const items = [
     {
       label: "Molarity of KMnO₄",
       value: `${meanMolarity.toFixed(4)} mol/L`,
-      detail: `Mean of ${valid.length} trial${valid.length === 1 ? "" : "s"} · ${errorPercent.toFixed(2)}% from the reference molarity ${KMN04_TRUE.toFixed(4)} M`
+      detail: `Mean of ${valid.length} trial${valid.length === 1 ? "" : "s"} · ${errorPercent.toFixed(2)}% from the reference molarity ${KMNO4_TRUE.toFixed(4)} M`
     },
     {
       label: "Strength of KMnO₄",
       value: `${meanStrength.toFixed(3)} g/L`,
-      detail: `M2 x ${KMN04_MOLAR_MASS} g/mol molar mass of KMnO4`
+      detail: `M2 x ${KMNO4_MOLAR_MASS} g/mol molar mass of KMnO4`
     },
     {
       label: "Graph slope check",
@@ -425,5 +423,5 @@ export const simulationMeta = Object.freeze({
   title: "KMnO4 Titration: Oxalic Acid & Mohr's Salt",
   subject: "chemistry",
   class: 12,
-  hiddenTruth: Object.freeze({ kmno4MolarityM: KMN04_TRUE, molarMassGmol: KMN04_MOLAR_MASS })
+  hiddenTruth: Object.freeze({ kmno4MolarityM: KMNO4_TRUE, molarMassGmol: KMNO4_MOLAR_MASS })
 });

@@ -14,13 +14,13 @@
     "DropperBottle"
   ],
   "constants": {
-    "KMN04_TRUE_MOLARITY_M": {
+    "KMNO4_TRUE_MOLARITY_M": {
       "value": 0.02,
       "unit": "mol/L",
       "symbol": "M2_true",
       "description": "Hidden reference molarity of the prepared KMnO₄ solution used only for percentage error."
     },
-    "KMN04_MOLAR_MASS_G_MOL": {
+    "KMNO4_MOLAR_MASS_G_MOL": {
       "value": 158.034,
       "unit": "g/mol",
       "symbol": "M_KMnO4",
@@ -110,6 +110,33 @@
       "step": 1,
       "default": 65,
       "least_count": 1
+    },
+    {
+      "key": "standard",
+      "label": "Primary standard (0 = oxalic acid, 1 = Mohr's salt)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "acidAdded",
+      "label": "Dilute H2SO4 added to flask",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "readingMode",
+      "label": "Burette reading mode (0 = upper meniscus, 1 = lower meniscus)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
     }
   ],
   "outputs": [
@@ -156,6 +183,30 @@
       "expression": "slope = V2 / V1 = 2 M1 / (5 M2)  (oxalic)  or  M1 / (5 M2)  (Mohr's salt)",
       "latex": "\\text{slope} = \\frac{V_2}{V_1} = \\frac{2 M_1}{5 M_2}",
       "variables": ["slope", "V1", "V2", "M1", "M2"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Example 1 — Oxalic acid dihydrate (heated 60–70 °C)",
+      "given": "Standard oxalic acid M1 = 0.1 mol/L, pipetted volume V1 = 20.00 mL, titre of KMnO4 V2 = 40.00 mL.",
+      "steps": [
+        "Redox relation for oxalic acid: 2 M1 V1 = 5 M2 V2.",
+        "Substitute: 2 × 0.1 × 20.00 = 5 × M2 × 40.00 → 4.00 = 200.00 × M2.",
+        "M2 = 4.00 / 200.00 = 0.0200 mol/L.",
+        "Strength = M2 × 158.034 = 0.0200 × 158.034 = 3.16068 g/L ≈ 3.161 g/L."
+      ],
+      "final_answer": "Molarity of KMnO4 = 0.0200 mol/L; strength = 3.161 g/L"
+    },
+    {
+      "title": "Example 2 — Mohr's salt (titrated cold at room temperature)",
+      "given": "Standard Mohr's salt M1 = 0.05 mol/L, pipetted volume V1 = 10.00 mL, titre of KMnO4 V2 = 5.00 mL.",
+      "steps": [
+        "Redox relation for Mohr's salt: M1 V1 = 5 M2 V2.",
+        "Substitute: 0.05 × 10.00 = 5 × M2 × 5.00 → 0.50 = 25.00 × M2.",
+        "M2 = 0.50 / 25.00 = 0.0200 mol/L.",
+        "Strength = M2 × 158.034 = 0.0200 × 158.034 = 3.16068 g/L ≈ 3.161 g/L."
+      ],
+      "final_answer": "Molarity of KMnO4 = 0.0200 mol/L; strength = 3.161 g/L"
     }
   ],
   "faults": [
@@ -224,7 +275,8 @@
       { "type": "wait", "ms": 400 }
     ],
     "fault_state": [
-      { "type": "click", "selector": "[data-stage=\"record\"]" },
+      { "type": "click", "selector": "[data-control=\"acidAdded\"]" },
+      { "type": "set_input", "selector": "[data-control=\"buretteReadingMl\"]", "value": 20 },
       { "type": "wait", "ms": 500 }
     ]
   }

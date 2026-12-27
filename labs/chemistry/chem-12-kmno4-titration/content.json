@@ -128,9 +128,9 @@
     },
     {
       "id": "v5",
-      "question": "For your logged trial with V1 = {{latest.pipetteVolumeMl}} mL of oxalic acid (0.1 M) and titre V2 = {{latest.titreVolumeMl}} mL, calculate the KMnO4 molarity.",
-      "expected_concepts": ["2 M1 V1 = 5 M2 V2", "substitute values", "molarity of KMnO4", "inverse with V2"],
-      "model_answer": "Substitute into 2 M1 V1 = 5 M2 V2: 2 × 0.1 × {{latest.pipetteVolumeMl}} = 5 × M2 × {{latest.titreVolumeMl}}, so M2 = 0.2 × {{latest.pipetteVolumeMl}} / (5 × {{latest.titreVolumeMl}}). The bench records {{latest.kmno4MolarityM}} mol/L for this trial, showing that M2 is inversely proportional to the titre V2.",
+      "question": "For your logged trial with V1 = {{latest.pipetteVolumeMl}} mL of the active standard solution and titre V2 = {{latest.titreVolumeMl}} mL, calculate the KMnO4 molarity using the correct n-factor (2 for oxalic acid, 1 for Mohr's salt).",
+      "expected_concepts": ["n-factor of standard", "n_std M1 V1 = 5 M2 V2", "substitute values", "molarity of KMnO4"],
+      "model_answer": "Use n_std M1 V1 = 5 M2 V2 with the active standard's n-factor (2 for oxalic acid, 1 for Mohr's salt), M1 and V1 = {{latest.pipetteVolumeMl}} mL, and V2 = {{latest.titreVolumeMl}} mL. The bench records {{latest.kmno4MolarityM}} mol/L for this trial, showing that M2 is inversely proportional to the titre V2 for a fixed standard.",
       "difficulty": "board",
       "uses_student_readings": true
     },
@@ -154,7 +154,7 @@
       "id": "v8",
       "question": "A trial at {{latest.temperatureC}} °C on the bench gave a logged titre of {{latest.titreVolumeMl}} mL. What would happen if the endpoint were overshot to deep magenta, and how would that affect the calculated molarity?",
       "expected_concepts": ["excess KMnO4", "titre too high", "molarity inversely proportional to V2", "repeat fresh aliquot"],
-      "model_answer": "Deep magenta means excess KMnO4 beyond the pale pink endpoint, so the recorded titre V2 is too large. Since M2 = 2 M1 V1/(5 V2) is inversely proportional to V2, the calculated molarity would be too low. The trial must be rejected and repeated with a fresh pipetted aliquot, adding dropwise near the endpoint.",
+      "model_answer": "Deep magenta means excess KMnO4 beyond the pale pink endpoint, so the recorded titre V2 = {{latest.titreVolumeMl}} mL is too large for a valid trial. Since M2 = n_std M1 V1/(5 V2) is inversely proportional to V2, the calculated molarity {{latest.kmno4MolarityM}} mol/L would be biased low. The trial must be rejected and repeated with a fresh pipetted aliquot, adding dropwise near the endpoint.",
       "difficulty": "olympiad_jee_neet",
       "uses_student_readings": true
     }

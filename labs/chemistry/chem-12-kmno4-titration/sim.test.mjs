@@ -16,7 +16,16 @@ const close = (actual, expected, tolerance = 1e-6) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} not within ${tolerance} of ${expected}`);
 };
 
-const solve = (overrides = {}) => step(createInitialState(), { type: "set", key: "buretteReadingMl", value: 40, ...overrides });
+const solve = (overrides = {}) => {
+  let state = createInitialState();
+  for (const [key, value] of Object.entries(overrides || {})) {
+    state = step(state, { type: "set", key, value });
+  }
+  if (!Object.prototype.hasOwnProperty.call(overrides || {}, "buretteReadingMl")) {
+    state = step(state, { type: "set", key: "buretteReadingMl", value: 40 });
+  }
+  return state;
+};
 
 test("initial state is valid, immutable and in a clean prepared setup", () => {
   const s0 = createInitialState();
