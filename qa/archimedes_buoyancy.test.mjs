@@ -669,7 +669,57 @@ test("archimedes spec: worked_examples >= 2 and no ? placeholders", async () => 
   assert.ok(!blob.includes("?"), "worked_examples contains ? placeholder");
 });
 
-test("archimedes view: uniform non-16:9 scaling present", async () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes("Math.min(cssW / 960, cssH / 560)"), "uniform scaling missing");
+test("archimedes view: blockLabel clears beakerLabel on floor contact", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 1, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  view.render(state, null);
+  const texts = Array.from(boardSvg.querySelectorAll("text"));
+  const blockLabel = texts.find((t) => String(t.textContent).startsWith("m ="));
+  const beakerLabel = texts.find((t) => String(t.textContent) === "OVERFLOW BEAKER");
+  assert.ok(blockLabel, "blockLabel missing");
+  assert.ok(beakerLabel, "beakerLabel missing");
+  const blockY = Number(blockLabel.getAttribute("y"));
+  const beakerY = Number(beakerLabel.getAttribute("y"));
+  assert.ok(blockY < 465, `blockLabel y ${blockY} should be < 465`);
+  assert.ok(Math.abs(blockY - beakerY) >= 24, `blockLabel ${blockY} too close to beakerLabel ${beakerY}`);
+  view.destroy();
+});
+
+test("archimedes view: runtime non-16:9 (1000x400) canvas scaling", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  globalThis.__rafQueue = [];
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  canvas.clientWidth = 1000;
+  canvas.clientHeight = 400;
+  canvas.getBoundingClientRect = () => ({ top: 0, left: 0, width: 1000, height: 400, right: 1000, bottom: 400 });
+  const ctx = canvas.getContext();
+  const translates = [];
+  const scales = [];
+  const origTranslate = ctx.translate.bind(ctx);
+  const origScale = ctx.scale.bind(ctx);
+  ctx.translate = (...a) => { translates.push(a.slice()); origTranslate(...a); };
+  ctx.scale = (...a) => { scales.push(a.slice()); origScale(...a); };
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  const batch = queue.splice(0);
+  for (const cb of batch) { try { cb(t0 + 100); } catch (_) {} }
+  const scale = Math.min(1000 / 960, 400 / 560);
+  assert.ok(scales.length > 0, "ctx.scale should be called");
+  assert.ok(Math.abs(scales[0][0] - scale) < 1e-9, `scale x expected ${scale}, got ${scales[0][0]}`);
+  assert.ok(Math.abs(scales[0][1] - scale) < 1e-9, `scale y expected ${scale}, got ${scales[0][1]}`);
+  const ox = (1000 - 960 * scale) / 2;
+  const oy = (400 - 560 * scale) / 2;
+  assert.ok(translates.length > 0, "ctx.translate should be called");
+  assert.ok(Math.abs(translates[0][0] - ox) < 1e-6, `ox expected ${ox}, got ${translates[0][0]}`);
+  assert.ok(Math.abs(translates[0][1] - oy) < 1e-6, `oy expected ${oy}, got ${translates[0][1]}`);
+  view.destroy();
 });

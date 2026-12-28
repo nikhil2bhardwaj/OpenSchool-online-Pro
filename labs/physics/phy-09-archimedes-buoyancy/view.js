@@ -320,7 +320,13 @@ export function mount(container, api) {
         cord.setAttribute("x2", String(cordX));
         cord.setAttribute("y2", String(topY));
         blockLabel.setAttribute("x", String(cordX));
-        blockLabel.setAttribute("y", String(topY + blockH + 14));
+        if (touching) {
+           blockLabel.setAttribute("y", String(topY + blockH / 2 + 4));
+           blockLabel.setAttribute("fill", "var(--text-primary)");
+         } else {
+           blockLabel.setAttribute("y", String(topY + blockH + 14));
+           blockLabel.setAttribute("fill", "var(--text-secondary)");
+         }
         blockLabel.textContent = `m = ${(state.weightAirN / 9.8).toFixed(2)} kg`;
 
         // handle on stand shaft
