@@ -116,7 +116,7 @@ export function evaluate(state) {
   const coefficientKinetic = clampNumber(input.coefficientKinetic, 0.05, 0.9, 0.3);
   const appliedForceN = clampNumber(input.appliedForceN, 0, 50, 5);
   const suddenJerk = Boolean(input.suddenJerk);
-  const springParallel = Boolean(input.springParallel);
+  const springParallel = input.springParallel === undefined ? true : Boolean(input.springParallel);
 
   const theta = angleDeg * Math.PI / 180;
   const normalForceN = massKg * GRAVITY * Math.cos(theta);

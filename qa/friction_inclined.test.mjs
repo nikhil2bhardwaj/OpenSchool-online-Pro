@@ -387,3 +387,143 @@ test("friction view: loupe title present", async () => {
   assert.ok(texts.includes("INCLINE & FORCE LOUPE"));
   view.destroy();
 });
+
+test("friction sim: evaluate({}) zero faults", async () => {
+  const mod = await import("../labs/physics/phy-11-friction-inclined/sim.js");
+  const d = mod.evaluate({});
+  assert.equal(d.faults.length, 0);
+  assert.equal(d.canLog, true);
+});
+
+test("friction view: force labels clear loupe rim", async () => {
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Inclined plane friction 960 by 560 bench board"]');
+  const texts = Array.from(boardSvg.querySelectorAll("text"));
+  for (const t of texts) {
+    const content = String(t.textContent || "");
+    if (/^(N = |f = |mg sin|F_app = )/.test(content)) {
+      const x = Number(t.getAttribute("x"));
+      assert.ok(x < 705, `label "${content}" at x=${x} not clear of loupe rim`);
+    }
+  }
+  view.destroy();
+});
+
+test("friction view: handle mounted on vertical prop", async () => {
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Incline angle");
+  const transform = handle.getAttribute("transform") || "";
+  const m = transform.match(/translate\(([-0-9.]+)[ ,]+([-0-9.]+)/);
+  assert.ok(m, "handle transform missing");
+  const hx = Number(m[1]);
+  const expected = 140 + 520 * Math.cos(30 * Math.PI / 180);
+  assert.ok(Math.abs(hx - expected) < 2, `handle x ${hx} != prop x ${expected}`);
+  view.destroy();
+});
+
+test("friction view: spring balance shows applied force", async () => {
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const state = { ...STATE, appliedForceN: 5 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const text = container.textContent || "";
+  assert.ok(/5\.0\s*N/.test(text), "spring balance should show 5.0 N");
+  view.destroy();
+});
+
+test("friction view: rAF shimmer produces differing coords", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  globalThis.__rafQueue = [];
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  const moves = [];
+  const origMoveTo = ctx.moveTo.bind(ctx);
+  ctx.moveTo = (...a) => { moves.push(a.slice()); origMoveTo(...a); };
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  const b1 = queue.splice(0);
+  for (const cb of b1) { try { cb(t0 + 100); } catch (_) {} }
+  const snap1 = moves.slice();
+  moves.length = 0;
+  // re-queue by triggering? canvas lifecycle already running; request new frames via render
+  view.render(api.getState(), {});
+  const q2 = globalThis.__rafQueue;
+  const b2 = q2.splice(0);
+  for (const cb of b2) { try { cb(t0 + 600); } catch (_) {} }
+  const snap2 = moves.slice();
+  // at least one coordinate differs
+  let differs = snap1.length !== snap2.length;
+  if (!differs) {
+    for (let i = 0; i < Math.min(snap1.length, snap2.length); i++) {
+      if (snap1[i][0] !== snap2[i][0] || snap1[i][1] !== snap2[i][1]) { differs = true; break; }
+    }
+  }
+  assert.ok(differs, "rAF frames should produce differing canvas coordinates");
+  view.destroy();
+});
+
+test("friction view: runtime non-16:9 (1000x400) canvas scaling", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  globalThis.__rafQueue = [];
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const state = { ...STATE };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  canvas.clientWidth = 1000;
+  canvas.clientHeight = 400;
+  canvas.getBoundingClientRect = () => ({ top: 0, left: 0, width: 1000, height: 400, right: 1000, bottom: 400 });
+  const ctx = canvas.getContext();
+  const translates = [];
+  const scales = [];
+  const origTranslate = ctx.translate.bind(ctx);
+  const origScale = ctx.scale.bind(ctx);
+  ctx.translate = (...a) => { translates.push(a.slice()); origTranslate(...a); };
+  ctx.scale = (...a) => { scales.push(a.slice()); origScale(...a); };
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  const batch = queue.splice(0);
+  for (const cb of batch) { try { cb(t0 + 100); } catch (_) {} }
+  const scale = Math.min(1000 / 960, 400 / 560);
+  assert.ok(scales.length > 0, "ctx.scale should be called");
+  assert.ok(Math.abs(scales[0][0] - scale) < 1e-9);
+  assert.ok(Math.abs(scales[0][1] - scale) < 1e-9);
+  const ox = (1000 - 960 * scale) / 2;
+  const oy = (400 - 560 * scale) / 2;
+  assert.ok(translates.length > 0, "ctx.translate should be called");
+  assert.ok(Math.abs(translates[0][0] - ox) < 1e-6);
+  assert.ok(Math.abs(translates[0][1] - oy) < 1e-6);
+  view.destroy();
+});
+
+test("friction sim: spec fault_state activates real fault", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const ROOT = path.resolve(__dirname, "..");
+  const spec = JSON.parse(fs.readFileSync(path.join(ROOT, "labs", "physics", "phy-11-friction-inclined", "spec.json"), "utf8"));
+  const mod = await import("../labs/physics/phy-11-friction-inclined/sim.js");
+  const state = mod.createInitialState();
+  // apply fault_state toggles
+  for (const a of spec.qa_script_actions.fault_state) {
+    if (a.type === "click") {
+      if (a.selector.includes("suddenJerk")) state.suddenJerk = state.suddenJerk ? 0 : 1;
+      if (a.selector.includes("springParallel")) state.springParallel = state.springParallel ? 0 : 1;
+    }
+  }
+  const d = mod.evaluate(state);
+  assert.ok(d.faults.length > 0, "fault_state should activate a real fault");
+});

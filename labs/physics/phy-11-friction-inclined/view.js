@@ -168,27 +168,27 @@ export function mount(container, api) {
       // force labels (static positions, updated text)
       const nLabel = document.createElementNS(SVG_NS, "text");
       nLabel.setAttribute("fill", "var(--accent-primary)"); nLabel.setAttribute("font-size", "11");
-      nLabel.setAttribute("font-family", "var(--font-mono)"); nLabel.setAttribute("text-anchor", "start");
+      nLabel.setAttribute("font-family", "var(--font-mono)"); nLabel.setAttribute("text-anchor", "end");
       boardSvg.append(nLabel);
 
       const fLabel = document.createElementNS(SVG_NS, "text");
       fLabel.setAttribute("fill", "var(--accent-amber)"); fLabel.setAttribute("font-size", "11");
-      fLabel.setAttribute("font-family", "var(--font-mono)"); fLabel.setAttribute("text-anchor", "start");
+      fLabel.setAttribute("font-family", "var(--font-mono)"); fLabel.setAttribute("text-anchor", "end");
       boardSvg.append(fLabel);
 
       const wLabel = document.createElementNS(SVG_NS, "text");
       wLabel.setAttribute("fill", "var(--accent-positive)"); wLabel.setAttribute("font-size", "11");
-      wLabel.setAttribute("font-family", "var(--font-mono)"); wLabel.setAttribute("text-anchor", "start");
+      wLabel.setAttribute("font-family", "var(--font-mono)"); wLabel.setAttribute("text-anchor", "end");
       boardSvg.append(wLabel);
 
       const faLabel = document.createElementNS(SVG_NS, "text");
       faLabel.setAttribute("fill", "var(--accent-amber)"); faLabel.setAttribute("font-size", "11");
-      faLabel.setAttribute("font-family", "var(--font-mono)"); faLabel.setAttribute("text-anchor", "start");
+      faLabel.setAttribute("font-family", "var(--font-mono)"); faLabel.setAttribute("text-anchor", "end");
       boardSvg.append(faLabel);
 
       // mass/coeff labels
       const infoLabel = document.createElementNS(SVG_NS, "text");
-      infoLabel.setAttribute("x", "480"); infoLabel.setAttribute("y", "62");
+      infoLabel.setAttribute("x", "480"); infoLabel.setAttribute("y", "66");
       infoLabel.setAttribute("fill", "var(--text-secondary)"); infoLabel.setAttribute("font-size", "11");
       infoLabel.setAttribute("font-family", "var(--font-mono)"); infoLabel.setAttribute("text-anchor", "middle");
       boardSvg.append(infoLabel);
@@ -268,7 +268,7 @@ export function mount(container, api) {
       loupeG.append(loupeTitle);
 
       const loupeReadout = document.createElementNS(SVG_NS, "text");
-      loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 18);
+      loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 22);
       loupeReadout.setAttribute("fill", "var(--inst-ink)"); loupeReadout.setAttribute("font-size", "10");
       loupeReadout.setAttribute("font-family", "var(--font-mono)"); loupeReadout.setAttribute("text-anchor", "middle");
       loupeG.append(loupeReadout);
@@ -332,7 +332,7 @@ export function mount(container, api) {
         prop.setAttribute("y2", String(hingeY));
 
         // block
-        blockG.setAttribute("transform", `translate(${bx} ${by}) rotate(${- (state.angleDeg || 0)})`);
+        blockG.setAttribute("transform", `translate(${bx} ${by}) rotate(${- (state.angleDeg || 0)}) translate(0 -8)`);
         blockLabel.textContent = `m=${(state.massKg || 0).toFixed(1)}kg`;
 
         // pulley
@@ -350,8 +350,6 @@ export function mount(container, api) {
         stringLine.setAttribute("y2", String(endY - uy * 14));
 
         // angle label + arc
-        const midX = hingeX + 70 * Math.cos(theta);
-        const midY = hingeY - 70 * Math.sin(theta);
         angleLabel.setAttribute("x", String(hingeX + 90 * Math.cos(theta / 2)));
         angleLabel.setAttribute("y", String(hingeY - 90 * Math.sin(theta / 2)));
         angleLabel.textContent = `θ = ${(state.angleDeg || 0).toFixed(0)}°`;
@@ -367,14 +365,14 @@ export function mount(container, api) {
         // info label
         infoLabel.textContent = `μs=${(state.coefficientStatic || 0).toFixed(2)}  μk=${(state.coefficientKinetic || 0).toFixed(2)}  F=${(state.appliedForceN || 0).toFixed(1)} N`;
 
-        // force labels (right margin)
-        nLabel.setAttribute("x", "620"); nLabel.setAttribute("y", "120");
+        // force labels (right margin, clear of loupe left rim at x=705)
+        nLabel.setAttribute("x", "690"); nLabel.setAttribute("y", "120");
         nLabel.textContent = `N = ${derived.normalForceN.toFixed(2)} N`;
-        fLabel.setAttribute("x", "620"); fLabel.setAttribute("y", "140");
+        fLabel.setAttribute("x", "690"); fLabel.setAttribute("y", "140");
         fLabel.textContent = `f = ${derived.slipping ? derived.kineticFrictionN.toFixed(2) : derived.staticFrictionN.toFixed(2)} N`;
-        wLabel.setAttribute("x", "620"); wLabel.setAttribute("y", "160");
+        wLabel.setAttribute("x", "690"); wLabel.setAttribute("y", "160");
         wLabel.textContent = `mg sinθ = ${derived.parallelWeightN.toFixed(2)} N`;
-        faLabel.setAttribute("x", "620"); faLabel.setAttribute("y", "180");
+        faLabel.setAttribute("x", "690"); faLabel.setAttribute("y", "180");
         faLabel.textContent = `F_app = ${derived.appliedForceN.toFixed(1)} N`;
 
         // fault badge
@@ -412,7 +410,7 @@ export function mount(container, api) {
         loupeReadout.textContent = `θ = ${(state.angleDeg || 0).toFixed(0)}° · f = ${derived.slipping ? derived.kineticFrictionN.toFixed(2) : Math.abs(derived.staticFrictionN).toFixed(2)} N`;
         loupeG.setAttribute("data-loupe-value", (state.angleDeg || 0).toFixed(1));
 
-        handleG.setAttribute("transform", `translate(${endX + 40} ${(endY + hingeY) / 2})`);
+        handleG.setAttribute("transform", `translate(${endX} ${(endY + hingeY) / 2})`);
         handleG.setAttribute("aria-valuenow", String(state.angleDeg || 0));
         handleG.setAttribute("aria-valuetext", `${(state.angleDeg || 0).toFixed(0)} deg`);
 
@@ -489,8 +487,9 @@ export function mount(container, api) {
         }
         // apply slide along plane
         const ux = Math.cos(theta), uy = -Math.sin(theta); // up-plane unit
-        const drawBx = bx + (derived.slipping ? slide * ux : 0);
-        const drawBy = by + (derived.slipping ? slide * uy : 0);
+        const normX = -Math.sin(theta), normY = -Math.cos(theta); // plank normal (above)
+        const drawBx = bx + (derived.slipping ? slide * ux : 0) + normX * 8;
+        const drawBy = by + (derived.slipping ? slide * uy : 0) + normY * 8;
 
         // force arrows from block center
         const cos = Math.cos(theta), sin = Math.sin(theta);
@@ -498,8 +497,7 @@ export function mount(container, api) {
         const downX = -cos, downY = sin;
         // up-plane unit
         const upX = cos, upY = -sin;
-        // normal out (above plane)
-        const normX = -sin, normY = -cos;
+        // normal out (above plane) reused from plank normal (normX/normY)
 
         const N = derived.normalForceN;
         const scaleF = 4;
@@ -532,22 +530,22 @@ export function mount(container, api) {
         drawArrowHead(ctx, drawBx + upX * fa * scaleF, drawBy + upY * fa * scaleF, upX, upY);
 
         // friction
-        let fricSign = 0;
         let fricMag = 0;
+        let fx = 0, fy = 0;
         if (derived.slipping) {
           fricMag = derived.kineticFrictionN;
-          fricSign = derived.slipDirection === "up" ? 1 : -1; // +1 down-plane
+          if (derived.slipDirection === "up") { fx = downX; fy = downY; }
+          else { fx = upX; fy = upY; }
         } else {
           fricMag = Math.abs(derived.staticFrictionN);
-          fricSign = derived.staticFrictionN >= 0 ? 1 : -1;
+          if (derived.staticFrictionN >= 0) { fx = upX; fy = upY; }
+          else { fx = downX; fy = downY; }
         }
         if (fricMag > 0) {
           ctx.strokeStyle = getCssVar("--accent-amber", "");
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
           ctx.moveTo(drawBx, drawBy);
-          const fx = fricSign > 0 ? downX : upX;
-          const fy = fricSign > 0 ? downY : upY;
           ctx.lineTo(drawBx + fx * fricMag * scaleF, drawBy + fy * fricMag * scaleF);
           ctx.stroke();
           ctx.setLineDash([]);
@@ -595,7 +593,9 @@ export function mount(container, api) {
           ctx.save();
           ctx.globalAlpha = 0.3;
           ctx.fillStyle = getCssVar("--accent-fault", "");
-          ctx.fillRect(bx - 40, by - 50, 80, 100);
+          ctx.translate(drawBx, drawBy);
+          ctx.rotate(-theta);
+          ctx.fillRect(-40, -50, 80, 100);
           ctx.restore();
         }
         ctx.restore();

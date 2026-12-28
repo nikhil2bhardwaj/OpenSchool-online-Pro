@@ -114,7 +114,7 @@ test("resetFaults clears both faults", () => {
 
 test("appliedForceN drives static friction direction", () => {
   const base = { massKg: 2, angleDeg: 30, coefficientStatic: 0.4, coefficientKinetic: 0.3, suddenJerk: 0, springParallel: 1 };
-  // applied < mg sinθ => static friction positive (down-plane per formula)
+  // applied < mg sinθ => static friction positive (up-plane, holding against gravity)
   const low = evaluate(createInitialState({ ...base, appliedForceN: 5 }));
   assert.equal(low.slipping, false);
   // staticFrictionN = mg sinθ - applied > 0
