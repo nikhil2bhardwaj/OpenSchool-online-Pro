@@ -131,24 +131,34 @@ export function mount(container, api) {
       const anchorX = 420;
       const anchorY = 126;
 
-      // vertical mm scale on right
+      // vertical mm mirror scale left of loupe rim (x < 705), downward orientation
       const scaleGroup = document.createElementNS(SVG_NS, "g");
+      const scaleX = 600;
+      const y0 = 186; // 0 cm at unloaded spring bottom (anchorY + baseLen)
+      const pxPerCmScale = 8;
+      // high-contrast backing strip
+      const scaleBacking = document.createElementNS(SVG_NS, "rect");
+      scaleBacking.setAttribute("x", "585"); scaleBacking.setAttribute("y", String(y0 - 10));
+      scaleBacking.setAttribute("width", "40"); scaleBacking.setAttribute("height", String(20 * pxPerCmScale + 20));
+      scaleBacking.setAttribute("rx", "4");
+      scaleBacking.setAttribute("fill", "var(--inst-face)"); scaleBacking.setAttribute("stroke", "var(--inst-border)"); scaleBacking.setAttribute("stroke-width", "1");
+      scaleGroup.append(scaleBacking);
       const scaleLine = document.createElementNS(SVG_NS, "line");
-      scaleLine.setAttribute("x1", "700"); scaleLine.setAttribute("y1", "100");
-      scaleLine.setAttribute("x2", "700"); scaleLine.setAttribute("y2", "470");
+      scaleLine.setAttribute("x1", String(scaleX)); scaleLine.setAttribute("y1", String(y0));
+      scaleLine.setAttribute("x2", String(scaleX)); scaleLine.setAttribute("y2", String(y0 + 20 * pxPerCmScale));
       scaleLine.setAttribute("stroke", "var(--inst-ink)"); scaleLine.setAttribute("stroke-width", "2");
       scaleGroup.append(scaleLine);
       for (let i = 0; i <= 20; i++) {
-        const y = 470 - i * 18;
+        const y = y0 + i * pxPerCmScale;
         const major = i % 5 === 0;
         const tick = document.createElementNS(SVG_NS, "line");
-        tick.setAttribute("x1", "700"); tick.setAttribute("y1", String(y));
-        tick.setAttribute("x2", String(700 + (major ? 14 : 8))); tick.setAttribute("y2", String(y));
+        tick.setAttribute("x1", String(scaleX)); tick.setAttribute("y1", String(y));
+        tick.setAttribute("x2", String(scaleX + (major ? 14 : 8))); tick.setAttribute("y2", String(y));
         tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", major ? "1.5" : "0.8");
         scaleGroup.append(tick);
         if (major) {
           const lbl = document.createElementNS(SVG_NS, "text");
-          lbl.setAttribute("x", "718"); lbl.setAttribute("y", String(y + 4));
+          lbl.setAttribute("x", String(scaleX + 18)); lbl.setAttribute("y", String(y + 4));
           lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "10");
           lbl.setAttribute("font-family", "var(--font-mono)");
           lbl.textContent = String(i);
@@ -208,23 +218,23 @@ export function mount(container, api) {
       handleG.append(handleText);
       boardSvg.append(handleG);
 
-      // labels (right margin, clear of loupe left rim x=705)
+      // labels (upper-left bench margin, clear of pointer corridor and loupe rim)
       const kLabel = document.createElementNS(SVG_NS, "text");
-      kLabel.setAttribute("x", "690"); kLabel.setAttribute("y", "120");
+      kLabel.setAttribute("x", "60"); kLabel.setAttribute("y", "120");
       kLabel.setAttribute("fill", "var(--text-secondary)"); kLabel.setAttribute("font-size", "11");
-      kLabel.setAttribute("font-family", "var(--font-mono)"); kLabel.setAttribute("text-anchor", "end");
+      kLabel.setAttribute("font-family", "var(--font-mono)"); kLabel.setAttribute("text-anchor", "start");
       boardSvg.append(kLabel);
 
       const xLabel = document.createElementNS(SVG_NS, "text");
-      xLabel.setAttribute("x", "690"); xLabel.setAttribute("y", "140");
+      xLabel.setAttribute("x", "60"); xLabel.setAttribute("y", "140");
       xLabel.setAttribute("fill", "var(--text-secondary)"); xLabel.setAttribute("font-size", "11");
-      xLabel.setAttribute("font-family", "var(--font-mono)"); xLabel.setAttribute("text-anchor", "end");
+      xLabel.setAttribute("font-family", "var(--font-mono)"); xLabel.setAttribute("text-anchor", "start");
       boardSvg.append(xLabel);
 
       const uLabel = document.createElementNS(SVG_NS, "text");
-      uLabel.setAttribute("x", "690"); uLabel.setAttribute("y", "160");
+      uLabel.setAttribute("x", "60"); uLabel.setAttribute("y", "160");
       uLabel.setAttribute("fill", "var(--text-secondary)"); uLabel.setAttribute("font-size", "11");
-      uLabel.setAttribute("font-family", "var(--font-mono)"); uLabel.setAttribute("text-anchor", "end");
+      uLabel.setAttribute("font-family", "var(--font-mono)"); uLabel.setAttribute("text-anchor", "start");
       boardSvg.append(uLabel);
 
       // fault badge below wood base
@@ -315,7 +325,8 @@ export function mount(container, api) {
       const pxPerCm = 8;
       const baseLen = 60;
       function geometry(state) {
-        const ext = (state.extensionCm || 0);
+        const derived = evaluate(state);
+        const ext = derived.extensionCm || 0;
         const springLen = baseLen + ext * pxPerCm;
         const hangerY = anchorY + springLen;
         return { springLen, hangerY, ext };
@@ -324,19 +335,6 @@ export function mount(container, api) {
       function updateBench(state) {
         const derived = evaluate(state);
         const { springLen, hangerY, ext } = geometry(state);
-
-        // spring path (zigzag coils)
-        const coils = 8;
-        const amp = 14;
-        const segs = coils * 6;
-        const pts = [];
-        for (let i = 0; i <= segs; i++) {
-          const t = i / segs;
-          const y = anchorY + t * springLen;
-          const x = anchorX + (i % 2 === 0 ? -amp : amp) * (1 - Math.abs(t - 0.5) * 0.4);
-          pts.push(`${x} ${y}`);
-        }
-        springPath.setAttribute("d", "M " + pts.join(" L "));
 
         // hanger
         hangerG.setAttribute("transform", `translate(${anchorX} ${hangerY})`);
@@ -354,13 +352,11 @@ export function mount(container, api) {
           weightsG.append(w);
         }
 
-        // pointer to scale
-        const scaleVal = Math.min(20, Math.max(0, ext));
-        const scaley = 470 - scaleVal * 18;
-        pointer.setAttribute("x1", String(anchorX + 30));
+        // pointer horizontal to scale (left edge x=585)
+        pointer.setAttribute("x1", String(anchorX + 18));
         pointer.setAttribute("y1", String(hangerY));
-        pointer.setAttribute("x2", "700");
-        pointer.setAttribute("y2", String(scaley));
+        pointer.setAttribute("x2", "585");
+        pointer.setAttribute("y2", String(hangerY));
 
         // labels
         kLabel.textContent = `k = ${derived.springConstantNPerM.toFixed(1)} N/m`;
@@ -402,7 +398,7 @@ export function mount(container, api) {
         loupeReadout.textContent = `x = ${derived.extensionCm.toFixed(2)} cm · F = ${derived.loadN.toFixed(2)} N`;
         loupeG.setAttribute("data-loupe-value", derived.extensionCm.toFixed(2));
 
-        handleG.setAttribute("transform", `translate(${anchorX} ${hangerY})`);
+        handleG.setAttribute("transform", `translate(${anchorX - 50} ${hangerY + 8})`);
         handleG.setAttribute("aria-valuenow", String(state.loadN || 0));
         handleG.setAttribute("aria-valuetext", `${(state.loadN || 0).toFixed(1)} N`);
 
@@ -439,8 +435,8 @@ export function mount(container, api) {
 
       const keyHandler = (e) => {
         let delta = 0;
-        if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = 0.1;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -0.1;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") delta = 0.1;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") delta = -0.1;
         if (delta !== 0) {
           e.preventDefault();
           setLoad(currentLoad + delta);
@@ -469,6 +465,7 @@ export function mount(container, api) {
         // spring coils animated
         const ext = derived.extensionCm || 0;
         const springLen = baseLen + ext * pxPerCm;
+        const hangerY = anchorY + springLen;
         const wobble = Math.sin(t * 6) * (derived.faults && derived.faults.length ? 2 : 0.8);
 
         ctx.save();
@@ -511,12 +508,50 @@ export function mount(container, api) {
         ctx.lineTo(anchorX, anchorY + springLen + 16 + load * 8);
         ctx.stroke();
 
-        // fault visual: permanent set red zone
-        if (derived.permanentSetCm > 0 || (derived.faults || []).length) {
+        // fault visual: permanent set red zone (only when permanentSetCm > 0)
+        if (derived.permanentSetCm > 0) {
           ctx.save();
           ctx.globalAlpha = 0.35;
           ctx.fillStyle = getCssVar("--accent-fault", "");
           ctx.fillRect(anchorX - 40, anchorY + baseLen, 80, derived.permanentSetCm * pxPerCm + 8);
+          ctx.restore();
+        }
+
+        // parallax fault cue: dashed off-horizontal sightline + offset tick
+        const hasParallaxFault = (derived.faults || []).some((f) => f.code === "parallax_mirror_scale_error");
+        if (hasParallaxFault) {
+          ctx.save();
+          ctx.globalAlpha = 0.7;
+          ctx.strokeStyle = getCssVar("--accent-amber", "");
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(120, 100);
+          ctx.lineTo(scaleX, hangerY + 6);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = getCssVar("--accent-fault", "");
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(scaleX - 6, y0 - 6);
+          ctx.lineTo(scaleX + 6, y0 + 6);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // invalid zero extension cue: dashed ring at 0 cm pointer position
+        const hasZeroExtFault = (derived.faults || []).some((f) => f.code === "invalid_zero_extension");
+        if (hasZeroExtFault) {
+          ctx.save();
+          ctx.globalAlpha = 0.8;
+          ctx.strokeStyle = getCssVar("--accent-fault", "");
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(scaleX, y0, 14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
           ctx.restore();
         }
 

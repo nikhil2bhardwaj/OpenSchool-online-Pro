@@ -170,12 +170,12 @@ export function step(state, action) {
 
 export function evaluate(state) {
   const input = isObject(state) ? state : {};
-  const loadN = clampBound("loadN", input.loadN, 0);
+  const loadN = clampBound("loadN", input.loadN, 2);
   const elasticLimitN = clampBound("elasticLimitN", input.elasticLimitN, 8);
   const springConstantNm = clampBound("springConstantNm", input.springConstantNm, 50);
   const permanentSetCm = clampBound("permanentSetCm", input.permanentSetCm, 0);
   const parallax = Boolean(input.parallax);
-  const mirrorAligned = Boolean(input.mirrorAligned);
+  const mirrorAligned = Boolean(input.mirrorAligned ?? true);
 
   const elasticExtensionCm = (loadN / springConstantNm) * 100;
   let extensionCm = permanentSetCm + elasticExtensionCm;
@@ -213,6 +213,14 @@ export function evaluate(state) {
       severity: "critical",
       message: "Extension must be positive to determine the spring constant.",
       hint: "Apply a load and wait for the spring to extend."
+    });
+  }
+  if (permanentSetCm > 0 && loadN === 0) {
+    faults.push({
+      code: "permanent_set_residual",
+      severity: "warning",
+      message: "Residual permanent set remains after unloading; reset faults before logging.",
+      hint: "Use Reset Faults to clear the permanent set."
     });
   }
 

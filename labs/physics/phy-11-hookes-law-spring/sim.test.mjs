@@ -118,11 +118,8 @@ test("parallax fault triggers and clears", () => {
   let derived = evaluate(state);
   assert.ok(derived.faults.some((fault) => fault.code === "parallax_mirror_scale_error"));
   state = step(state, { type: "set", key: "mirrorAligned", value: 1 });
-  // mirrorAligned is toggle-style 0/1 but set works via bounds
-  state = step(state, { type: "toggle", key: "mirrorAligned" });
   derived = evaluate(state);
-  // ensure no crash
-  assert.ok(Array.isArray(derived.faults));
+  assert.ok(!derived.faults.some((fault) => fault.code === "parallax_mirror_scale_error"));
 });
 
 test("permanent set persists after exceeding elastic limit and unloading", () => {
@@ -137,6 +134,8 @@ test("permanent set persists after exceeding elastic limit and unloading", () =>
   const derived = evaluate(state);
   assert.ok(derived.extensionCm > 0, "residual extension must remain");
   assert.ok(derived.permanentSetCm > 0);
+  assert.ok(derived.faults.length > 0, "unloaded yielded spring must keep a fault");
+  assert.equal(derived.canLog, false);
 });
 
 test("resetFaults preserves loadN and restores non-zero extensionCm", () => {
@@ -150,7 +149,29 @@ test("resetFaults preserves loadN and restores non-zero extensionCm", () => {
   const derived = evaluate(state);
   assert.ok(derived.extensionCm > 0, "extensionCm must be > 0 after resetFaults");
   assert.ok(derived.canLog === false || derived.canLog === true);
-  assert.deepEqual(evaluateFaults(state).filter((f) => f.code !== "exceeded_elastic_limit_permanent_set"), evaluateFaults(state).filter((f) => f.code !== "exceeded_elastic_limit_permanent_set"));
+  // multi-point linear slope recovery
+  const loads = [1, 2, 4, 6];
+  const exts = loads.map((F) => evaluate(createInitialState({ loadN: F, springConstantNm: 50 })).extensionCm);
+  const distinct = new Set(exts.map((v) => v.toFixed(6)));
+  assert.equal(distinct.size, loads.length, "extensions must be distinct across loads");
+  for (let i = 1; i < loads.length; i++) {
+    const slopeNPerM = (loads[i] - loads[i - 1]) / ((exts[i] - exts[i - 1]) / 100);
+    assert.ok(Math.abs(slopeNPerM - 50) < 1e-6, `slope=${slopeNPerM} should be 50`);
+  }
+});
+
+test("unloaded yielded spring keeps fault until resetFaults", () => {
+  let state = createInitialState({ loadN: 2, elasticLimitN: 5, springConstantNm: 50 });
+  state = step(state, { type: "set", key: "loadN", value: 9 });
+  assert.ok(state.permanentSetCm > 0);
+  state = step(state, { type: "set", key: "loadN", value: 0 });
+  let derived = evaluate(state);
+  assert.ok(derived.faults.length > 0);
+  assert.equal(derived.canLog, false);
+  state = step(state, { type: "resetFaults" });
+  derived = evaluate(state);
+  assert.ok(!derived.faults.some((f) => f.code === "permanent_set_residual"));
+  assert.equal(state.permanentSetCm, 0);
 });
 
 test("resetFaults clears all declared faults", () => {
@@ -239,6 +260,8 @@ test("evaluate({}) defaults", () => {
   const d = evaluate({});
   assert.ok(Number.isFinite(d.springConstantNPerM));
   assert.ok(Array.isArray(d.faults));
+  assert.equal(d.faults.length, 0);
+  assert.equal(d.canLog, true);
 });
 
 test("step toggle and set safe", () => {
