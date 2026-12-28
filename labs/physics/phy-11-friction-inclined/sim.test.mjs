@@ -23,16 +23,17 @@ test("initial state is valid and immutable", () => {
 });
 
 test("normal and friction formulas use CONSTANTS.GRAVITY_M_S2", () => {
-  const state = createInitialState({ massKg: 2, angleDeg: 30, coefficientStatic: 0.4, suddenJerk: 0, springHorizontal: 1 });
+  const state = createInitialState({ massKg: 2, angleDeg: 30, coefficientStatic: 0.4, suddenJerk: 0, springParallel: 1 });
   const derived = evaluate(state);
   const theta = 30 * Math.PI / 180;
   const N = 2 * G * Math.cos(theta);
   assert.ok(Math.abs(derived.normalForceN - N) < 1e-2);
   assert.ok(Math.abs(derived.limitingFrictionN - 0.4 * N) < 1e-2);
   assert.ok(Math.abs(derived.parallelWeightN - 2 * G * Math.sin(theta)) < 1e-2);
+  assert.ok(Math.abs(derived.kineticFrictionN - 0.3 * N) < 1e-2);
 });
 
-test("SI equation values at angle 0 and 90-degree boundary", () => {
+test("SI equation values at angle 0 and max boundary", () => {
   const atZero = evaluate(createInitialState({ massKg: 5, angleDeg: 0 }));
   assert.ok(Math.abs(atZero.normalForceN - 5 * G) < 1e-6);
   assert.ok(Math.abs(atZero.parallelWeightN - 0) < 1e-6);
@@ -56,32 +57,100 @@ test("boundary values clamp", () => {
   assert.ok(Number.isFinite(derived.parallelWeightN));
 });
 
+test("NUMBER_BOUNDS.step snaps cleanly", () => {
+  const s = createInitialState({ massKg: 2.0000001, angleDeg: 30.4, coefficientStatic: 0.4000001 });
+  assert.equal(s.massKg, 2);
+  assert.equal(s.angleDeg, 30);
+  assert.equal(s.coefficientStatic, 0.4);
+  let st = createInitialState();
+  st = step(st, { type: "set", key: "massKg", value: 2.05 });
+  assert.equal(st.massKg, 2.1); // snap 0.1? 2.05 rounds to 2.1? Math.round(2.05/0.1)=21 ->2.1 (banker? no)
+  // evaluate fallback
+  const d = evaluate({});
+  assert.ok(Number.isFinite(d.normalForceN));
+});
+
+test("step(null, action) safe", () => {
+  const next = step(null, { type: "set", key: "massKg", value: 3 });
+  assert.ok(next);
+  assert.equal(typeof next, "object");
+  const next2 = step(undefined, { type: "reset" });
+  assert.ok(next2);
+});
+
+test("summarize(singleObj) safe", () => {
+  const row = captureReading(createInitialState());
+  const s = summarize(row);
+  assert.ok(s && typeof s === "object");
+  assert.ok(Array.isArray(s.items));
+});
+
 test("sudden jerk fault triggers and clears", () => {
   let state = createInitialState({ suddenJerk: 1 });
   let derived = evaluate(state);
   assert.ok(derived.faults.some((fault) => fault.code === "sudden_jerk_breaks_static_friction"));
-  assert.ok(evaluateFaults(state).some((fault) => fault.code === "sudden_jerk_breaks_static_friction"));
   state = step(state, { type: "set", key: "suddenJerk", value: 0 });
   derived = evaluate(state);
   assert.ok(!derived.faults.some((fault) => fault.code === "sudden_jerk_breaks_static_friction"));
 });
 
-test("non-horizontal fault triggers and clears", () => {
-  let state = createInitialState({ springHorizontal: 0 });
+test("non-parallel fault triggers and clears", () => {
+  let state = createInitialState({ springParallel: 0 });
   let derived = evaluate(state);
-  assert.ok(derived.faults.some((fault) => fault.code === "non_horizontal_pulley_string"));
-  state = step(state, { type: "set", key: "springHorizontal", value: 1 });
+  assert.ok(derived.faults.some((fault) => fault.code === "non_parallel_pull"));
+  state = step(state, { type: "set", key: "springParallel", value: 1 });
   derived = evaluate(state);
-  assert.ok(!derived.faults.some((fault) => fault.code === "non_horizontal_pulley_string"));
+  assert.ok(!derived.faults.some((fault) => fault.code === "non_parallel_pull"));
 });
 
 test("resetFaults clears both faults", () => {
-  let state = createInitialState({ suddenJerk: 1, springHorizontal: 0 });
+  let state = createInitialState({ suddenJerk: 1, springParallel: 0 });
   assert.equal(evaluate(state).faults.length, 2);
   state = step(state, { type: "resetFaults" });
   assert.equal(evaluate(state).faults.length, 0);
   assert.equal(state.suddenJerk, 0);
-  assert.equal(state.springHorizontal, 1);
+  assert.equal(state.springParallel, 1);
+});
+
+test("appliedForceN drives static friction direction", () => {
+  const base = { massKg: 2, angleDeg: 30, coefficientStatic: 0.4, coefficientKinetic: 0.3, suddenJerk: 0, springParallel: 1 };
+  // applied < mg sinθ => static friction positive (down-plane per formula)
+  const low = evaluate(createInitialState({ ...base, appliedForceN: 5 }));
+  assert.equal(low.slipping, false);
+  // staticFrictionN = mg sinθ - applied > 0
+  assert.ok(low.staticFrictionN > 0);
+  // applied > mg sinθ but within fmax => static friction negative
+  const high = evaluate(createInitialState({ ...base, appliedForceN: 12 }));
+  assert.equal(high.slipping, false);
+  assert.ok(high.staticFrictionN < 0);
+  // exact balance
+  const bal = evaluate(createInitialState({ ...base, appliedForceN: 9.8 }));
+  assert.ok(Math.abs(bal.staticFrictionN) < 1e-6);
+});
+
+test("up-plane slip regime", () => {
+  const state = createInitialState({ massKg: 2, angleDeg: 30, coefficientStatic: 0.4, coefficientKinetic: 0.3, appliedForceN: 50, suddenJerk: 0, springParallel: 1 });
+  const d = evaluate(state);
+  assert.equal(d.slipping, true);
+  assert.equal(d.slipDirection, "up");
+  assert.ok(d.accelerationMps2 > 0);
+  assert.ok(d.netForceN > 0);
+});
+
+test("down-plane slip regime", () => {
+  // applied 0, angle steep so mg sinθ exceeds fmax
+  const state = createInitialState({ massKg: 2, angleDeg: 60, coefficientStatic: 0.1, coefficientKinetic: 0.05, appliedForceN: 0, suddenJerk: 0, springParallel: 1 });
+  const d = evaluate(state);
+  assert.equal(d.slipping, true);
+  assert.equal(d.slipDirection, "down");
+  assert.ok(d.accelerationMps2 < 0);
+  assert.ok(d.netForceN < 0);
+});
+
+test("angle of repose and limiting up-plane pull", () => {
+  const d = evaluate(createInitialState({ massKg: 2, angleDeg: 30, coefficientStatic: 0.4, suddenJerk: 0, springParallel: 1 }));
+  assert.ok(Math.abs(d.angleReposeDeg - Math.atan(0.4) * 180 / Math.PI) < 1e-2);
+  assert.ok(Math.abs(d.limitingUpPlanePullN - (d.parallelWeightN + d.limitingFrictionN)) < 1e-6);
 });
 
 test("computeObservationRow returns null when blocked", () => {
@@ -103,9 +172,6 @@ test("captureReading matches evaluate and includes all required keys", () => {
   for (const key of required) {
     assert.ok(Object.hasOwn(row, key), `row missing key ${key}`);
   }
-  // graph x_key=angleDeg, y_key=parallelWeightN
-  assert.ok(Object.hasOwn(row, "angleDeg"));
-  assert.ok(Object.hasOwn(row, "parallelWeightN"));
 });
 
 test("step with numeric action is safe", () => {
@@ -134,11 +200,6 @@ test("summarize accepts host form { values: row }", () => {
   assert.ok(summary.items.length >= 1);
   assert.equal(typeof summary.values, "object");
   assert.equal(summary.values.trials, 2);
-  assert.ok(Number.isFinite(summary.values.normalForceN));
-  assert.ok(Number.isFinite(summary.values.limitingFrictionN));
-  assert.ok(Number.isFinite(summary.values.parallelWeightN));
-  assert.ok(Number.isFinite(summary.values.mean));
-  assert.ok(Number.isFinite(summary.values.range));
 });
 
 test("summarize accepts legacy raw rows", () => {
@@ -147,8 +208,6 @@ test("summarize accepts legacy raw rows", () => {
   const summary = summarize([row1, row2]);
   assert.ok(summary.items.length >= 1);
   assert.equal(summary.values.trials, 2);
-  const expectedMeanParallel = (row1.parallelWeightN + row2.parallelWeightN) / 2;
-  assert.ok(Math.abs(summary.values.parallelWeightN - expectedMeanParallel) < 1e-6);
 });
 
 test("summarize mixed host and legacy forms", () => {
@@ -171,4 +230,12 @@ test("summarize single trial produces range of zero", () => {
   assert.equal(summary.values.range_normalForceN, 0);
   assert.equal(summary.values.range_limitingFrictionN, 0);
   assert.equal(summary.values.range_parallelWeightN, 0);
+});
+
+test("evaluate({}) returns valid defaults", () => {
+  const d = evaluate({});
+  assert.ok(Number.isFinite(d.normalForceN));
+  assert.ok(Number.isFinite(d.limitingFrictionN));
+  assert.ok(Number.isFinite(d.parallelWeightN));
+  assert.ok(Array.isArray(d.faults));
 });

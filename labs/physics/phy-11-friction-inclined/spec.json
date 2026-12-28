@@ -4,8 +4,8 @@
   "class": 11,
   "subject": "physics",
   "chapter": "Laws of Motion",
-  "aim": "To study limiting friction and the component of weight down an inclined plane, while detecting sudden-jerk and non-horizontal-pulley faults.",
-  "sign_convention": "Masses, forces, angles and friction are positive magnitudes. Down the plane is taken as positive.",
+  "aim": "To study limiting friction and the component of weight down an inclined plane, applying the pull parallel to the inclined plane, while detecting sudden-jerk and misaligned-pull faults.",
+  "sign_convention": "Masses, forces, angles and friction are positive magnitudes. Down the plane is taken as positive for weight components; applied pull is measured up the plane.",
   "instruments": [
     "FrictionBlockRamp",
     "SpringBalance"
@@ -50,6 +50,16 @@
       "least_count": 0.01
     },
     {
+      "key": "coefficientKinetic",
+      "label": "Coefficient mu_k",
+      "unit": "1",
+      "min": 0.05,
+      "max": 0.9,
+      "step": 0.01,
+      "default": 0.3,
+      "least_count": 0.01
+    },
+    {
       "key": "appliedForceN",
       "label": "Applied force",
       "unit": "N",
@@ -69,8 +79,8 @@
       "default": 0
     },
     {
-      "key": "springHorizontal",
-      "label": "Spring balance horizontal",
+      "key": "springParallel",
+      "label": "Spring balance parallel to plane",
       "unit": "1",
       "min": 0,
       "max": 1,
@@ -92,6 +102,12 @@
       "precision": 2
     },
     {
+      "key": "kineticFrictionN",
+      "label": "f_k",
+      "unit": "N",
+      "precision": 2
+    },
+    {
       "key": "parallelWeightN",
       "label": "mg sin theta",
       "unit": "N",
@@ -108,6 +124,12 @@
       "label": "Applied spring-balance force",
       "unit": "N",
       "precision": 1
+    },
+    {
+      "key": "accelerationMps2",
+      "label": "Acceleration a",
+      "unit": "m/s^2",
+      "precision": 3
     }
   ],
   "equations": [
@@ -142,6 +164,16 @@
         "g",
         "theta"
       ]
+    },
+    {
+      "id": "KINETIC",
+      "expression": "f_k = mu_k * N",
+      "latex": "f_k=\\mu_k N",
+      "variables": [
+        "f_k",
+        "mu_k",
+        "N"
+      ]
     }
   ],
   "faults": [
@@ -152,10 +184,10 @@
       "diagnostic_hint": "Pull slowly and steadily."
     },
     {
-      "code": "non_horizontal_pulley_string",
-      "trigger_description": "The spring balance is not horizontal.",
+      "code": "non_parallel_pull",
+      "trigger_description": "The spring balance is not parallel to the inclined plane.",
       "severity": "warning",
-      "diagnostic_hint": "Align the spring balance horizontally."
+      "diagnostic_hint": "Align the spring balance parallel to the inclined plane."
     }
   ],
   "observation_table": {
@@ -214,6 +246,40 @@
     "fit_type": "scatter",
     "slope_meaning": "Parallel component grows with sin theta."
   },
+  "worked_examples": [
+    {
+      "title": "Example 1: angle of repose from coefficient of static friction",
+      "given": {
+        "mu_s": "0.4"
+      },
+      "steps": [
+        "At the angle of repose with no applied pull, mg sin theta = f_max = mu_s mg cos theta.",
+        "tan theta_repose = mu_s = 0.4.",
+        "theta_repose = arctan(0.4) = 21.80 deg."
+      ],
+      "final_answer": 21.8,
+      "unit": "deg"
+    },
+    {
+      "title": "Example 2: pulling a block steadily up an inclined plane",
+      "given": {
+        "m": "2 kg",
+        "theta": "30 deg",
+        "mu_s": "0.4",
+        "mu_k": "0.3"
+      },
+      "steps": [
+        "N = m g cos theta = 2 × 9.8 × cos 30° = 19.6 × 0.8660 = 16.97 N.",
+        "Downhill component mg sin theta = 2 × 9.8 × sin 30° = 19.6 × 0.5 = 9.80 N.",
+        "Limiting static friction f_max = mu_s N = 0.4 × 16.97 = 6.79 N.",
+        "Kinetic friction f_k = mu_k N = 0.3 × 16.97 = 5.09 N.",
+        "To pull steadily up the plane, F_applied = mg sin theta + f_k = 9.80 + 5.09 = 14.89 N.",
+        "Angle of repose theta_repose = arctan(mu_s) = arctan(0.4) = 21.80 deg."
+      ],
+      "final_answer": 14.89,
+      "unit": "N"
+    }
+  ],
   "qa_script_actions": {
     "active_state": [
       {
@@ -260,7 +326,7 @@
       },
       {
         "type": "click",
-        "selector": "[data-control=\"springHorizontal\"]"
+        "selector": "[data-control=\"springParallel\"]"
       },
       {
         "type": "wait",

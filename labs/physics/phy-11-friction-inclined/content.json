@@ -8,7 +8,7 @@
   },
   "concept_primer": {
     "hook": "An inclined plane splits the weight of a block into a normal component pressing it into the surface and a downhill component trying to slide it.",
-    "core_intuition": "Resolve the block’s weight into N = mg cosθ perpendicular to the ramp and W∥ = mg sinθ down the ramp, using g = 9.8 m/s^2. At impending slip, static friction reaches f_max = μsN. Compare the net force along the ramp with f_max to predict sliding. Apply the pull steadily with the spring balance horizontal; a jerk or tilted pull changes the normal force and invalidates the reading.",
+    "core_intuition": "Resolve the block’s weight into N = mg cosθ perpendicular to the ramp and W∥ = mg sinθ down the ramp, using g = 9.8 m/s^2. At impending slip, static friction reaches f_max = μsN. Compare the net force along the ramp with f_max to predict sliding. Apply the pull steadily with the spring balance parallel to the inclined plane; a jerk or tilted pull changes the normal force and invalidates the reading.",
     "equation_ids": [
       "FMAX",
       "WPAR"
@@ -17,9 +17,9 @@
     "key_takeaways": [
       "N = mg cos θ; downhill component = mg sin θ.",
       "f_max = μ_s N = μ_s mg cos θ.",
-      "Pull slowly and horizontally to avoid jerks and tilt errors.",
+      "Pull slowly and parallel to the inclined plane to avoid jerks and tilt errors.",
       "Slipping begins when applied force exceeds f_max.",
-      "Keep the spring balance horizontal to preserve N."
+      "Keep the spring balance parallel to the inclined plane to preserve N."
     ]
   },
   "apparatus_checklist": [
@@ -42,19 +42,19 @@
   "procedure_steps": [
     "Set the incline angle and place the block on the ramp.",
     "Measure the mass and coefficient.",
-    "Pull slowly horizontally and record the force at slip.",
+    "Pull slowly parallel to the inclined plane and record the force at slip.",
     "Compute normal force and limiting friction.",
     "Repeat for several angles."
   ],
   "precautions": [
     "Pull slowly and steadily.",
-    "Keep the spring balance horizontal.",
+    "Keep the spring balance parallel to the inclined plane.",
     "Avoid jerks.",
     "Ensure the block is uniform."
   ],
   "sources_of_error": [
     "Sudden jerk breaking static friction.",
-    "Non-horizontal spring balance.",
+    "Spring balance not parallel to the inclined plane.",
     "Angle measurement error.",
     "Block not uniform."
   ],
@@ -123,13 +123,13 @@
     },
     {
       "id": "fi-viva-5",
-      "question": "For your logged N = {{latest.normalForceN}} N, why must the spring balance be kept horizontal?",
+      "question": "For your logged N = {{latest.normalForceN}} N, why must the spring balance be kept parallel to the inclined plane?",
       "expected_concepts": [
         "force component",
         "accuracy",
         "normal"
       ],
-      "model_answer": "A tilted pull adds a vertical component and changes normal force. Your N = {{latest.normalForceN}} N assumes a purely horizontal pull.",
+      "model_answer": "A tilted pull adds a vertical component and changes normal force. Your N = {{latest.normalForceN}} N assumes a pull parallel to the inclined plane.",
       "difficulty": "board",
       "uses_student_readings": true
     },
