@@ -1,6 +1,6 @@
 // Pure deterministic simulation for the Class 11 Stokes viscosity lab.
 // No DOM, browser, or Node-specific APIs are used in this module.
-import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
+import { clampNumber } from "../../../instruments/instrument_math.js";
 
 export const CONSTANTS = Object.freeze({
   GRAVITY_M_S2: Object.freeze({
@@ -10,12 +10,12 @@ export const CONSTANTS = Object.freeze({
 });
 
 const NUMBER_BOUNDS = Object.freeze({
-  ballRadiusMm: Object.freeze({ min: 1, max: 5 }),
+  ballRadiusMm: Object.freeze({ min: 1, max: 5, step: 0.1 }),
   ballDensityKgM3: Object.freeze({ min: 2000, max: 8000, step: 100 }),
   fluidDensityKgM3: Object.freeze({ min: 800, max: 1300, step: 10 }),
-  terminalVelocityCmS: Object.freeze({ min: 1, max: 20 }),
-  wallEffect: Object.freeze({ min: 0, max: 1, integer: true }),
-  measuredTooEarly: Object.freeze({ min: 0, max: 1, integer: true })
+  terminalVelocityCmS: Object.freeze({ min: 1, max: 20, step: 0.1 }),
+  wallEffect: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  measuredTooEarly: Object.freeze({ min: 0, max: 1, step: 1, integer: true })
 });
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -41,7 +41,23 @@ export function createInitialState(config = {}) {
     wallEffect: 0,
     measuredTooEarly: 0
   };
-  return { ...base, ...config };
+  const merged = { ...base, ...(isObject(config) ? config : {}) };
+  // Clamp + quantise any provided values to NUMBER_BOUNDS.
+  for (const key of Object.keys(NUMBER_BOUNDS)) {
+    if (Object.hasOwn(merged, key)) {
+      const bounds = NUMBER_BOUNDS[key];
+      let v = clampNumber(merged[key], bounds.min, bounds.max, base[key]);
+      if (bounds.integer) v = Math.round(v);
+      if (bounds.step) {
+        const steps = Math.round((v - bounds.min) / bounds.step);
+        v = bounds.min + steps * bounds.step;
+        v = clampNumber(v, bounds.min, bounds.max, base[key]);
+        if (bounds.integer) v = Math.round(v);
+      }
+      merged[key] = roundTo(v, 4);
+    }
+  }
+  return merged;
 }
 
 export function step(state, action) {
@@ -59,6 +75,11 @@ export function step(state, action) {
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
       let nextValue = clampNumber(action.value, bounds.min, bounds.max, 0);
+      if (bounds.step) {
+        const steps = Math.round((nextValue - bounds.min) / bounds.step);
+        nextValue = bounds.min + steps * bounds.step;
+        nextValue = clampNumber(nextValue, bounds.min, bounds.max, 0);
+      }
       if (bounds.integer) nextValue = Math.round(nextValue);
       nextValue = roundTo(nextValue, 4);
       if (Object.is(nextValue, state[key])) return { ...state };
@@ -120,22 +141,8 @@ export function evaluate(state) {
       hint: "Measure over the lower, steady region."
     });
   }
-  if (densityDifference <= 0) {
-    faults.push({
-      code: "non_positive_density_difference",
-      severity: "critical",
-      message: "The ball density must exceed the fluid density for a falling sphere.",
-      hint: "Use a denser ball or a lighter fluid."
-    });
-  }
-  if (viscosityPaS === null || !Number.isFinite(viscosityPaS)) {
-    faults.push({
-      code: "invalid_viscosity_denominator",
-      severity: "critical",
-      message: "Viscosity is undefined because the terminal velocity is zero.",
-      hint: "Measure a nonzero terminal velocity."
-    });
-  }
+  // Density difference and terminal velocity are clamped to positive ranges, so
+  // the above guards are intentionally not separate fault codes (unreachable).
 
   const canLog = faults.length === 0;
   const logBlockReason = canLog ? "" : faults.map((fault) => fault.message).join("; ");

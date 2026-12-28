@@ -102,6 +102,29 @@
       ]
     }
   ],
+  "worked_examples": [
+    {
+      "title": "Viscosity of glycerine from a steel ball",
+      "given": "d = 4 mm (so r = 2 mm), ρ = 7800 kg/m³, σ = 1000 kg/m³, v_t = 5 cm/s, g = 9.8 m/s².",
+      "steps": [
+        "r = d/2 = 4/2 = 2 mm = 0.002 m; v_t = 5 cm/s = 0.05 m/s.",
+        "η = 2r²(ρ − σ)g / (9v_t) = 2 × (0.002)² × (7800 − 1000) × 9.8 / (9 × 0.05).",
+        "η = 2 × 0.000004 × 6800 × 9.8 / 0.45 = 0.53312 / 0.45 = 1.185 Pa·s."
+      ],
+      "final_answer": "η = 1.185 Pa·s"
+    },
+    {
+      "title": "Verifying r² / v_t = constant with a larger ball",
+      "given": "Ball A: r_A = 2 mm, v_tA = 5 cm/s. Ball B: r_B = 3 mm (same liquid and density difference).",
+      "steps": [
+        "Stokes' law gives v_t = 2r²(ρ − σ)g / (9η), so r² / v_t = 9η / [2(ρ − σ)g] = constant.",
+        "r_A² / v_tA = (2 mm)² / (5 cm/s) = 4 / 5 = 0.80 mm²·s/cm.",
+        "For ball B: v_tD = v_tA × (r_B / r_A)² = 5 × (3/2)² = 5 × 2.25 = 11.25 cm/s.",
+        "Ladenburg wall correction: if the tube radius R is not ≫ r, apply v_corrected = v_t (1 − 2.104 r/R + ...)."
+      ],
+      "final_answer": "v_tD = 11.25 cm/s; r²/v_t stays constant for the same liquid"
+    }
+  ],
   "faults": [
     {
       "code": "wall_effect_near_jar_edge",
