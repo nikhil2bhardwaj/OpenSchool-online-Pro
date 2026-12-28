@@ -1,11 +1,8 @@
 // Pure 2D SVG view for the Class 11 surface tension capillary lab.
-import {
-  svgRoot, rect, line, circle, path, text, group
-} from "../../../instruments/instrument_utils.js";
 import { mountTravellingMicroscope } from "../../../instruments/mechanics/instruments.js";
 import { mountPhysicsLab } from "../../../instruments/physics/view.js";
 import { physicsPrimerDiagram } from "../../../instruments/physics/primers.js";
-import { evaluate, CONSTANTS } from "./sim.js";
+import { evaluate } from "./sim.js";
 import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../../core/canvas_utils.js";
 
 function getCssVar(name, fallback) {
@@ -76,11 +73,11 @@ export function mount(container, api) {
       const microscopeHost = h("div", { class: "instrument-mount" });
       const microscope = mountTravellingMicroscope(microscopeHost, {
         magnification: 40,
-        focus: initial.capillaryRiseCm
+        focus: initial.capillaryRiseCm * 10
       });
 
       // ---- Integrated 960x560 capillary bench board ----
-      const boardHost = h("div", { class: "instrument-mount", style: "grid-column:1 / -1;" });
+      const boardHost = h("div", { class: "instrument-mount" });
       const boardWrap = h("div", { style: "position:relative;width:100%;aspect-ratio:960/560;" });
       const boardSvg = document.createElementNS(SVG_NS, "svg");
       boardSvg.setAttribute("viewBox", "0 0 960 560");
@@ -222,7 +219,7 @@ export function mount(container, api) {
       msBarrel.setAttribute("fill", "var(--inst-bezel)"); msBarrel.setAttribute("stroke", "var(--inst-bezel-light)"); msBarrel.setAttribute("stroke-width", "1.5");
       boardSvg.append(msBarrel);
       const msLabel = document.createElementNS(SVG_NS, "text");
-      msLabel.setAttribute("x", msX); msLabel.setAttribute("y", "110");
+      msLabel.setAttribute("x", "660"); msLabel.setAttribute("y", "110");
       msLabel.setAttribute("fill", "var(--text-secondary)"); msLabel.setAttribute("font-size", "11");
       msLabel.setAttribute("font-family", "var(--font-mono)"); msLabel.setAttribute("text-anchor", "middle");
       msLabel.textContent = "TRAVELLING MICROSCOPE";
@@ -328,12 +325,14 @@ export function mount(container, api) {
         const waterY = 330;
         const meniscusY = waterY - cm * pxPerCm;
         // concave meniscus, flattening as theta rises
-        const sag = Math.max(2, 8 - theta * 0.2);
-        const d = `M ${tubeCx - 6} ${meniscusY} Q ${tubeCx} ${meniscusY - sag} ${tubeCx + 6} ${meniscusY}`;
+        const thetaRad = (theta || 0) * Math.PI / 180;
+         const sag = Math.max(1, (greasy ? 1.5 : (8 * Math.cos(thetaRad))));
+        const d = `M ${tubeCx - 6} ${meniscusY} Q ${tubeCx} ${meniscusY + sag} ${tubeCx + 6} ${meniscusY}`;
         meniscus.setAttribute("d", d);
         // handle position on microscope pillar
         const handleY = 200 + (cm - 1) * 20;
         handleG.setAttribute("transform", `translate(${msX}, ${handleY})`);
+         msBarrel.setAttribute("y", String(handleY - 12));
         // h label
         hLabel.textContent = `h = ${cm.toFixed(2)} cm`;
         // T label
@@ -349,28 +348,34 @@ export function mount(container, api) {
         }
         // loupe scale: shift ticks with cm
         loupeScaleG.replaceChildren();
-        const scale = 3;
-        for (let i = 0; i <= 100; i += 1) {
-          const px = loupeCx + (i - cm * 10) * 0.5 * scale;
-          if (px < loupeCx - loupeR + 10 || px > loupeCx + loupeR - 10) continue;
-          const isMajor = i % 5 === 0;
+        const pxPerCmLoupe = 36;
+        for (let k = -20; k <= 20; k += 1) {
+          const value = Math.round((cm + k * 0.1) * 10) / 10;
+           if (value < 1 || value > 10) continue;
+           const y = loupeCy - (value - cm) * pxPerCmLoupe;
+           if (y < loupeCy - loupeR + 8 || y > loupeCy + loupeR - 8) continue;
+          // bounds already checked above
+          const isMajor = k % 10 === 0;
+           const isHalf = !isMajor && k % 5 === 0;
           const tick = document.createElementNS(SVG_NS, "line");
-          tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - (isMajor ? 16 : 9));
-          tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + (isMajor ? 16 : 9));
+          const tickLen = isMajor ? 14 : (isHalf ? 9 : 5);
+           tick.setAttribute("x1", String(loupeCx - tickLen)); tick.setAttribute("y1", String(y));
+          tick.setAttribute("x2", String(loupeCx + tickLen)); tick.setAttribute("y2", String(y));
           tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", isMajor ? "1.4" : "0.8");
           loupeScaleG.append(tick);
           if (isMajor) {
             const lbl = document.createElementNS(SVG_NS, "text");
-            lbl.setAttribute("x", px); lbl.setAttribute("y", loupeCy + 32);
+            lbl.setAttribute("x", String(loupeCx + 20)); lbl.setAttribute("y", String(y + 3));
             lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
-            lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
-            lbl.textContent = (i / 10).toFixed(1);
+            lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "start");
+            lbl.textContent = value.toFixed(1);
             loupeScaleG.append(lbl);
           }
         }
         // draw meniscus curve in loupe
         const mPath = document.createElementNS(SVG_NS, "path");
-        mPath.setAttribute("d", `M ${loupeCx - 40} ${loupeCy} Q ${loupeCx} ${loupeCy - 18} ${loupeCx + 40} ${loupeCy}`);
+        const loupeSag = Math.max(2, (greasy ? 2 : (8 * Math.cos((theta || 0) * Math.PI / 180))));
+         mPath.setAttribute("d", `M ${loupeCx - 40} ${loupeCy} Q ${loupeCx} ${loupeCy + loupeSag} ${loupeCx + 40} ${loupeCy}`);
         mPath.setAttribute("fill", "none"); mPath.setAttribute("stroke", "var(--accent-primary)");
         mPath.setAttribute("stroke-width", "2");
         loupeScaleG.append(mPath);
@@ -397,17 +402,17 @@ export function mount(container, api) {
         const state = api.getState();
         const derived = evaluate(state);
         updateMeniscus(state.capillaryRiseCm, state.contactAngleDeg, state.greasy, state.airBubble, state.capillaryRadiusMm);
-        microscope.render({ focus: state.capillaryRiseCm });
+        microscope.render({ focus: state.capillaryRiseCm * 10 });
       }
       function onPointerUp(e) {
         dragging = false;
         handleG.style.cursor = "grab";
         try { handleG.releasePointerCapture(e.pointerId); } catch (_) {}
       }
-      handleG.addEventListener("pointerdown", onPointerDown);
-      handleG.addEventListener("pointermove", onPointerMove);
-      handleG.addEventListener("pointerup", onPointerUp);
-      handleG.addEventListener("pointercancel", onPointerUp);
+      // removed duplicate binding
+      // removed duplicate binding
+      // removed duplicate binding
+      // removed duplicate binding
       listen(handleG, "pointerdown", onPointerDown);
       listen(handleG, "pointermove", onPointerMove);
       listen(handleG, "pointerup", onPointerUp);
@@ -423,11 +428,11 @@ export function mount(container, api) {
           const state = api.getState();
           const derived = evaluate(state);
           updateMeniscus(state.capillaryRiseCm, state.contactAngleDeg, state.greasy, state.airBubble, state.capillaryRadiusMm);
-          microscope.render({ focus: state.capillaryRiseCm });
+          microscope.render({ focus: state.capillaryRiseCm * 10 });
           api.playSound("click");
         }
       };
-      handleG.addEventListener("keydown", keyHandler);
+      // removed duplicate binding
       listen(handleG, "keydown", keyHandler);
 
       // canvas
@@ -464,12 +469,13 @@ export function mount(container, api) {
         ctx.restore();
 
         // meniscus curve
-        const sag = Math.max(2, 8 - theta * 0.2);
+        const thetaRad = (theta || 0) * Math.PI / 180;
+         const sag = Math.max(1, (greasy ? 1.5 : (8 * Math.cos(thetaRad))));
         ctx.strokeStyle = getCssVar("--accent-primary", "");
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(tubeCx - 5, meniscusY + shimmer);
-        ctx.quadraticCurveTo(tubeCx, meniscusY - sag + shimmer, tubeCx + 5, meniscusY + shimmer);
+        ctx.quadraticCurveTo(tubeCx, meniscusY + sag + shimmer, tubeCx + 5, meniscusY + shimmer);
         ctx.stroke();
 
         // beaker water surface shimmer
@@ -488,12 +494,12 @@ export function mount(container, api) {
           ctx.globalAlpha = 0.35;
           if (greasy) {
             ctx.fillStyle = getCssVar("--accent-fault", "");
-            ctx.fillRect(tubeCx - 5, tubeTop + 20, 10, waterY - tubeTop - 20);
+            ctx.beginPath(); ctx.rect(tubeCx - 5, meniscusY, 10, waterY - meniscusY); ctx.clip(); ctx.fillRect(tubeCx - 5, meniscusY - 8, 10, waterY - meniscusY + 8);
           }
           if (airBubble) {
             ctx.fillStyle = getCssVar("--accent-amber", "");
             ctx.beginPath();
-            ctx.arc(tubeCx, (meniscusY + waterY) / 2, 6, 0, Math.PI * 2);
+            ctx.arc(tubeCx, Math.min(Math.max(meniscusY + 12, meniscusY + 12), waterY - 8), Math.min(3.5, Math.max(2, 5 - 1.5)), 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.restore();
@@ -512,12 +518,12 @@ export function mount(container, api) {
       // initial
       const initialState = api.getState();
       microscope.render({ radiusMm: 0, riseCm: 0, contactAngleDeg: 0, greasy: false, airBubble: false });
-      microscope.render({ focus: initialState.capillaryRiseCm });
+      microscope.render({ focus: initialState.capillaryRiseCm * 10 });
       updateMeniscus(initialState.capillaryRiseCm, initialState.contactAngleDeg, initialState.greasy, initialState.airBubble, initialState.capillaryRadiusMm);
 
       // render hook for mountPhysicsLab
       const renderSetup = (state, derived) => {
-        microscope.render({ focus: state.capillaryRiseCm });
+        microscope.render({ focus: state.capillaryRiseCm * 10 });
         updateMeniscus(state.capillaryRiseCm, state.contactAngleDeg, state.greasy, state.airBubble, state.capillaryRadiusMm);
       };
 

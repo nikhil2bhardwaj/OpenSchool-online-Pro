@@ -93,8 +93,8 @@ export function step(state, action) {
 
 export function evaluate(state) {
   const input = isObject(state) ? state : {};
-  const radiusMm = clampNumber(input.capillaryRadiusMm, 0.5, 2, 1);
-  const riseCm = clampNumber(input.capillaryRiseCm, 1, 10, 5);
+  const radiusMm = clampNumber(input.capillaryRadiusMm, 0.5, 2, 0.5);
+  const riseCm = clampNumber(input.capillaryRiseCm, 1, 10, 3.0);
   const contactAngleDeg = clampNumber(input.contactAngleDeg, 0, 30, 0);
   const greasy = Boolean(input.greasy);
   const airBubble = Boolean(input.airBubble);
