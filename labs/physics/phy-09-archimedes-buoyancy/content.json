@@ -8,7 +8,7 @@
   },
   "concept_primer": {
     "hook": "A submerged solid appears lighter by exactly the weight of the fluid it displaces.",
-    "core_intuition": "Archimedes' principle states that the buoyant force on a body immersed in a fluid equals the weight of the fluid displaced. The loss of weight in water is therefore F_b = W_air − W_water. Dividing the weight in air by this loss gives the relative density: RD = W_air/(W_air − W_water) = ρ_solid/ρ_liquid, a dimensionless ratio. The displaced volume follows from F_b = ρ_liquid V g. The solid must hang freely without touching the beaker bottom, which would add a normal force and corrupt the apparent weight, and the overflow spout must be primed so displaced water is collected correctly.",
+    "core_intuition": "Archimedes' principle states that the buoyant force on a body immersed in a fluid equals the weight of the fluid displaced. The loss of weight in the liquid is therefore F_b = W_air − W_liquid. Dividing the weight in air by this loss gives the relative density with respect to that liquid: RD_liquid = W_air / F_b = ρ_solid/ρ_liquid. The relative density with respect to pure water is RD_water = ρ_solid/ρ_water and stays constant for a given solid regardless of the immersion liquid; RD_liquid equals RD_water only when ρ_liquid = ρ_water (1000 kg/m³). The displaced volume follows from F_b = ρ_liquid V g. The solid must hang freely without touching the beaker bottom, which would add a normal force and corrupt the apparent weight, and the overflow spout must be primed so displaced water is collected correctly.",
     "equation_ids": [
       "FB",
       "RD"

@@ -204,6 +204,34 @@ test("summarize non-array / null input is safe", () => {
   assert.deepEqual(summarize("not an array"), { items: [], values: {} });
 });
 
+test("relativeDensityWater equals relativeDensityToLiquid in pure water", () => {
+  const state = createInitialState({ weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000 });
+  const d = evaluate(state);
+  assert.ok(Math.abs(d.relativeDensityWater - d.relativeDensityToLiquid) < 1e-9);
+  assert.ok(Math.abs(d.relativeDensityWater - 2.5) < 1e-6);
+});
+
+test("relativeDensityWater distinct from relativeDensityToLiquid in non-water liquid", () => {
+  const state = createInitialState({ weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1150 });
+  const d = evaluate(state);
+  // water reference stays rho_s/rho_w (constant); liquid reference = rho_s/rho_l
+
+  // rho_s = W_air*rho_l/F_b = 10*1150/4 = 2875; /1000 = 2.875
+  const rhoSolid = (10 * 1150) / 4;
+  assert.ok(Math.abs(d.relativeDensityWater - rhoSolid / 1000) < 1e-6);
+  assert.ok(Math.abs(d.relativeDensityToLiquid - rhoSolid / 1150) < 1e-6);
+  assert.ok(Math.abs(d.relativeDensityWater - d.relativeDensityToLiquid) > 1e-6);
+});
+
+test("createInitialState clamps out-of-bounds config", () => {
+  const state = createInitialState({ weightAirN: 99, weightWaterN: -5, liquidDensityKgM3: 100 });
+  assert.equal(state.weightAirN, 20);
+  assert.equal(state.weightWaterN, 0);
+  assert.equal(state.liquidDensityKgM3, 800);
+  const d = evaluate(state);
+  assert.ok(Number.isFinite(d.relativeDensityWater));
+});
+
 test("step with numeric action is safe and immutable", () => {
   const state = createInitialState();
   const next = step(state, 0.016);

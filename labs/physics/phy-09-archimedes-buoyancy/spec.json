@@ -131,6 +131,33 @@
       ]
     }
   ],
+  "worked_examples": [
+    {
+      "title": "Example 1: solid in pure water",
+      "given": { "W_air": "10 N", "W_water": "6 N", "rho_water": "1000 kg/m^3" },
+      "steps": [
+        "Buoyant force F_b = W_air − W_water = 10 − 6 = 4 N.",
+        "Relative density w.r.t. water RD_water = (W_air × rho_l)/(F_b × rho_w) = (10 × 1000)/(4 × 1000) = 2.5.",
+        "Relative density w.r.t. liquid RD_liquid = W_air / F_b = 10 / 4 = 2.5.",
+        "Displaced volume V = F_b/(rho_l × g) = 4/(1000 × 9.8) = 4.082 × 10^-4 m^3 = 408.2 cm^3."
+      ],
+      "final_answer": 2.5,
+      "unit": "1"
+    },
+    {
+      "title": "Example 2: same solid in brine (rho_l = 1150 kg/m^3)",
+      "given": { "W_air": "10 N", "rho_liquid": "1150 kg/m^3", "F_b_water": "4 N" },
+      "steps": [
+        "Solid volume fixed: V = F_b_water/(rho_water × g) = 4/(1000 × 9.8) m^3.",
+        "Buoyant force in brine F_b = rho_liquid × V × g = 1150/1000 × 4 = 4.6 N.",
+        "Apparent weight in brine W_liquid = W_air − F_b = 10 − 4.6 = 5.4 N.",
+        "Relative density w.r.t. brine RD_liquid = W_air / F_b = 10 / 4.6 ≈ 2.174.",
+        "Relative density w.r.t. water stays constant RD_water = 2.5 (independent of immersion liquid)."
+      ],
+      "final_answer": 2.5,
+      "unit": "1"
+    }
+  ],
   "faults": [
     {
       "code": "solid_touching_beaker_bottom",

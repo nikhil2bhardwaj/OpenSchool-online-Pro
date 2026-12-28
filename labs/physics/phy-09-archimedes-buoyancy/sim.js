@@ -1,6 +1,6 @@
 // Pure deterministic simulation for the Class 9 Archimedes buoyancy lab.
 // SI intermediates internally; display keys/aliases retained for spec/view compatibility.
-import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
+import { clampNumber } from "../../../instruments/instrument_math.js";
 
 export const CONSTANTS = Object.freeze({
   WATER_DENSITY_KG_M3: Object.freeze({
@@ -46,7 +46,20 @@ export function createInitialState(config = {}) {
     touchingBottom: 0,
     spoutNotPrimed: 0
   };
-  return { ...base, ...(isObject(config) ? config : {}) };
+  const merged = { ...base, ...(isObject(config) ? config : {}) };
+  // clamp & quantize
+  const clamp = (key, val) => {
+    const b = NUMBER_BOUNDS[key];
+    if (!b) return val;
+    let v = clampNumber(val, b.min, b.max, base[key]);
+    if (b.integer) v = Math.round(v);
+    if (b.step) v = roundTo(v, (String(b.step).split(".")[1] || "").length);
+    return roundTo(v, 4);
+  };
+  for (const key of Object.keys(NUMBER_BOUNDS)) {
+    merged[key] = clamp(key, merged[key]);
+  }
+  return merged;
 }
 
 export function step(state, action) {
@@ -103,11 +116,15 @@ export function evaluate(state) {
   const displacedVolumeCm3 = displacedVolumeM3 * 1e6;
   // Physical relative density: rho_solid/rho_liquid = W_air/(rho_liquid * V * g) = W_air/F_b.
   // This is the relative-to-liquid density; it equals W_air/F_b only when rho_liquid is reference water.
-  const relativeDensityToLiquid = buoyantForceN > 0 && displacedVolumeM3 > 0
-    ? weightAirSI / (rhoLiquidSI * displacedVolumeM3 * G)
+  const relativeDensityToLiquid = buoyantForceN > 0
+    ? weightAirSI / buoyantForceN
     : 0;
-  // Display compatibility alias: historically RD = W_air/F_b (reference-water form).
-  const relativeDensity = buoyantForceN > 0 ? weightAirSI / buoyantForceN : 0;
+  // Relative density with respect to pure water (rho_w = 1000 kg/m^3): independent of immersion liquid.
+  const relativeDensityWater = buoyantForceN > 0
+    ? (weightAirSI * rhoLiquidSI) / (buoyantForceN * RHO_W)
+    : 0;
+  // Display compatibility alias: historically RD = W_air/F_b (relative-to-liquid form).
+  const relativeDensity = relativeDensityToLiquid;
 
   const faults = [];
   if (touchingBottom) {
@@ -141,6 +158,7 @@ export function evaluate(state) {
     weightDifferenceN: roundTo(weightDifferenceN, 4),
     displacedVolumeM3: roundTo(displacedVolumeM3, 12),
     relativeDensityToLiquid: roundTo(relativeDensityToLiquid, 6),
+    relativeDensityWater: roundTo(relativeDensityWater, 6),
     faults,
     canLog,
     logBlockReason
@@ -160,6 +178,8 @@ function observationRowFromDerived(d) {
     buoyantForceN: d.buoyantForceN,
     displacedVolumeCm3: d.displacedVolumeCm3,
     relativeDensity: d.relativeDensity,
+    relativeDensityWater: d.relativeDensityWater,
+    relativeDensityToLiquid: d.relativeDensityToLiquid,
     // graph x_key/y_key are covered above (weightWaterN, buoyantForceN).
     // SI / relative-to-liquid additions for downstream consumers.
     weightDifferenceN: d.weightDifferenceN,
