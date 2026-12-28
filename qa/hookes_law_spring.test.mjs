@@ -422,7 +422,7 @@ test("hookes round2: 4+ distinct elastic points & permanent set persistence", as
 test("hookes round2: SpringBalance reading matches loadN", async () => {
   globalThis.__rafQueue = globalThis.__rafQueue || [];
   const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
-  const state = { loadN: 4, elasticLimitN: 8, springConstantNm: 50, parallax: 0, mirrorAligned: 1 };
+  const state = { loadN: 2, elasticLimitN: 8, springConstantNm: 50, parallax: 0, mirrorAligned: 1 };
   const api = {
     getState: () => state,
     dispatch: (a) => { if (a && a.type === "set" && a.key) state[a.key] = a.value; },
@@ -432,8 +432,19 @@ test("hookes round2: SpringBalance reading matches loadN", async () => {
   };
   const container = document.createElement("div");
   const view = mod.mount(container, api);
-  // find spring balance rendered load via instrument; just check view renders
-  assert.ok(view && typeof view.render === "function");
+  function collectText(node, out) {
+    if (!node) return;
+    if (typeof node.textContent === "string") out.push(node.textContent);
+    for (const c of (node._children || [])) collectText(c, out);
+  }
+  const texts1 = [];
+  collectText(container, texts1);
+  assert.ok(texts1.some((t) => t.includes("2.0 N")), "expected 2.0 N at loadN=2");
+  state.loadN = 4;
+  view.render(state, {});
+  const texts2 = [];
+  collectText(container, texts2);
+  assert.ok(texts2.some((t) => t.includes("4.0 N")), "expected 4.0 N at loadN=4");
   view.destroy();
 });
 
@@ -469,10 +480,11 @@ test("hookes round2: mirror scale downward & loupe clearance", async () => {
   const boardSvg = container.querySelector('svg[aria-label="Hooke\'s law spring 960 by 560 bench board"]');
   // scale backing rect exists with fill inst-face
   const rects = Array.from(boardSvg.querySelectorAll("rect"));
-  const backing = rects.find((r) => r.getAttribute("fill") === "var(--inst-face)" && r.getAttribute("width") === "40");
+  const backing = rects.find((r) => r.getAttribute("fill") === "var(--inst-face)" && r.getAttribute("width") === "56");
   assert.ok(backing, "scale backing missing");
   // loupe clearance: backing maxX 625 < 705
   const maxX = Number(backing.getAttribute("x")) + Number(backing.getAttribute("width"));
+  assert.ok(maxX >= 640, "scale backing must contain two-digit numerals");
   assert.ok(maxX < 705, "scale must be left of loupe rim");
   // downward: find scale line y2 > y1
   const lines = Array.from(boardSvg.querySelectorAll("line"));
@@ -522,23 +534,25 @@ test("hookes round2: ArrowDown increments loadN", async () => {
 test("hookes round2: Canvas yield highlight only when permanentSetCm>0", async () => {
   globalThis.__rafQueue = globalThis.__rafQueue || [];
   const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
-  const state = { loadN: 2, elasticLimitN: 8, springConstantNm: 50, parallax: 0, mirrorAligned: 1 };
+  const state = { loadN: 2, elasticLimitN: 8, springConstantNm: 50, parallax: 0, mirrorAligned: 1, permanentSetCm: 0 };
   const api = { getState: () => state, dispatch: (a) => { if (a && a.type === "set" && a.key) state[a.key] = a.value; }, logReading: () => {}, playSound: () => {}, showToast: () => {} };
   const container = document.createElement("div");
   const view = mod.mount(container, api);
   const canvas = container.querySelector("canvas");
   const ctx = canvas.getContext();
-  ctx._fillRectCalls = 0;
+  const fillRectArgs = [];
   const origFillRect = ctx.fillRect.bind(ctx);
-  ctx.fillRect = (...a) => { ctx._fillRectCalls += 1; origFillRect(...a); };
-  // parallax-only (no permanent set): run a frame, fillRect count baseline
-  state.parallax = 1; state.mirrorAligned = 0;
+  ctx.fillRect = (...a) => { fillRectArgs.push(a); origFillRect(...a); };
   const q = globalThis.__rafQueue;
   const t0 = performance.now();
   const runFrame = (ts) => { const batch = q.splice(0); for (const cb of batch) { try { cb(ts); } catch (_) {} } };
   runFrame(t0 + 100);
-  // yield red zone uses fillRect at anchorX-40; hard to isolate, just ensure no crash and frames run
-  assert.ok(ctx._fillRectCalls >= 0);
+  const before = fillRectArgs.filter((a) => a[0] === 380 && a[2] === 80).length;
+  assert.equal(before, 0, "no yield-zone fillRect when permanentSetCm=0");
+  state.permanentSetCm = 5;
+  runFrame(t0 + 600);
+  const after = fillRectArgs.filter((a) => a[0] === 380 && a[2] === 80).length;
+  assert.ok(after > before, "yield-zone fillRect should appear when permanentSetCm>0");
   view.destroy();
 });
 
@@ -559,13 +573,24 @@ test("hookes round2: rAF diff, non-16:9 scaling, destroy", async () => {
   const q = globalThis.__rafQueue;
   const t0 = performance.now();
   const runFrame = (ts) => { const batch = q.splice(0); for (const cb of batch) { try { cb(ts); } catch (_) {} } };
+  const frame1 = [];
+  const frame2 = [];
+  let recording = frame1;
+  const origMoveTo = ctx.moveTo.bind(ctx);
+  const origLineTo = ctx.lineTo.bind(ctx);
+  ctx.moveTo = (x, y) => { recording.push(["M", x, y]); origMoveTo(x, y); };
+  ctx.lineTo = (x, y) => { recording.push(["L", x, y]); origLineTo(x, y); };
   // scale/translate called
   let scaled = false;
   const origScale = ctx.scale.bind(ctx);
   ctx.scale = (...a) => { if (a[0] !== 1) scaled = true; origScale(...a); };
   runFrame(t0 + 100);
+  recording = frame2;
   runFrame(t0 + 600);
   assert.ok(scaled, "ctx.scale should be called for non-16:9");
+  assert.ok(frame1.length > 0, "frame1 coords non-empty");
+  assert.ok(frame2.length > 0, "frame2 coords non-empty");
+  assert.notDeepEqual(frame1, frame2, "coords should differ between frames");
   const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Load F");
   const beforeL = (handle._listeners.get("pointerdown") || []).length + (handle._listeners.get("keydown") || []).length;
   assert.ok(beforeL > 0);
@@ -574,4 +599,27 @@ test("hookes round2: rAF diff, non-16:9 scaling, destroy", async () => {
   assert.equal(afterL, 0, "listeners should drop to 0");
   assert.ok(globalThis.__roDisconnects > 0);
   assert.ok(globalThis.__rafCanceled > 0);
+});
+
+test("hookes round3: every emitted fault code declared in spec.json", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const declared = new Set((spec.faults || []).map((f) => f.code));
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const scenarios = [
+    mod.createInitialState({ loadN: 10, elasticLimitN: 8 }),
+    mod.createInitialState({ parallax: 1, mirrorAligned: 0 }),
+    mod.createInitialState({ loadN: 0, springConstantNm: 50, permanentSetCm: 0 }),
+    (() => {
+      let s = mod.createInitialState({ loadN: 9, elasticLimitN: 5, springConstantNm: 50 });
+      s = mod.step(s, { type: "set", key: "loadN", value: 0 });
+      return s;
+    })(),
+    mod.createInitialState({ loadN: 0, permanentSetCm: 2 }),
+  ];
+  for (const st of scenarios) {
+    const d = mod.evaluate(st);
+    for (const f of d.faults || []) {
+      assert.ok(declared.has(f.code), `undeclared fault code: ${f.code}`);
+    }
+  }
 });

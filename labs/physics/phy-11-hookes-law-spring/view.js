@@ -139,7 +139,7 @@ export function mount(container, api) {
       // high-contrast backing strip
       const scaleBacking = document.createElementNS(SVG_NS, "rect");
       scaleBacking.setAttribute("x", "585"); scaleBacking.setAttribute("y", String(y0 - 10));
-      scaleBacking.setAttribute("width", "40"); scaleBacking.setAttribute("height", String(20 * pxPerCmScale + 20));
+      scaleBacking.setAttribute("width", "56"); scaleBacking.setAttribute("height", String(20 * pxPerCmScale + 20));
       scaleBacking.setAttribute("rx", "4");
       scaleBacking.setAttribute("fill", "var(--inst-face)"); scaleBacking.setAttribute("stroke", "var(--inst-border)"); scaleBacking.setAttribute("stroke-width", "1");
       scaleGroup.append(scaleBacking);

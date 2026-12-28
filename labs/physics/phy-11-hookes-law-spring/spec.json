@@ -167,6 +167,12 @@
       "trigger_description": "Extension must be positive to determine the spring constant.",
       "severity": "critical",
       "diagnostic_hint": "Apply a load and wait for the spring to extend."
+    },
+    {
+      "code": "permanent_set_residual",
+      "trigger_description": "Residual permanent set remains after unloading; reset faults before logging.",
+      "severity": "warning",
+      "diagnostic_hint": "Use Reset Faults to clear the permanent set."
     }
   ],
   "observation_table": {
