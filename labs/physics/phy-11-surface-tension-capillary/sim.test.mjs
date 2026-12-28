@@ -16,8 +16,8 @@ const G = CONSTANTS.GRAVITY_M_S2.value;
 
 test("initial state is valid and immutable", () => {
   const state = createInitialState();
-  assert.equal(state.capillaryRadiusMm, 1);
-  assert.equal(state.capillaryRiseCm, 5);
+  assert.equal(state.capillaryRadiusMm, 0.5);
+  assert.equal(state.capillaryRiseCm, 3.0);
   const copy = { ...state };
   step(state, 0.016);
   assert.deepEqual(state, copy);

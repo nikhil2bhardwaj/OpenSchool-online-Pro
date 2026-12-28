@@ -1,6 +1,6 @@
 // Pure deterministic simulation for the Class 11 surface tension capillary lab.
 // No DOM, browser, or Node-specific APIs are used in this module.
-import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
+import { clampNumber } from "../../../instruments/instrument_math.js";
 
 export const CONSTANTS = Object.freeze({
   WATER_DENSITY_KG_M3: Object.freeze({
@@ -14,12 +14,20 @@ export const CONSTANTS = Object.freeze({
 });
 
 const NUMBER_BOUNDS = Object.freeze({
-  capillaryRadiusMm: Object.freeze({ min: 0.5, max: 2 }),
-  capillaryRiseCm: Object.freeze({ min: 1, max: 10 }),
-  contactAngleDeg: Object.freeze({ min: 0, max: 30 }),
-  greasy: Object.freeze({ min: 0, max: 1, integer: true }),
-  airBubble: Object.freeze({ min: 0, max: 1, integer: true })
+  capillaryRadiusMm: Object.freeze({ min: 0.5, max: 2, step: 0.1 }),
+  capillaryRiseCm: Object.freeze({ min: 1, max: 10, step: 0.1 }),
+  contactAngleDeg: Object.freeze({ min: 0, max: 30, step: 1 }),
+  greasy: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  airBubble: Object.freeze({ min: 0, max: 1, step: 1, integer: true })
 });
+
+function quantize(value, bounds) {
+  const step = bounds.step || 1;
+  const clamped = clampNumber(value, bounds.min, bounds.max, bounds.min);
+  const q = Math.round(clamped / step) * step;
+  const rounded = roundTo(clampNumber(q, bounds.min, bounds.max, bounds.min), 10);
+  return bounds.integer ? Math.round(rounded) : rounded;
+}
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -37,13 +45,18 @@ function finiteOrNull(value) {
 
 export function createInitialState(config = {}) {
   const base = {
-    capillaryRadiusMm: 1,
-    capillaryRiseCm: 5,
+    capillaryRadiusMm: 0.5,
+    capillaryRiseCm: 3.0,
     contactAngleDeg: 0,
     greasy: 0,
     airBubble: 0
   };
-  return { ...base, ...config };
+  const merged = { ...base, ...(isObject(config) ? config : {}) };
+  const out = { ...merged };
+  for (const key of Object.keys(NUMBER_BOUNDS)) {
+    out[key] = quantize(merged[key], NUMBER_BOUNDS[key]);
+  }
+  return out;
 }
 
 export function step(state, action) {
@@ -60,9 +73,7 @@ export function step(state, action) {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
-      let nextValue = clampNumber(action.value, bounds.min, bounds.max, 0);
-      if (bounds.integer) nextValue = Math.round(nextValue);
-      nextValue = roundTo(nextValue, 4);
+      const nextValue = quantize(action.value, bounds);
       if (Object.is(nextValue, state[key])) return { ...state };
       return { ...state, [key]: nextValue };
     }
@@ -71,7 +82,9 @@ export function step(state, action) {
   if (action.type === "toggle") {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
-      return { ...state, [key]: state[key] ? 0 : 1 };
+      const bounds = NUMBER_BOUNDS[key];
+      const nextValue = state[key] ? 0 : 1;
+      return { ...state, [key]: quantize(nextValue, bounds) };
     }
     return { ...state };
   }
@@ -121,17 +134,9 @@ export function evaluate(state) {
       hint: "Remove bubbles before reading h."
     });
   }
-  if (surfaceTensionNm === null || !Number.isFinite(surfaceTensionNm)) {
-    faults.push({
-      code: "invalid_surface_tension_denominator",
-      severity: "critical",
-      message: "Surface tension is undefined because cos(theta) is zero.",
-      hint: "Use a contact angle below 90 degrees for water in glass."
-    });
-  }
 
-  const canLog = faults.length === 0;
-  const logBlockReason = canLog ? "" : faults.map((fault) => fault.message).join("; ");
+  const canLog = faults.length === 0 && surfaceTensionNm !== null;
+  const logBlockReason = canLog ? "" : (faults.map((fault) => fault.message).join("; ") || "Surface tension is undefined.");
   return {
     capillaryRadiusMm: roundTo(radiusMm, 1),
     capillaryRiseCm: roundTo(riseCm, 1),

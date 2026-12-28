@@ -1337,8 +1337,8 @@ export const mountTravellingMicroscope = makeMount(
     handleAxis: "vertical",
     handlePosition: (s) => [480, 200 + (s.focus || 0) * 8],
     loupe: true,
-    loupeKind: "vernier",
-    loupeRadius: 65,
-    loupePosition: () => [825, 480]
+    loupeKind: "capillary",
+    loupeRadius: 110,
+    loupePosition: () => [800, 280]
   }
 );

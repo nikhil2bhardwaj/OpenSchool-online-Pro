@@ -32,7 +32,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.1,
-      "default": 1,
+      "default": 0.5,
       "least_count": 0.1
     },
     {
@@ -42,7 +42,7 @@
       "min": 1,
       "max": 10,
       "step": 0.1,
-      "default": 5,
+      "default": 3.0,
       "least_count": 0.1
     },
     {
@@ -149,6 +149,27 @@
     "fit_type": "scatter",
     "slope_meaning": "T is computed from each measured rise and radius."
   },
+  "worked_examples": [
+    {
+      "title": "Surface tension of clean water",
+      "given": "r = 0.50 mm, h = 2.96 cm, θ = 0°, ρ = 1000 kg/m³, g = 9.8 m/s².",
+      "steps": [
+        "Convert r = 0.50 mm = 5.0 × 10⁻⁴ m and h = 2.96 cm = 2.96 × 10⁻² m; cos 0° = 1.",
+        "T = r(h + r/3)ρg / (2 cos θ) = (5.0 × 10⁻⁴)(2.96 × 10⁻² + 1.67 × 10⁻⁴) × 1000 × 9.8 / 2.",
+        "T = (5.0 × 10⁻⁴)(2.9767 × 10⁻²) × 4900 = 0.0729 N/m (≈ 0.0728 N/m)."
+      ],
+      "final_answer": "T ≈ 0.0728 N/m"
+    },
+    {
+      "title": "Narrower bore gives larger rise (inverse proportionality)",
+      "given": "For the same liquid, r₁ h₁ = r₂ h₂ (approx, ignoring meniscus correction). If r₁ = 0.50 mm gives h₁ = 2.96 cm, find h₂ for r₂ = 0.25 mm.",
+      "steps": [
+        "r₁ h₁ = r₂ h₂ ⇒ h₂ = r₁ h₁ / r₂ = (0.50 × 2.96) / 0.25 = 5.92 cm.",
+        "The narrower capillary rises about twice as high, confirming Jurin's law h ∝ 1/r."
+      ],
+      "final_answer": "h₂ ≈ 5.92 cm"
+    }
+  ],
   "qa_script_actions": {
     "active_state": [
       {
