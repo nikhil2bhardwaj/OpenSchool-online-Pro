@@ -110,7 +110,7 @@ function screwGauge() {
     label("ZE correction", 534, 170, { fill: "var(--accent-fault)", "font-size": 12 }),
     label("LC = 0.01 mm", 610, 220, { fill: "var(--accent-primary)", "font-family": MONO, "font-size": 14 })
   );
-  return finish(root, "TR = PSR + CSR × LC − ZE", "Rotate in one direction; use the ratchet");
+  return finish(root, "TR = (PSR × p) + (CSR × LC) − ZE", "Rotate in one direction; use the ratchet");
 }
 
 function spherometer() {

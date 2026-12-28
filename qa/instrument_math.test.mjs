@@ -71,9 +71,9 @@ test("screw gauge default reading is 5.32 mm with 0.01 mm LC", () => {
 
   const corrected = calculateScrewGaugeReading({ pitchReading: 10, circularDivision: 32, zeroError: 0.01 });
   closeTo(corrected.correctedReading, 5.31);
-  const clampedZeroError = calculateScrewGaugeReading({ pitchReading: 10, circularDivision: 32, zeroError: 0.02 });
-  closeTo(clampedZeroError.zeroError, 0.01);
-  closeTo(clampedZeroError.correctedReading, 5.31);
+  const clampedZeroError = calculateScrewGaugeReading({ pitchReading: 10, circularDivision: 32, zeroError: 0.1 });
+  closeTo(clampedZeroError.zeroError, 0.05);
+  closeTo(clampedZeroError.correctedReading, 5.27);
   const boundaries = calculateScrewGaugeReading({ pitchReading: -1, circularDivision: 100, zeroError: Number.NaN });
   assert.equal(boundaries.pitchReading, 0);
   assert.equal(boundaries.circularDivision, 49);

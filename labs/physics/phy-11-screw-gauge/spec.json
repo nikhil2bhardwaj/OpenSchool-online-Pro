@@ -54,11 +54,11 @@
       "key": "zeroError",
       "label": "Zero error ZE",
       "unit": "mm",
-      "min": -0.01,
-      "max": 0.01,
-      "step": 0.001,
+      "min": -0.05,
+      "max": 0.05,
+      "step": 0.01,
       "default": 0,
-      "least_count": 0.001
+      "least_count": 0.01
     },
     {
       "key": "zeroCorrectionApplied",
@@ -219,6 +219,38 @@
   "graph": {
     "enabled": false
   },
+  "worked_examples": [
+    {
+      "title": "Example 1: wire diameter with positive zero error",
+      "given": {
+        "PSR": "10 div",
+        "CSR": "32 div",
+        "ZE": "+0.02 mm"
+      },
+      "steps": [
+        "LC = pitch / N = 0.5 mm / 50 = 0.01 mm.",
+        "Observed reading = (PSR × p) + (CSR × LC) = 10 × 0.5 + 32 × 0.01 = 5.00 + 0.32 = 5.32 mm.",
+        "Corrected reading = 5.32 − (+0.02) = 5.30 mm."
+      ],
+      "final_answer": 5.3,
+      "unit": "mm"
+    },
+    {
+      "title": "Example 2: sheet thickness with negative zero error",
+      "given": {
+        "PSR": "4 div",
+        "CSR": "18 div",
+        "ZE": "-0.03 mm"
+      },
+      "steps": [
+        "LC = pitch / N = 0.5 mm / 50 = 0.01 mm.",
+        "Observed reading = (PSR × p) + (CSR × LC) = 4 × 0.5 + 18 × 0.01 = 2.00 + 0.18 = 2.18 mm.",
+        "Corrected reading = 2.18 − (−0.03) = 2.21 mm."
+      ],
+      "final_answer": 2.21,
+      "unit": "mm"
+    }
+  ],
   "qa_script_actions": {
     "active_state": [
       {
@@ -259,6 +291,15 @@
       }
     ],
     "fault_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"zeroError\"]",
+        "value": 0.02
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"zeroCorrectionApplied\"]"
+      },
       {
         "type": "click",
         "selector": "[data-control=\"ratchetUsed\"]"

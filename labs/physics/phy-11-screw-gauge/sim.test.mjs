@@ -40,7 +40,7 @@ test("boundary values clamp", () => {
   const derived = evaluate(state);
   assert.equal(state.pitchReading, 20);
   assert.equal(state.circularDivision, 49);
-  assert.equal(state.zeroError, 0.01);
+  assert.equal(state.zeroError, 0.05);
   assert.ok(Number.isFinite(derived.correctedReadingMm));
 });
 
@@ -95,7 +95,7 @@ test("signed zero error is subtracted for both signs", () => {
     const state = createInitialState({ pitchReading: 5, circularDivision: 10, zeroError, zeroCorrectionApplied: 1 });
     const derived = evaluate(state);
     assert.ok(Math.abs(derived.correctedReadingMm - (2.6 - zeroError)) < 1e-9);
-    assert.equal(derived.zeroErrorSignFlipped, undefined);
+    assert.equal(derived.zeroErrorSignFlipped, 0);
   }
 });
 
