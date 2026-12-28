@@ -64,11 +64,13 @@
       "x": "8 cm"
     },
     "steps": [
-      "k = F / x = 4 / 8 = 0.5 N/cm.",
-      "For 2 N, expected extension = F/k = 2 / 0.5 = 4 cm."
+      "x = 8 cm = 0.08 m.",
+      "k = F / x = 4 / 0.08 = 50 N/m.",
+      "In N/cm: k = 4 / 8 = 0.5 N/cm; 0.5 x 100 = 50 N/m.",
+      "For 2 N, expected extension = F/k = 2 / 50 = 0.04 m = 4 cm."
     ],
-    "final_answer": 0.5,
-    "unit": "N/cm"
+    "final_answer": 50,
+    "unit": "N/m"
   },
   "viva_bank": [
     {

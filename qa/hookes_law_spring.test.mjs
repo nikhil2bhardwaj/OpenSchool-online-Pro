@@ -1,0 +1,392 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const LAB = path.join(ROOT, "labs", "physics", "phy-11-hookes-law-spring");
+
+// ---- DOM mock (minimal) ----
+if (typeof globalThis.document === "undefined") {
+  function makeEl(tag) {
+    const attrs = {};
+    const children = [];
+    const listeners = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      style: { cssText: "" },
+      dataset: {},
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      _children: children,
+      _listeners: listeners,
+      namespaceURI: null,
+      getAttribute(name) { return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null; },
+      setAttribute(name, value) { attrs[name] = String(value); },
+      removeAttribute(name) { delete attrs[name]; },
+      appendChild(child) { children.push(child); if (child) child.parentNode = el; return child; },
+      append(...xs) { for (const x of xs.flat(Infinity)) { if (x === null || x === undefined) continue; if (typeof x === "string") this.appendChild({ nodeType: 3, textContent: x, parentNode: el }); else this.appendChild(x); } },
+      replaceChildren(...xs) { children.length = 0; this.append(...xs); },
+      remove() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const arr = listeners.get(type);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      focus() {},
+      getBoundingClientRect() {
+        let w = 960, h = 560;
+        const tag = String(this.tagName || "").toLowerCase();
+        if (tag === "circle") { const r = Number(this.getAttribute("r") || 0); if (r > 0) { w = r * 2; h = r * 2; } }
+        else if (tag === "rect") { w = Number(this.getAttribute("width") || 44); h = Number(this.getAttribute("height") || 44); }
+        else if (tag === "svg") { w = 960; h = 560; }
+        else if (tag === "canvas") { w = 960; h = 560; }
+        return { x: 0, y: 0, left: 0, top: 0, right: w, bottom: h, width: w, height: h };
+      },
+      clientWidth: 960,
+      clientHeight: 560,
+      width: 0,
+      height: 0,
+      getContext() {
+        if (this._ctx) return this._ctx;
+        const ctx = {
+          fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {}, rect() {}, quadraticCurveTo() {}, stroke() {}, fill() {}, arc() {}, fillText() {}, strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, setLineDash() {}, ellipse() {}, getImageData() { const d = new Uint8ClampedArray(4); d[3] = 255; return { data: d }; },
+          fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", globalAlpha: 1,
+          _fills: [], _strokes: [], _arcs: [], _clipCalls: 0, _fillTextCalls: 0,
+        };
+        Object.defineProperty(ctx, "fillStyle", { get() { return this._fill; }, set(v) { this._fill = v; this._fills.push(v); } });
+        Object.defineProperty(ctx, "strokeStyle", { get() { return this._stroke; }, set(v) { this._stroke = v; this._strokes.push(v); } });
+        const origClip = ctx.clip.bind(ctx);
+        ctx.clip = () => { ctx._clipCalls += 1; origClip(); };
+        const origFillText = ctx.fillText.bind(ctx);
+        ctx.fillText = (...a) => { ctx._fillTextCalls += 1; origFillText(...a); };
+        this._ctx = ctx;
+        return ctx;
+      },
+      toDataURL() { return "data:image/png;base64,AAAA"; },
+      querySelector(sel) {
+        const all = this.querySelectorAll(sel);
+        return all.length ? all[0] : null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        function walk(node) {
+          for (const c of (node && node._children) || []) {
+            if (c && typeof c === "object") {
+              if (selectorMatch(c, sel)) out.push(c);
+              walk(c);
+            }
+          }
+        }
+        walk(this);
+        return out;
+      },
+      closest(sel) {
+        let cur = this.parentNode;
+        while (cur) {
+          if (selectorMatch(cur, sel)) return cur;
+          cur = cur.parentNode;
+        }
+        return null;
+      },
+      parentNode: null,
+    };
+    Object.defineProperty(el, "textContent", {
+      configurable: true, enumerable: true,
+      get() { return children.map((c) => (typeof c === "string" ? c : (c && c.textContent) || "")).join(""); },
+      set(v) { children.length = 0; children.push(String(v)); }
+    });
+    Object.setPrototypeOf(el, (globalThis.Node || function(){}).prototype || Object.prototype);
+    return el;
+  }
+  function selectorMatch(node, sel) {
+    if (!node || typeof node !== "object") return false;
+    const s = String(sel).trim();
+    if (!s) return false;
+    if (s.includes(",")) return s.split(",").some((part) => selectorMatch(node, part.trim()));
+    const m = s.match(/^([a-zA-Z]+)?\s*\[([^\]=]+)(?:="([^"]*)")?\]$/);
+    if (m) {
+      const tag = m[1];
+      const attr = m[2];
+      const val = m[3];
+      if (tag && String(node.tagName || "").toLowerCase() !== tag.toLowerCase()) return false;
+      const actual = typeof node.getAttribute === "function" ? node.getAttribute(attr) : node[attr];
+      if (val === undefined) return actual !== null && actual !== undefined;
+      return String(actual) === val;
+    }
+    if (/^[a-zA-Z]+$/.test(s)) return String(node.tagName || "").toLowerCase() === s.toLowerCase();
+    const am = s.match(/^\[([^\]=]+)(?:="([^"]*)")?\]$/);
+    if (am) {
+      const attr = am[1];
+      const val = am[2];
+      const actual = typeof node.getAttribute === "function" ? node.getAttribute(attr) : node[attr];
+      if (val === undefined) return actual !== null && actual !== undefined;
+      return String(actual) === val;
+    }
+    return false;
+  }
+  const head = { append() {}, appendChild() {} };
+  globalThis.document = {
+    _listeners: new Map(),
+    createElement(tag) { return makeEl(tag); },
+    createElementNS(ns, tag) { const el = makeEl(tag); el.namespaceURI = ns; return el; },
+    createTextNode(t) { return { nodeType: 3, textContent: String(t) }; },
+    head,
+    documentElement: { style: {} },
+    addEventListener() {},
+    removeEventListener() {},
+    hidden: false,
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+  };
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.performance = { now: () => Date.now() };
+  globalThis.__rafQueue = [];
+  globalThis.requestAnimationFrame = (cb) => { const id = globalThis.__rafQueue.length + 1; globalThis.__rafQueue.push(cb); return id; };
+  globalThis.cancelAnimationFrame = (id) => { globalThis.__rafCanceled = (globalThis.__rafCanceled || 0) + 1; };
+  globalThis.ResizeObserver = class {
+    constructor(cb) { this.cb = cb; this.disconnected = false; }
+    observe() {}
+    disconnect() { this.disconnected = true; globalThis.__roDisconnects = (globalThis.__roDisconnects || 0) + 1; }
+  };
+  globalThis.Node = function () {};
+  globalThis.HTMLElement = function () {};
+  globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => "token" });
+}
+if (typeof document !== "undefined" && !document.head) {
+  document.head = { append() {}, appendChild() {} };
+}
+if (typeof globalThis.getComputedStyle !== "function") {
+  globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => "token" });
+}
+
+function makeApi(state) {
+  let s = state || {};
+  return {
+    getState: () => s,
+    setState: (ns) => { s = ns; },
+    dispatch: (a) => {
+      if (a && a.type === "set" && a.key) s[a.key] = a.value;
+      if (a && a.type === "toggle" && a.key) s[a.key] = s[a.key] ? 0 : 1;
+      if (a && a.type === "resetFaults") { s.permanentSetCm = 0; s.parallax = 0; s.mirrorAligned = 1; }
+    },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+}
+
+const STATE = { loadN: 2, elasticLimitN: 8, springConstantNm: 50, parallax: 0, mirrorAligned: 1 };
+
+test("hookes sim: step(null) safe", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const next = mod.step(null, { type: "set", key: "loadN", value: 4 });
+  assert.ok(next && typeof next === "object");
+});
+
+test("hookes sim: summarize(singleObj) safe", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const row = mod.captureReading(mod.createInitialState());
+  const s = mod.summarize(row);
+  assert.ok(s && Array.isArray(s.items));
+});
+
+test("hookes sim: resetFaults preserves loadN", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const state = mod.createInitialState({ loadN: 6, elasticLimitN: 5 });
+  const exceeded = mod.step(state, { type: "set", key: "loadN", value: 9 });
+  const cleared = mod.step(exceeded, { type: "resetFaults" });
+  assert.equal(cleared.loadN, 9);
+  assert.equal(cleared.permanentSetCm, 0);
+  assert.ok(mod.evaluate(cleared).extensionCm > 0);
+});
+
+test("hookes sim: faults reachable and resetFaults clears", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const g = mod.evaluate(mod.createInitialState({ loadN: 10, elasticLimitN: 8 }));
+  assert.ok(g.faults.some((f) => f.code === "exceeded_elastic_limit_permanent_set"));
+  const p = mod.evaluate(mod.createInitialState({ parallax: 1, mirrorAligned: 0 }));
+  assert.ok(p.faults.some((f) => f.code === "parallax_mirror_scale_error"));
+  const z = mod.evaluate(mod.createInitialState({ loadN: 0, springConstantNm: 50, permanentSetCm: 0 }));
+  assert.ok(z.faults.some((f) => f.code === "invalid_zero_extension"));
+  const cleared = mod.step(mod.createInitialState({ loadN: 10, elasticLimitN: 8, parallax: 1, mirrorAligned: 0 }), { type: "resetFaults" });
+  assert.ok(!mod.evaluate(cleared).faults.some((f) => f.code === "parallax_mirror_scale_error"));
+});
+
+test("hookes sim: 100x N/m vs N/cm", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const state = mod.createInitialState({ loadN: 4, springConstantNm: 50 });
+  const d = mod.evaluate(state);
+  assert.ok(Math.abs(d.springConstantNPerM - d.springConstantNPerCm * 100) < 1e-9);
+});
+
+test("hookes view: mounts bench with handle, loupe, canvas", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  assert.ok(view && typeof view.render === "function");
+  const boardSvg = container.querySelector('svg[aria-label="Hooke\'s law spring 960 by 560 bench board"]');
+  assert.ok(boardSvg, "board svg missing");
+  assert.ok(container.querySelectorAll("[data-interactive-handle]").length > 0, "missing handle");
+  assert.ok(container.querySelectorAll("[data-loupe]").length > 0, "missing loupe");
+  assert.ok(container.querySelectorAll("canvas").length > 0, "missing canvas");
+  view.destroy();
+});
+
+test("hookes view: loupe r >= 110", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Hooke\'s law spring 960 by 560 bench board"]');
+  const loupes = Array.from(boardSvg.querySelectorAll("[data-loupe]"));
+  const loupe = loupes.find((l) => { const c = l.querySelector("circle"); return c && Number(c.getAttribute("r")) >= 110; });
+  assert.ok(loupe, "missing 110px loupe");
+  view.destroy();
+});
+
+test("hookes view: pointer drag changes load", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const state = { ...STATE };
+  const api = {
+    getState: () => state,
+    dispatch: (a) => { if (a && a.type === "set" && a.key) state[a.key] = a.value; },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Load F");
+  assert.ok(handle);
+  const listeners = handle._listeners;
+  const boardSvg = container.querySelector('svg[aria-label="Hooke\'s law spring 960 by 560 bench board"]');
+  boardSvg.getBoundingClientRect = () => ({ top: 0, height: 560, left: 0, width: 960 });
+  for (const fn of listeners.get("pointerdown") || []) fn({ pointerId: 1, preventDefault() {} });
+  const before = state.loadN;
+  for (const fn of listeners.get("pointermove") || []) fn({ clientY: 200 });
+  assert.notEqual(state.loadN, before, "load should change on drag");
+  view.destroy();
+});
+
+test("hookes view: single-fire keydown moves one step", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const state = { ...STATE };
+  let dispatched = null;
+  const api = {
+    getState: () => state,
+    dispatch: (a) => { dispatched = a; if (a && a.type === "set" && a.key) state[a.key] = a.value; },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Load F");
+  const listeners = handle._listeners;
+  const before = state.loadN;
+  for (const fn of listeners.get("keydown") || []) fn({ key: "ArrowUp", preventDefault() {} });
+  assert.ok(dispatched && dispatched.type === "set");
+  assert.equal(state.loadN, before + 0.1);
+  view.destroy();
+});
+
+test("hookes view: canvas clip, no fillText, color spy, destroy", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  globalThis.__roDisconnects = 0;
+  globalThis.__rafCanceled = 0;
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  ctx._clipCalls = 0;
+  ctx._fillTextCalls = 0;
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  const runFrame = (ts) => { const batch = queue.splice(0); for (const cb of batch) { try { cb(ts); } catch (_) {} } };
+  runFrame(t0 + 100);
+  runFrame(t0 + 600);
+  assert.ok(ctx._clipCalls > 0, "ctx.clip should be called");
+  assert.equal(ctx._fillTextCalls, 0, "no ctx.fillText");
+  for (const v of [...ctx._fills, ...ctx._strokes]) {
+    const s = String(v);
+    assert.ok(!s.includes("var("), `fill/stroke contains var(: ${s}`);
+    assert.ok(s !== "", `fill/stroke empty`);
+    assert.ok(!s.startsWith("#"), `raw hex: ${s}`);
+    assert.ok(!s.includes("rgba("), `raw rgba: ${s}`);
+  }
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Load F");
+  const beforeL = (handle._listeners.get("pointerdown") || []).length + (handle._listeners.get("keydown") || []).length;
+  assert.ok(beforeL > 0);
+  view.destroy();
+  const afterL = (handle._listeners.get("pointerdown") || []).length + (handle._listeners.get("keydown") || []).length;
+  assert.equal(afterL, 0, "listeners should be removed");
+  assert.ok(globalThis.__roDisconnects > 0, "RO should disconnect");
+  assert.ok(globalThis.__rafCanceled > 0, "rAF should cancel");
+});
+
+test("hookes view: faultBadge at y=542", async () => {
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/view.js");
+  const api = makeApi(STATE);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Hooke\'s law spring 960 by 560 bench board"]');
+  const texts = Array.from(boardSvg.querySelectorAll("text"));
+  let fb = null;
+  for (const t of texts) { if (t.getAttribute("y") === "542") { fb = t; break; } }
+  assert.ok(fb, "faultBadge at y=542 missing");
+  view.destroy();
+});
+
+test("hookes sim: spec fault_state activates real fault", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const mod = await import("../labs/physics/phy-11-hookes-law-spring/sim.js");
+  const state = mod.createInitialState();
+  for (const a of spec.qa_script_actions.fault_state) {
+    if (a.type === "set_input") {
+      const key = a.selector.match(/data-control="([^"]+)"/)?.[1];
+      if (key) state[key] = Number(a.value);
+    }
+    if (a.type === "click") {
+      const key = a.selector.match(/data-control="([^"]+)"/)?.[1];
+      if (key) state[key] = state[key] ? 0 : 1;
+    }
+  }
+  const d = mod.evaluate(state);
+  assert.ok(d.faults.length > 0, "fault_state should activate a real fault");
+});
+
+test("hookes sim: spec worked_examples >= 2 no ?", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  assert.ok(Array.isArray(spec.worked_examples) && spec.worked_examples.length >= 2);
+  const blob = JSON.stringify(spec.worked_examples);
+  assert.ok(!blob.includes("?"), "worked_examples contains ? artifacts");
+});
+
+test("hookes content: placeholders valid", async () => {
+  const content = JSON.parse(fs.readFileSync(path.join(LAB, "content.json"), "utf8"));
+  const blob = JSON.stringify(content);
+  const placeholderPattern = /\{\{[^{}]*\}\}/g;
+  const scopes = new Set(["latest", "result", "mean"]);
+  const matches = [...blob.matchAll(placeholderPattern)];
+  for (const m of matches) {
+    const inner = m[0].slice(2, -2).trim();
+    const parts = inner.split(".");
+    assert.ok(scopes.has(parts[0]?.trim()), `unknown scope ${parts[0]}`);
+    assert.equal(parts.length, 2);
+    assert.ok(/^[A-Za-z0-9_]+$/.test(parts[1]?.trim()), `bad key ${parts[1]}`);
+  }
+});

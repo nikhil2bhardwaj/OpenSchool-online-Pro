@@ -4,17 +4,41 @@
   "class": 11,
   "subject": "physics",
   "chapter": "Mechanical Properties of Solids",
-  "aim": "To determine the force constant of a helical spring from the load-extension graph and to detect elastic-limit and parallax faults.",
+  "aim": "To determine the force constant of a helical spring from the load-extension graph, detect elastic-limit and parallax faults, and observe permanent set.",
   "sign_convention": "Load and extension are positive magnitudes. Force constant k = F/x is positive.",
   "instruments": [
     "HelicalSpringRig"
   ],
   "constants": {
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "symbol": "g",
+      "description": "Acceleration due to gravity in SI units."
+    },
     "GRAVITY_CM_S2": {
       "value": 980,
       "unit": "cm/s^2",
       "symbol": "g",
-      "description": "Acceleration due to gravity used for load conversions."
+      "description": "Display conversion of gravity (1 m = 100 cm)."
+    },
+    "CM_PER_M": {
+      "value": 100,
+      "unit": "cm/m",
+      "symbol": "cm/m",
+      "description": "Display conversion: 1 m = 100 cm."
+    },
+    "NCM_TO_NPM_FACTOR": {
+      "value": 100,
+      "unit": "N/m per N/cm",
+      "symbol": "k_Nm/k_Ncm",
+      "description": "k (N/m) = k (N/cm) x 100."
+    },
+    "DEFAULT_SPRING_CONSTANT_NM": {
+      "value": 50,
+      "unit": "N/m",
+      "symbol": "k",
+      "description": "Nominal helical spring force constant (0.5 N/cm)."
     }
   },
   "parameters": [
@@ -29,16 +53,6 @@
       "least_count": 0.1
     },
     {
-      "key": "extensionCm",
-      "label": "Extension x",
-      "unit": "cm",
-      "min": 0,
-      "max": 20,
-      "step": 0.1,
-      "default": 4,
-      "least_count": 0.1
-    },
-    {
       "key": "elasticLimitN",
       "label": "Elastic limit",
       "unit": "N",
@@ -46,6 +60,16 @@
       "max": 10,
       "step": 0.1,
       "default": 8,
+      "least_count": 0.1
+    },
+    {
+      "key": "springConstantNm",
+      "label": "Spring constant k",
+      "unit": "N/m",
+      "min": 1,
+      "max": 500,
+      "step": 0.1,
+      "default": 50,
       "least_count": 0.1
     },
     {
@@ -85,6 +109,12 @@
       "label": "k",
       "unit": "N/cm",
       "precision": 3
+    },
+    {
+      "key": "springConstantNPerM",
+      "label": "k",
+      "unit": "N/m",
+      "precision": 3
     }
   ],
   "equations": [
@@ -100,11 +130,21 @@
     },
     {
       "id": "K",
-      "expression": "k = F / x = loadN / extensionCm   (F in N, x in cm, k in N/cm; undefined at x = 0)",
+      "expression": "k = F / x = loadN / extensionM (F in N, x in m, k in N/m; x = extensionCm / 100; undefined at x = 0)",
       "latex": "k = \\frac{F}{x}\\quad (x>0)",
       "variables": [
         "k",
         "F",
+        "x"
+      ]
+    },
+    {
+      "id": "U",
+      "expression": "U = 1/2 * k * x^2",
+      "latex": "U = \\frac{1}{2} k x^2",
+      "variables": [
+        "U",
+        "k",
         "x"
       ]
     }
@@ -121,6 +161,12 @@
       "trigger_description": "The scale is viewed with parallax while the mirror is not aligned.",
       "severity": "warning",
       "diagnostic_hint": "Align the eye with the mirror reflection."
+    },
+    {
+      "code": "invalid_zero_extension",
+      "trigger_description": "Extension must be positive to determine the spring constant.",
+      "severity": "critical",
+      "diagnostic_hint": "Apply a load and wait for the spring to extend."
     }
   ],
   "observation_table": {
@@ -136,12 +182,18 @@
         "key": "extensionCm",
         "header": "Extension x",
         "unit": "cm",
-        "derived": false
+        "derived": true
       },
       {
         "key": "springConstantNPerCm",
         "header": "k",
         "unit": "N/cm",
+        "derived": true
+      },
+      {
+        "key": "springConstantNPerM",
+        "header": "k",
+        "unit": "N/m",
         "derived": true
       }
     ]
@@ -155,17 +207,42 @@
     "fit_type": "linear",
     "slope_meaning": "Slope of F vs x is the force constant k."
   },
+  "worked_examples": [
+    {
+      "title": "Example 1: force constant from load and extension",
+      "given": {
+        "F": "4 N",
+        "x": "8 cm"
+      },
+      "steps": [
+        "x = 8 cm = 0.08 m.",
+        "k = F / x = 4 / 0.08 = 50 N/m.",
+        "In N/cm: k = 4 / 8 = 0.5 N/cm; 0.5 x 100 = 50 N/m."
+      ],
+      "final_answer": 50,
+      "unit": "N/m"
+    },
+    {
+      "title": "Example 2: predicting extension and stored energy",
+      "given": {
+        "F": "2 N",
+        "k": "50 N/m"
+      },
+      "steps": [
+        "x = F / k = 2 / 50 = 0.04 m = 4 cm.",
+        "U = 1/2 k x^2 = 0.5 x 50 x 0.04^2 = 0.04 J.",
+        "Load 2 N is below the elastic limit (8 N), so no permanent set occurs."
+      ],
+      "final_answer": 4,
+      "unit": "cm"
+    }
+  ],
   "qa_script_actions": {
     "active_state": [
       {
         "type": "set_input",
         "selector": "[data-control=\"loadN\"]",
         "value": 2
-      },
-      {
-        "type": "set_input",
-        "selector": "[data-control=\"extensionCm\"]",
-        "value": 4
       },
       {
         "type": "click",
@@ -179,11 +256,6 @@
         "type": "set_input",
         "selector": "[data-control=\"loadN\"]",
         "value": 4
-      },
-      {
-        "type": "set_input",
-        "selector": "[data-control=\"extensionCm\"]",
-        "value": 8
       },
       {
         "type": "click",
