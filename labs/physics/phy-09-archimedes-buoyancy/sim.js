@@ -53,7 +53,11 @@ export function createInitialState(config = {}) {
     if (!b) return val;
     let v = clampNumber(val, b.min, b.max, base[key]);
     if (b.integer) v = Math.round(v);
-    if (b.step) v = roundTo(v, (String(b.step).split(".")[1] || "").length);
+    if (b.step) {
+      const decimals = (String(b.step).split(".")[1] || "").length;
+      v = b.min + Math.round((v - b.min) / b.step) * b.step;
+      v = roundTo(v, decimals);
+    }
     return roundTo(v, 4);
   };
   for (const key of Object.keys(NUMBER_BOUNDS)) {
@@ -77,8 +81,13 @@ export function step(state, action) {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
-      let nextValue = clampNumber(action.value, bounds.min, bounds.max, 0);
+      let nextValue = clampNumber(action.value, bounds.min, bounds.max, bounds.min);
       if (bounds.integer) nextValue = Math.round(nextValue);
+      if (bounds.step) {
+        const decimals = (String(bounds.step).split(".")[1] || "").length;
+        nextValue = bounds.min + Math.round((nextValue - bounds.min) / bounds.step) * bounds.step;
+        nextValue = roundTo(nextValue, decimals);
+      }
       nextValue = roundTo(nextValue, 4);
       if (Object.is(nextValue, current[key])) return { ...current };
       return { ...current, [key]: nextValue };
@@ -183,8 +192,7 @@ function observationRowFromDerived(d) {
     // graph x_key/y_key are covered above (weightWaterN, buoyantForceN).
     // SI / relative-to-liquid additions for downstream consumers.
     weightDifferenceN: d.weightDifferenceN,
-    displacedVolumeM3: d.displacedVolumeM3,
-    relativeDensityToLiquid: d.relativeDensityToLiquid
+    displacedVolumeM3: d.displacedVolumeM3
   };
 }
 

@@ -324,7 +324,7 @@ test("archimedes view: single-fire keydown moves one step", async () => {
   const before = state.weightWaterN;
   for (const fn of listeners.get("keydown") || []) fn({ key: "ArrowUp", preventDefault() {} });
   assert.ok(dispatched && dispatched.type === "set");
-  assert.ok(Math.abs(state.weightWaterN - (before - 0.1)) < 1e-9, `expected -0.1 got ${state.weightWaterN - before}`);
+  assert.ok(Math.abs(state.weightWaterN - (before + 0.1)) < 1e-9, `expected +0.1 got ${state.weightWaterN - before}`);
   view.destroy();
 });
 
@@ -410,4 +410,266 @@ test("archimedes view: loupe renders contrasting dial and updates on immersion",
   view.render(state2, null);
   assert.notEqual(loupe.getAttribute("data-loupe-value"), "6.00");
   view.destroy();
+});
+
+// ---------- new behavioral tests (S1-10 round 2) ----------
+test("archimedes sim: liquidDensity step quantization 1015 -> 1020 in createInitialState", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/sim.js");
+  const s = mod.createInitialState({ liquidDensityKgM3: 1015 });
+  assert.equal(s.liquidDensityKgM3, 1020);
+});
+
+test("archimedes sim: liquidDensity step quantization 1015 -> 1020 in step", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/sim.js");
+  const base = mod.createInitialState({ liquidDensityKgM3: 1000 });
+  const s = mod.step(base, { type: "set", key: "liquidDensityKgM3", value: 1015 });
+  assert.equal(s.liquidDensityKgM3, 1020);
+});
+
+test("archimedes sim: evaluate({}) default returns F_b=4 and RD_water=2.5", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/sim.js");
+  const d = mod.evaluate({});
+  assert.equal(d.buoyantForceN, 4);
+  assert.ok(Math.abs(d.relativeDensityWater - 2.5) < 1e-9);
+});
+
+test("archimedes sim: observationRow has no duplicate relativeDensityToLiquid key", async () => {
+  const src = fs.readFileSync(path.join(LAB, "sim.js"), "utf8");
+  // count occurrences of the key in observationRowFromDerived region
+  const region = src.slice(src.indexOf("function observationRowFromDerived"));
+  const matches = region.match(/relativeDensityToLiquid:/g) || [];
+  assert.equal(matches.length, 1, `expected 1 occurrence, got ${matches.length}`);
+});
+
+test("archimedes view: beaker label is OVERFLOW BEAKER (no h2)", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  const texts = Array.from(boardSvg.querySelectorAll("text")).map((t) => String(t.textContent));
+  assert.ok(texts.includes("OVERFLOW BEAKER"), "OVERFLOW BEAKER label missing");
+  assert.ok(!texts.some((t) => t.includes("h₂")), "h2 label should be gone");
+  // loupe title
+  assert.ok(texts.includes("SPRING SCALE"), "SPRING SCALE title missing");
+  view.destroy();
+});
+
+test("archimedes view: block lowers downward as immersion increases", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  function blockY() {
+    const rects = Array.from(boardSvg.querySelectorAll("rect"));
+    const b = rects.find((r) => r.getAttribute("width") === "44" && r.getAttribute("height") === "56");
+    return Number(b.getAttribute("y"));
+  }
+  view.render(state, null);
+  const y0 = blockY();
+  const state2 = { ...state, weightWaterN: 2 };
+  api.getState = () => state2;
+  view.render(state2, null);
+  const y1 = blockY();
+  assert.ok(y1 > y0, `block should lower: ${y0} -> ${y1}`);
+  // submerged: topY > surface(320)+? at full immersion (ww near 0)
+  const state3 = { ...state, weightWaterN: 0.1 };
+  api.getState = () => state3;
+  view.render(state3, null);
+  const yFull = blockY();
+  assert.ok(yFull > 320, `full immersion block topY should be > 320, got ${yFull}`);
+  view.destroy();
+});
+
+test("archimedes view: touchingBottom seats block on beaker floor (414)", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 1, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  const rects = Array.from(boardSvg.querySelectorAll("rect"));
+  const b = rects.find((r) => r.getAttribute("width") === "44" && r.getAttribute("height") === "56");
+  assert.equal(Number(b.getAttribute("y")), 414);
+  view.destroy();
+});
+
+test("archimedes view: handle lowers downward as immersion increases", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Immersion depth");
+  view.render(state, null);
+  const y0 = Number(String(handle.getAttribute("transform")).match(/translate\([^,]+,\s*([^)]+)\)/)[1]);
+  const state2 = { ...state, weightWaterN: 2 };
+  api.getState = () => state2;
+  view.render(state2, null);
+  const y1 = Number(String(handle.getAttribute("transform")).match(/translate\([^,]+,\s*([^)]+)\)/)[1]);
+  assert.ok(y1 > y0, `handle should lower: ${y0} -> ${y1}`);
+  view.destroy();
+});
+
+test("archimedes view: cord attached to moving arm (x=420) and block top", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  const lines = Array.from(boardSvg.querySelectorAll("line"));
+  // cord: copper stroke, vertical
+  const cord = lines.find((l) => l.getAttribute("stroke") === "var(--inst-copper)" && l.getAttribute("x1") === l.getAttribute("x2"));
+  assert.ok(cord, "cord missing");
+  const cx = Number(cord.getAttribute("x1"));
+  assert.equal(cx, 420);
+  // arm: bezel stroke, x2=430
+  const arm = lines.find((l) => l.getAttribute("stroke") === "var(--inst-bezel)" && l.getAttribute("stroke-width") === "4");
+  assert.ok(arm, "arm missing");
+  const ax1 = Number(arm.getAttribute("x1"));
+  const ax2 = Number(arm.getAttribute("x2"));
+  assert.ok(ax1 <= cx && cx <= ax2, `cord x ${cx} not within arm [${ax1},${ax2}]`);
+  // lockstep y
+  const armY = Number(arm.getAttribute("y1"));
+  assert.equal(Number(cord.getAttribute("y1")), armY);
+  const rects = Array.from(boardSvg.querySelectorAll("rect"));
+  const block = rects.find((r) => r.getAttribute("width") === "44" && r.getAttribute("height") === "56");
+  assert.equal(Number(cord.getAttribute("y2")), Number(block.getAttribute("y")));
+  view.destroy();
+});
+
+test("archimedes view: keydown ArrowDown increases immersion (decreases W)", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  let dispatched = null;
+  const api = {
+    getState: () => state,
+    dispatch: (a) => { dispatched = a; if (a && a.type === "set" && a.key) state[a.key] = a.value; },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Immersion depth");
+  const listeners = handle._listeners;
+  const before = state.weightWaterN;
+  for (const fn of listeners.get("keydown") || []) fn({ key: "ArrowDown", preventDefault() {} });
+  assert.ok(dispatched && dispatched.type === "set");
+  assert.ok(state.weightWaterN < before, `ArrowDown should decrease W: ${state.weightWaterN} vs ${before}`);
+  view.destroy();
+});
+
+test("archimedes view: pointer drag downward increases immersion", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = {
+    getState: () => state,
+    dispatch: (a) => { if (a && a.type === "set" && a.key) state[a.key] = a.value; },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Immersion depth");
+  const listeners = handle._listeners;
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  boardSvg.getBoundingClientRect = () => ({ top: 0, height: 560, left: 0, width: 960 });
+  for (const fn of listeners.get("pointerdown") || []) fn({ pointerId: 1, preventDefault() {} });
+  const before = state.weightWaterN;
+  for (const fn of listeners.get("pointermove") || []) fn({ clientY: 400 });
+  assert.ok(state.weightWaterN < before, `drag down should decrease W: ${state.weightWaterN} vs ${before}`);
+  view.destroy();
+});
+
+test("archimedes view: spring scale title in loupe", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const boardSvg = container.querySelector('svg[aria-label="Archimedes buoyancy 960 by 560 bench board"]');
+  const texts = Array.from(boardSvg.querySelectorAll("text")).map((t) => String(t.textContent));
+  assert.ok(texts.includes("SPRING SCALE"));
+  view.destroy();
+});
+
+test("archimedes view: fault draws clipped, no fillText, destroy drops listeners", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  globalThis.__roDisconnects = 0;
+  globalThis.__rafCanceled = 0;
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 1, spoutNotPrimed: 1 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  ctx._clipCalls = 0;
+  ctx._fillTextCalls = 0;
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  const runFrame = (ts) => { const batch = queue.splice(0); for (const cb of batch) { try { cb(ts); } catch (_) {} } };
+  runFrame(t0 + 100);
+  runFrame(t0 + 600);
+  assert.ok(ctx._clipCalls >= 2, "clip should be called (liquid + fault)");
+  assert.equal(ctx._fillTextCalls, 0, "no ctx.fillText");
+  const handle = Array.from(container.querySelectorAll("[data-interactive-handle]")).find((h) => h.getAttribute("aria-label") === "Immersion depth");
+  view.destroy();
+  const afterL = (handle._listeners.get("pointerdown") || []).length + (handle._listeners.get("keydown") || []).length;
+  assert.equal(afterL, 0, "listeners should be removed");
+  assert.ok(globalThis.__roDisconnects > 0);
+  assert.ok(globalThis.__rafCanceled > 0);
+});
+
+test("archimedes view: canvas shimmer differs across frames", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/view.js");
+  const state = { weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000, touchingBottom: 0, spoutNotPrimed: 0 };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  const frameCalls = [];
+  let cur = null;
+  const origLineTo = ctx.lineTo.bind(ctx);
+  ctx.lineTo = (...a) => { if (cur) cur.push(a.slice()); origLineTo(...a); };
+  const queue = globalThis.__rafQueue;
+  const t0 = performance.now();
+  // frame 1
+  cur = [];
+  frameCalls.push(cur);
+  let batch = queue.splice(0);
+  for (const cb of batch) { try { cb(t0 + 100); } catch (_) {} }
+  // frame 2 (newly scheduled)
+  cur = [];
+  frameCalls.push(cur);
+  batch = queue.splice(0);
+  for (const cb of batch) { try { cb(t0 + 600); } catch (_) {} }
+  view.destroy();
+  assert.ok(frameCalls.length === 2);
+  assert.ok(frameCalls[0].length > 0, "frame1 should draw");
+  assert.ok(frameCalls[1].length > 0, "frame2 should draw");
+  // shimmer y values should differ due to time-dependent sin
+  const sig1 = JSON.stringify(frameCalls[0]);
+  const sig2 = JSON.stringify(frameCalls[1]);
+  assert.notEqual(sig1, sig2, "frames should differ");
+});
+
+test("archimedes spec: worked_examples >= 2 and no ? placeholders", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  assert.ok(Array.isArray(spec.worked_examples) && spec.worked_examples.length >= 2);
+  const blob = JSON.stringify(spec.worked_examples);
+  assert.ok(!blob.includes("?"), "worked_examples contains ? placeholder");
+});
+
+test("archimedes view: uniform non-16:9 scaling present", async () => {
+  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
+  assert.ok(src.includes("Math.min(cssW / 960, cssH / 560)"), "uniform scaling missing");
 });

@@ -118,7 +118,7 @@ export function mount(container, api) {
       beakerLabel.setAttribute("x", beakerX + beakerW / 2); beakerLabel.setAttribute("y", beakerY + beakerH + 22);
       beakerLabel.setAttribute("fill", "var(--text-secondary)"); beakerLabel.setAttribute("font-size", "12");
       beakerLabel.setAttribute("font-family", "var(--font-mono)"); beakerLabel.setAttribute("text-anchor", "middle");
-      beakerLabel.textContent = "BEAKER SURFACE (h₂)";
+      beakerLabel.textContent = "OVERFLOW BEAKER";
       boardSvg.append(beakerLabel);
 
       // retort stand
@@ -144,7 +144,7 @@ export function mount(container, api) {
       // suspension arm
       const arm = document.createElementNS(SVG_NS, "line");
       arm.setAttribute("x1", standX + 4); arm.setAttribute("y1", "90");
-      arm.setAttribute("x2", standX + 60); arm.setAttribute("y2", "90");
+      arm.setAttribute("x2", "430"); arm.setAttribute("y2", "90");
       arm.setAttribute("stroke", "var(--inst-bezel)"); arm.setAttribute("stroke-width", "4");
       boardSvg.append(arm);
 
@@ -247,6 +247,14 @@ export function mount(container, api) {
       hairline.setAttribute("stroke", "var(--accent-fault)"); hairline.setAttribute("stroke-width", "1");
       loupeG.append(hairline);
 
+      const loupeTitle = document.createElementNS(SVG_NS, "text");
+      loupeTitle.setAttribute("x", loupeCx); loupeTitle.setAttribute("y", loupeCy - loupeR - 6);
+      loupeTitle.setAttribute("fill", "var(--text-secondary)"); loupeTitle.setAttribute("font-size", "10");
+      loupeTitle.setAttribute("font-family", "var(--font-mono)"); loupeTitle.setAttribute("text-anchor", "middle");
+      loupeTitle.setAttribute("font-weight", "600");
+      loupeTitle.textContent = "SPRING SCALE";
+      loupeG.append(loupeTitle);
+
       const loupeReadout = document.createElementNS(SVG_NS, "text");
       loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 18);
       loupeReadout.setAttribute("fill", "var(--inst-ink)"); loupeReadout.setAttribute("font-size", "10");
@@ -294,24 +302,33 @@ export function mount(container, api) {
       function updateBench(state) {
         const derived = evaluate(state);
         const imm = immersionFraction(state);
-        // block position
-        const waterY = 320;
+        const touching = Boolean(state.touchingBottom);
+        // block position (downward immersion as imm increases)
         const blockH = 56;
         const blockX = 398;
-        const topY = waterY - 20 - imm * (waterY - 120);
+        const topY0 = 252; // in air, just above surface
+        const topY1 = 330; // fully submerged inside liquid
+        let topY = topY0 + imm * (topY1 - topY0);
+        if (touching) topY = 470 - blockH; // flush on beaker floor
         block.setAttribute("x", String(blockX));
         block.setAttribute("y", String(topY));
-        cord.setAttribute("x1", String(blockX + 22));
-        cord.setAttribute("y1", String(90));
-        cord.setAttribute("x2", String(blockX + 22));
+        const cordX = blockX + 22;
+        const handleY = 100 + imm * 300;
+        const armY = handleY;
+        cord.setAttribute("x1", String(cordX));
+        cord.setAttribute("y1", String(armY));
+        cord.setAttribute("x2", String(cordX));
         cord.setAttribute("y2", String(topY));
-        blockLabel.setAttribute("x", String(blockX + 22));
+        blockLabel.setAttribute("x", String(cordX));
         blockLabel.setAttribute("y", String(topY + blockH + 14));
         blockLabel.textContent = `m = ${(state.weightAirN / 9.8).toFixed(2)} kg`;
 
         // handle on stand shaft
-        const handleY = 100 + (1 - imm) * 300;
         handleG.setAttribute("transform", `translate(${standX}, ${handleY})`);
+
+        // suspension arm moves in lockstep with handle
+        arm.setAttribute("y1", String(armY));
+        arm.setAttribute("y2", String(armY));
 
         // labels
         wAirLabel.textContent = `W_air = ${(state.weightAirN || 0).toFixed(1)} N`;
@@ -391,8 +408,8 @@ export function mount(container, api) {
 
       const keyHandler = (e) => {
         let delta = 0;
-        if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = -0.1;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = 0.1;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = 0.1;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -0.1;
         if (delta !== 0) {
           e.preventDefault();
           setW(currentW + delta);
@@ -415,11 +432,10 @@ export function mount(container, api) {
         ctx.scale(scale, scale);
 
         const state = api.getState();
-        const derived = evaluate(state);
         const imm = immersionFraction(state);
         const t = (elapsed || 0) / 1000;
-        const waterY = 320;
         const beakerX = 300, beakerW = 220;
+        const beakerY = 260, beakerH = 210;
         const baseWaterY = 320;
         const rise = imm * 24;
         const surfaceY = baseWaterY - rise;
@@ -458,7 +474,11 @@ export function mount(container, api) {
         }
         ctx.globalAlpha = 1;
 
-        // fault visual
+        // fault visual (clipped to beaker interior)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(beakerX + 2, beakerY, beakerW - 4, beakerH);
+        ctx.clip();
         if (state.touchingBottom) {
           ctx.save();
           ctx.globalAlpha = 0.4;
@@ -473,6 +493,7 @@ export function mount(container, api) {
           ctx.fillRect(beakerX + beakerW - 6, beakerY + 40, 12, beakerH - 80);
           ctx.restore();
         }
+        ctx.restore();
 
         ctx.restore();
       }, { animate: true });
@@ -500,11 +521,6 @@ export function mount(container, api) {
         destroy() {
           try { canvasLifecycle.destroy(); } catch (_) {}
           try { roDisconnect(); } catch (_) {}
-          try { handleG.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
-          try { handleG.removeEventListener("pointermove", onPointerMove); } catch (_) {}
-          try { handleG.removeEventListener("pointerup", onPointerUp); } catch (_) {}
-          try { handleG.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
-          try { handleG.removeEventListener("keydown", keyHandler); } catch (_) {}
           for (const cleanup of listeners.splice(0)) { try { cleanup(); } catch (_) {} }
           try { springBalance.destroy(); } catch (_) {}
         }
