@@ -193,7 +193,7 @@ export function mount(container, api) {
 
       // fault badge (outside beaker)
       const faultBadge = document.createElementNS(SVG_NS, "text");
-      faultBadge.setAttribute("x", "480"); faultBadge.setAttribute("y", "500");
+      faultBadge.setAttribute("x", "480"); faultBadge.setAttribute("y", "542");
       faultBadge.setAttribute("fill", "var(--accent-fault)"); faultBadge.setAttribute("font-size", "12");
       faultBadge.setAttribute("font-weight", "700"); faultBadge.setAttribute("text-anchor", "middle");
       faultBadge.textContent = "";
@@ -219,9 +219,9 @@ export function mount(container, api) {
       msBarrel.setAttribute("fill", "var(--inst-bezel)"); msBarrel.setAttribute("stroke", "var(--inst-bezel-light)"); msBarrel.setAttribute("stroke-width", "1.5");
       boardSvg.append(msBarrel);
       const msLabel = document.createElementNS(SVG_NS, "text");
-      msLabel.setAttribute("x", "660"); msLabel.setAttribute("y", "110");
+      msLabel.setAttribute("x", "688"); msLabel.setAttribute("y", "110");
       msLabel.setAttribute("fill", "var(--text-secondary)"); msLabel.setAttribute("font-size", "11");
-      msLabel.setAttribute("font-family", "var(--font-mono)"); msLabel.setAttribute("text-anchor", "middle");
+      msLabel.setAttribute("font-family", "var(--font-mono)"); msLabel.setAttribute("text-anchor", "end");
       msLabel.textContent = "TRAVELLING MICROSCOPE";
       boardSvg.append(msLabel);
 
@@ -283,7 +283,7 @@ export function mount(container, api) {
       loupeG.append(hairline);
 
       const loupeReadout = document.createElementNS(SVG_NS, "text");
-      loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 12);
+      loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 18);
       loupeReadout.setAttribute("fill", "var(--inst-ink)"); loupeReadout.setAttribute("font-size", "11");
       loupeReadout.setAttribute("font-family", "var(--font-mono)"); loupeReadout.setAttribute("text-anchor", "middle");
       loupeReadout.textContent = "h = 0.00 cm";
@@ -365,7 +365,7 @@ export function mount(container, api) {
           loupeScaleG.append(tick);
           if (isMajor) {
             const lbl = document.createElementNS(SVG_NS, "text");
-            lbl.setAttribute("x", String(loupeCx + 20)); lbl.setAttribute("y", String(y + 3));
+            lbl.setAttribute("x", String(loupeCx + 22)); lbl.setAttribute("y", String(y + 3));
             lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
             lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "start");
             lbl.textContent = value.toFixed(1);
@@ -400,7 +400,6 @@ export function mount(container, api) {
         const cm = 1 + (svgY - 200) / 200 * 9;
         setH(cm);
         const state = api.getState();
-        const derived = evaluate(state);
         updateMeniscus(state.capillaryRiseCm, state.contactAngleDeg, state.greasy, state.airBubble, state.capillaryRadiusMm);
         microscope.render({ focus: state.capillaryRiseCm * 10 });
       }
@@ -409,10 +408,6 @@ export function mount(container, api) {
         handleG.style.cursor = "grab";
         try { handleG.releasePointerCapture(e.pointerId); } catch (_) {}
       }
-      // removed duplicate binding
-      // removed duplicate binding
-      // removed duplicate binding
-      // removed duplicate binding
       listen(handleG, "pointerdown", onPointerDown);
       listen(handleG, "pointermove", onPointerMove);
       listen(handleG, "pointerup", onPointerUp);
@@ -426,19 +421,17 @@ export function mount(container, api) {
           e.preventDefault();
           setH(currentH + delta);
           const state = api.getState();
-          const derived = evaluate(state);
           updateMeniscus(state.capillaryRiseCm, state.contactAngleDeg, state.greasy, state.airBubble, state.capillaryRadiusMm);
           microscope.render({ focus: state.capillaryRiseCm * 10 });
           api.playSound("click");
         }
       };
-      // removed duplicate binding
       listen(handleG, "keydown", keyHandler);
 
       // canvas
       const canvasLifecycle = withCanvasLifecycle(canvas, (cvs, cssW, cssH, elapsed) => {
         const surface = prepareCanvasFrame(cvs, cssW, cssH);
-        const { ctx, width, height } = surface;
+        const { ctx } = surface;
         const scale = Math.min(cssW / 960, cssH / 560);
         const ox = (cssW - 960 * scale) / 2;
         const oy = (cssH - 560 * scale) / 2;
@@ -447,7 +440,6 @@ export function mount(container, api) {
         ctx.scale(scale, scale);
 
         const state = api.getState();
-        const derived = evaluate(state);
         const cm = state.capillaryRiseCm;
         const theta = state.contactAngleDeg;
         const greasy = state.greasy;
