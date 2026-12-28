@@ -1,5 +1,4 @@
 // Pure 2D SVG + HiDPI Canvas view for the Class 11 Stokes viscosity lab.
-import { svgRoot, rect, line, circle, path, text, group } from "../../../instruments/instrument_utils.js";
 import { mountScrewGauge, mountDigitalStopwatch } from "../../../instruments/mechanics/instruments.js";
 import { mountPhysicsLab } from "../../../instruments/physics/view.js";
 import { physicsPrimerDiagram } from "../../../instruments/physics/primers.js";
@@ -79,6 +78,7 @@ export function mount(container, api) {
       const BOTTOM = 470;
       const TRAVEL = BOTTOM - TOP;
       const TUBE_R = 55;
+      const PX_PER_CM = TRAVEL / 20; // 20 cm total travel
 
       // liquid fill rect (amber glycerine) inside tube
       const liquidRect = document.createElementNS(SVG_NS, "rect");
@@ -111,20 +111,20 @@ export function mount(container, api) {
 
       // top drop guide
       const guide = document.createElementNS(SVG_NS, "line");
-      guide.setAttribute("x1", CX); guide.setAttribute("y1", "30");
+      guide.setAttribute("x1", CX); guide.setAttribute("y1", "58");
       guide.setAttribute("x2", CX); guide.setAttribute("y2", TOP - 2);
       guide.setAttribute("stroke", "var(--inst-brass)"); guide.setAttribute("stroke-width", "2");
       guide.setAttribute("stroke-dasharray", "4 3");
       boardSvg.append(guide);
       const guideDot = document.createElementNS(SVG_NS, "circle");
-      guideDot.setAttribute("cx", CX); guideDot.setAttribute("cy", "24");
+      guideDot.setAttribute("cx", CX); guideDot.setAttribute("cy", "52");
       guideDot.setAttribute("r", "6");
       guideDot.setAttribute("fill", "var(--inst-brass)"); guideDot.setAttribute("stroke", "var(--inst-bezel)"); guideDot.setAttribute("stroke-width", "2");
       boardSvg.append(guideDot);
 
       // title
       const title = document.createElementNS(SVG_NS, "text");
-      title.setAttribute("x", CX); title.setAttribute("y", "24");
+      title.setAttribute("x", CX); title.setAttribute("y", "20");
       title.setAttribute("fill", "var(--text-primary)"); title.setAttribute("font-size", "15");
       title.setAttribute("font-weight", "650"); title.setAttribute("text-anchor", "middle");
       title.textContent = "STOKES VISCOSITY TUBE";
@@ -168,7 +168,7 @@ export function mount(container, api) {
       hLabel.textContent = "h";
       boardSvg.append(hLabel);
 
-      // fault badge (top area, clear of cylinder)
+      // fault badge (bottom area, clear of cylinder)
       const faultBadge = document.createElementNS(SVG_NS, "text");
       faultBadge.setAttribute("x", CX); faultBadge.setAttribute("y", "520");
       faultBadge.setAttribute("fill", "var(--accent-fault)"); faultBadge.setAttribute("font-size", "12");
@@ -183,7 +183,7 @@ export function mount(container, api) {
       vtReadout.setAttribute("font-family", "var(--font-mono)"); vtReadout.setAttribute("text-anchor", "middle");
       boardSvg.append(vtReadout);
 
-      // interactive handle (Upper Mark A collar)
+      // interactive handle (side collar on right of tube, off ball centerline)
       const handleG = document.createElementNS(SVG_NS, "g");
       handleG.setAttribute("data-interactive-handle", "");
       handleG.setAttribute("tabindex", "0");
@@ -205,15 +205,22 @@ export function mount(container, api) {
       handleLabel.setAttribute("font-weight", "700"); handleLabel.setAttribute("text-anchor", "middle");
       handleLabel.textContent = "MARK A";
       handleG.append(handleLabel);
+      // horizontal reference line connecting handle to tube centerline
+      const handleLine = document.createElementNS(SVG_NS, "line");
+      handleLine.setAttribute("x1", "-100"); handleLine.setAttribute("y1", "0");
+      handleLine.setAttribute("x2", "0"); handleLine.setAttribute("y2", "0");
+      handleLine.setAttribute("stroke", "var(--accent-primary)"); handleLine.setAttribute("stroke-width", "1.2");
+      handleLine.setAttribute("stroke-dasharray", "3 3");
+      handleG.append(handleLine);
       boardSvg.append(handleG);
 
-      // loupe
+      // loupe (r=115, right panel, light face)
       const loupeG = document.createElementNS(SVG_NS, "g");
       loupeG.setAttribute("data-loupe", "true");
       loupeG.setAttribute("data-loupe-value", "");
-      const loupeR = 100;
-      const loupeCx = 840;
-      const loupeCy = 150;
+      const loupeR = 115;
+      const loupeCx = 820;
+      const loupeCy = 280;
       const clipId = `stokes-loupe-clip-${Math.random().toString(36).slice(2)}`;
       const defs = document.createElementNS(SVG_NS, "defs");
       const clip = document.createElementNS(SVG_NS, "clipPath");
@@ -226,7 +233,7 @@ export function mount(container, api) {
 
       const loupeBg = document.createElementNS(SVG_NS, "circle");
       loupeBg.setAttribute("cx", loupeCx); loupeBg.setAttribute("cy", loupeCy); loupeBg.setAttribute("r", String(loupeR));
-      loupeBg.setAttribute("fill", "var(--bg-panel)"); loupeBg.setAttribute("stroke", "var(--inst-bezel-light)");
+      loupeBg.setAttribute("fill", "var(--inst-face)"); loupeBg.setAttribute("stroke", "var(--inst-bezel-light)");
       loupeBg.setAttribute("stroke-width", "3");
       loupeG.append(loupeBg);
 
@@ -242,7 +249,7 @@ export function mount(container, api) {
 
       const loupeReadout = document.createElementNS(SVG_NS, "text");
       loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 8);
-      loupeReadout.setAttribute("fill", "var(--text-primary)"); loupeReadout.setAttribute("font-size", "11");
+      loupeReadout.setAttribute("fill", "var(--inst-ink)"); loupeReadout.setAttribute("font-size", "11");
       loupeReadout.setAttribute("font-family", "var(--font-mono)"); loupeReadout.setAttribute("text-anchor", "middle");
       loupeReadout.textContent = "d = 0.00 mm";
       loupeG.append(loupeReadout);
@@ -273,58 +280,51 @@ export function mount(container, api) {
         return Math.max(1, Math.min(20, v));
       }
 
-      function updateMarks(state) {
-        const v = (state && state.terminalVelocityCmS) || currentV;
-        currentV = v;
-        const yA = vToMarkY(v);
-        const yB = yA + 90 > BOTTOM - 20 ? BOTTOM - 20 : yA + 90;
-        // ensure B below A
-        const yBf = Math.max(yA + 30, Math.min(BOTTOM - 10, yA + 120));
-        markA.setAttribute("y1", yA); markA.setAttribute("y2", yA);
-        markALabel.setAttribute("y", yA + 4);
-        markB.setAttribute("y1", yBf); markB.setAttribute("y2", yBf);
-        markBLabel.setAttribute("y", yBf + 4);
-        hLine.setAttribute("y1", yA); hLine.setAttribute("y2", yBf);
-        hLabel.setAttribute("y", (yA + yBf) / 2 + 4);
-        hLabel.textContent = `h = ${(yBf - yA).toFixed(0)} px`;
+      function computeFallDistance(yA, yBf) {
+        return Math.max(0.01, (yBf - yA) / (PX_PER_CM * 100));
+      }
 
-        // handle transform
-        handleG.setAttribute("transform", `translate(${CX}, ${yA})`);
-        handleG.setAttribute("aria-valuenow", v.toFixed(1));
-
-        // loupe update
-        const r = (state && state.ballRadiusMm) || 2;
-        const d = r * 2;
+      function updateLoupe(psr, csr, dMm, vtCmS) {
         loupeScaleG.replaceChildren();
-        // draw screw gauge sleeve + thimble ticks
-        const pitch = 0.5;
-        const nDiv = 50;
+        // sleeve pitch scale (horizontal) translated by psr
         const pitchPx = 14;
-        for (let i = 0; i <= 10; i++) {
+        const sleeveOffset = (psr % 1) * pitchPx; // fractional pitch shift
+        const sleeveG = document.createElementNS(SVG_NS, "g");
+        sleeveG.setAttribute("transform", `translate(${-sleeveOffset}, 0)`);
+        for (let i = -2; i <= 12; i++) {
           const px = loupeCx - 60 + i * pitchPx;
           const tick = document.createElementNS(SVG_NS, "line");
           tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - 12);
           tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + 12);
           tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 2 === 0 ? "1.4" : "0.8");
-          loupeScaleG.append(tick);
+          sleeveG.append(tick);
           if (i % 2 === 0) {
             const lbl = document.createElementNS(SVG_NS, "text");
             lbl.setAttribute("x", px); lbl.setAttribute("y", loupeCy + 26);
             lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
             lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
-            lbl.textContent = (i * pitch).toFixed(1);
-            loupeScaleG.append(lbl);
+            const val = ((i) * 0.5) + (psr - (psr % 0.5));
+            lbl.textContent = val.toFixed(1);
+            sleeveG.append(lbl);
           }
         }
-        // thimble vertical ticks
-        for (let i = 0; i < nDiv; i++) {
-          const yy = loupeCy - 40 + i * 1.6;
+        loupeScaleG.append(sleeveG);
+
+        // thimble circular scale (vertical) scrolled by csr
+        const circularTickPx = 2.35;
+        const thimbleOffset = csr * circularTickPx;
+        const thimbleG = document.createElementNS(SVG_NS, "g");
+        thimbleG.setAttribute("transform", `translate(0, ${-thimbleOffset})`);
+        for (let i = 0; i < 50; i++) {
+          const yy = loupeCy - 40 + i * circularTickPx;
           const t = document.createElementNS(SVG_NS, "line");
           t.setAttribute("x1", loupeCx - 8); t.setAttribute("y1", yy);
           t.setAttribute("x2", loupeCx + (i % 5 === 0 ? 14 : 10)); t.setAttribute("y2", yy);
           t.setAttribute("stroke", "var(--inst-ink)"); t.setAttribute("stroke-width", i % 5 === 0 ? "1.2" : "0.7");
-          loupeScaleG.append(t);
+          thimbleG.append(t);
         }
+        loupeScaleG.append(thimbleG);
+
         // datum line
         const datum = document.createElementNS(SVG_NS, "line");
         datum.setAttribute("x1", loupeCx - 70); datum.setAttribute("y1", loupeCy);
@@ -332,12 +332,30 @@ export function mount(container, api) {
         datum.setAttribute("stroke", "var(--accent-amber)"); datum.setAttribute("stroke-width", "1.5");
         loupeScaleG.append(datum);
 
-        loupeReadout.textContent = `d = ${d.toFixed(2)} mm  ·  v_t = ${v.toFixed(1)} cm/s`;
-        loupeG.setAttribute("data-loupe-value", d.toFixed(2));
+        loupeReadout.textContent = `d = ${dMm.toFixed(2)} mm\nvₜ = ${vtCmS.toFixed(1)} cm/s`;
+        // two-line via tspan? keep single line compact
+        loupeReadout.textContent = `d = ${dMm.toFixed(2)} mm  ·  vₜ = ${vtCmS.toFixed(1)} cm/s`;
+        loupeG.setAttribute("data-loupe-value", dMm.toFixed(2));
+      }
 
-        vtReadout.textContent = `v_t = ${v.toFixed(1)} cm/s  ·  r = ${r.toFixed(1)} mm  ·  η = ${((state && state.viscosityPaS) || 0).toFixed(4)} Pa·s`;
+      function updateMarks(state) {
+        const v = (state && state.terminalVelocityCmS) || currentV;
+        currentV = v;
+        const yA = vToMarkY(v);
+        const yBf = Math.max(yA + 30, Math.min(BOTTOM - 10, yA + 120));
+        markA.setAttribute("y1", yA); markA.setAttribute("y2", yA);
+        markALabel.setAttribute("y", yA + 4);
+        markB.setAttribute("y1", yBf); markB.setAttribute("y2", yBf);
+        markBLabel.setAttribute("y", yBf + 4);
+        hLine.setAttribute("y1", yA); hLine.setAttribute("y2", yBf);
+        hLabel.setAttribute("y", (yA + yBf) / 2 + 4);
+        const fallDistanceM = computeFallDistance(yA, yBf);
+        const fallDistanceCm = fallDistanceM * 100;
+        hLabel.textContent = `h = ${fallDistanceCm.toFixed(1)} cm`;
 
-        // fault badge updated in renderBoard using derived.faults
+        // handle transform (side collar, off centerline)
+        handleG.setAttribute("transform", `translate(${CX + TUBE_R + 28}, ${yA})`);
+        handleG.setAttribute("aria-valuenow", v.toFixed(1));
       }
 
       // pointer events
@@ -410,16 +428,21 @@ export function mount(container, api) {
         }
         ctx.globalAlpha = 1;
 
-        // mark lines (canvas highlight)
+        // clip to tube interior
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(CX - TUBE_R, TOP, TUBE_R * 2, TRAVEL);
+        ctx.clip();
+
         // animated sphere
         const speedPxPerS = v * 4;
         const t = (elapsed || 0) / 1000;
-        // transient acceleration into terminal velocity
         const tau = 0.6;
         const dist = speedPxPerS * (t - tau * (1 - Math.exp(-t / tau)));
         const cycle = TRAVEL - 20;
         const y = TOP + 10 + (dist % cycle);
         const ballRpx = r * 3;
+        const ballX = wall ? CX + (TUBE_R - ballRpx - 6) : CX;
 
         // wake rings
         ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
@@ -429,34 +452,37 @@ export function mount(container, api) {
           const ringY = y - 18 - k * 12;
           if (ringY > TOP) {
             ctx.beginPath();
-            ctx.ellipse(CX, ringY, ballRpx + 4 + k * 3, 3, 0, 0, Math.PI * 2);
+            ctx.ellipse(ballX, ringY, ballRpx + 4 + k * 3, 3, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
         }
         ctx.globalAlpha = 1;
 
+        // wall proximity highlight
+        if (wall) {
+          ctx.fillStyle = getCssVar("--accent-fault", "");
+          ctx.globalAlpha = 0.12;
+          ctx.fillRect(CX + TUBE_R - 12, TOP, 12, TRAVEL);
+          ctx.globalAlpha = 1;
+        }
+
         // sphere
         ctx.fillStyle = getCssVar("--inst-brass", "");
         ctx.beginPath();
-        ctx.arc(CX, y, ballRpx, 0, Math.PI * 2);
+        ctx.arc(ballX, y, ballRpx, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = getCssVar("--inst-ink", "");
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // mark crossing highlight: if sphere near mark A/B
-        // fault cue
-        if (wall || tooEarly) {
-          ctx.fillStyle = getCssVar("--accent-fault", "");
-          ctx.globalAlpha = 0.18;
-          ctx.fillRect(CX - TUBE_R, TOP, TUBE_R * 2, TRAVEL);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = getCssVar("--accent-fault", "");
-          ctx.font = "bold 12px monospace";
-          ctx.textAlign = "center";
-          if (wall) ctx.fillText("WALL EFFECT", CX, TOP + 20);
-          if (tooEarly) ctx.fillText("BEFORE TERMINAL v", CX, TOP + 36);
-        }
+        ctx.restore(); // clip
+
+        // bench base / stand
+        ctx.fillStyle = getCssVar("--inst-wood", "");
+        ctx.fillRect(CX - TUBE_R - 20, BOTTOM, TUBE_R * 2 + 40, 12);
+        ctx.strokeStyle = getCssVar("--inst-bezel", "");
+        ctx.lineWidth = 1;
+        ctx.strokeRect(CX - TUBE_R - 20, BOTTOM, TUBE_R * 2 + 40, 12);
 
         ctx.restore();
       };
@@ -479,25 +505,31 @@ export function mount(container, api) {
       // initial
       updateMarks(initial);
 
-      let previousFaultSignature = "";
-
-      function syncControls(state) {
-        // handled by mountPhysicsLab
-      }
+      let previousFaultSignature = null;
+      let initialRenderDone = false;
 
       function renderBoard(state, derived) {
         updateMarks(state);
         const faults = (derived && derived.faults) || [];
         faultBadge.textContent = faults.length ? faults[0].code.toUpperCase().replaceAll("_", " ") : "";
-        // edge-triggered fault feedback
-        const critical = faults.find((f) => f.severity === "critical");
-        // warnings are not critical but wall/tooEarly are warnings; still toast once
         const sig = faults.map((f) => f.code).join("|");
-        if (sig && sig !== previousFaultSignature) {
+        if (initialRenderDone && sig && sig !== previousFaultSignature) {
           api.playSound("fault");
           if (faults.length) api.showToast(faults[0].message, true);
         }
         previousFaultSignature = sig;
+        initialRenderDone = true;
+
+        // loupe update
+        const r = (state && state.ballRadiusMm) || 2;
+        const d = r * 2;
+        const v = (state && state.terminalVelocityCmS) || currentV;
+        const totalDivs = Math.round(d / 0.01);
+        const psr = Math.floor(totalDivs / 50) * 0.5;
+        const csr = totalDivs % 50;
+        updateLoupe(psr, csr, d, v);
+
+        vtReadout.textContent = `v_t = ${v.toFixed(1)} cm/s  ·  r = ${r.toFixed(1)} mm  ·  η = ${(derived && derived.viscosityPaS != null ? derived.viscosityPaS : 0).toFixed(4)} Pa·s`;
       }
 
       return {
@@ -505,13 +537,17 @@ export function mount(container, api) {
         render(state, derived) {
           // Screw gauge reads the ball diameter d = 2r (mm) using pitch 0.5 mm / LC 0.01 mm.
           const dMm = (state.ballRadiusMm || 0) * 2;
-          const psr = Math.floor(dMm / 0.5);
-          const csr = Math.round((dMm - psr * 0.5) / 0.01);
-          screwGauge.render({ pitchReading: psr, circularDivision: Math.max(0, Math.min(49, csr)) });
-          // stopwatch shows fall time t = h / v_t for h = 0.1 m (10 cm) between timing marks.
-          const vMs = (state.terminalVelocityCmS || 5) / 100;
-          const fallTime = 0.1 / vMs;
-          stopwatch.render({ timeS: fallTime, running: !state.measuredTooEarly });
+          const totalDivs = Math.round(dMm / 0.01);
+          const pitchCount = Math.floor(dMm / 0.5);
+          const csr = totalDivs % 50;
+          screwGauge.render({ pitchReading: pitchCount, circularDivision: Math.max(0, Math.min(49, csr)) });
+          // stopwatch shows fall time t = h / v_t for live Mark A-B span.
+          const yA = vToMarkY((state && state.terminalVelocityCmS) || currentV);
+          const yBf = Math.max(yA + 30, Math.min(BOTTOM - 10, yA + 120));
+          const fallDistanceM = computeFallDistance(yA, yBf);
+          const vMs = ((state && state.terminalVelocityCmS) || 5) / 100;
+          const fallTime = fallDistanceM / vMs;
+          stopwatch.render({ timeS: fallTime, running: !(state && state.measuredTooEarly) });
           renderBoard(state, derived);
         },
         destroy() {
@@ -519,8 +555,8 @@ export function mount(container, api) {
           try { roDisconnect && roDisconnect(); } catch (_) {}
           try { handleG.removeEventListener("pointerdown", onPointerDown); } catch (_) {}
           try { handleG.removeEventListener("pointermove", onPointerMove); } catch (_) {}
-          try { handleG.removeEventListener("pointerup", onPointerUp); } catch (_) {}
           try { handleG.removeEventListener("pointercancel", onPointerUp); } catch (_) {}
+          try { handleG.removeEventListener("pointerup", onPointerUp); } catch (_) {}
           try { handleG.removeEventListener("keydown", keyHandler); } catch (_) {}
           for (const inst of instruments) { try { inst.destroy(); } catch (_) {} }
         }
@@ -528,3 +564,4 @@ export function mount(container, api) {
     }
   });
 }
+

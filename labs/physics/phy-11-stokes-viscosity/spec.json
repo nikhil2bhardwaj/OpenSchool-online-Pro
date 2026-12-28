@@ -119,10 +119,10 @@
       "steps": [
         "Stokes' law gives v_t = 2r²(ρ − σ)g / (9η), so r² / v_t = 9η / [2(ρ − σ)g] = constant.",
         "r_A² / v_tA = (2 mm)² / (5 cm/s) = 4 / 5 = 0.80 mm²·s/cm.",
-        "For ball B: v_tD = v_tA × (r_B / r_A)² = 5 × (3/2)² = 5 × 2.25 = 11.25 cm/s.",
+        "For ball B: v_tB = v_tA × (r_B / r_A)² = 5 × (3/2)² = 5 × 2.25 = 11.25 cm/s.",
         "Ladenburg wall correction: if the tube radius R is not ≫ r, apply v_corrected = v_t (1 − 2.104 r/R + ...)."
       ],
-      "final_answer": "v_tD = 11.25 cm/s; r²/v_t stays constant for the same liquid"
+      "final_answer": "v_tB = 11.25 cm/s; r²/v_t stays constant for the same liquid"
     }
   ],
   "faults": [
