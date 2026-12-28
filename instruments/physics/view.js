@@ -257,6 +257,7 @@ export function mountPhysicsLab(container, api, config) {
     destroy() {
       for (const cleanup of listeners.splice(0)) cleanup();
       for (const item of items) item.destroy?.();
+      if (typeof setup.destroy === "function") setup.destroy();
       style.remove();
       root.remove();
     }

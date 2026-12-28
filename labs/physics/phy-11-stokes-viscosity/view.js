@@ -20,6 +20,14 @@ export function primerDiagram() {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+export function computeScrewGaugeReading(dMm) {
+  const totalDivs = Math.round(Math.max(0, dMm) / 0.01);
+  const pitchCount = Math.floor(totalDivs / 50);
+  const psr = pitchCount * 0.5;
+  const csr = totalDivs % 50;
+  return { totalDivs, pitchCount, psr, csr };
+}
+
 export function mount(container, api) {
   return mountPhysicsLab(container, api, {
     id: "phy-11-stokes-viscosity",
@@ -137,7 +145,8 @@ export function mount(container, api) {
       markA.setAttribute("stroke", "var(--accent-primary)"); markA.setAttribute("stroke-width", "2");
       boardSvg.append(markA);
       const markALabel = document.createElementNS(SVG_NS, "text");
-      markALabel.setAttribute("x", CX + TUBE_R + 28); markALabel.setAttribute("y", "4");
+      markALabel.setAttribute("x", CX - TUBE_R - 14); markALabel.setAttribute("y", "4");
+       markALabel.setAttribute("text-anchor", "end");
       markALabel.setAttribute("fill", "var(--accent-primary)"); markALabel.setAttribute("font-size", "12");
       markALabel.setAttribute("font-family", "var(--font-mono)"); markALabel.setAttribute("font-weight", "700");
       markALabel.textContent = "Mark A";
@@ -263,9 +272,6 @@ export function mount(container, api) {
 
       boardSvg.append(loupeG);
 
-      canvasWrap.append(boardSvg, canvas);
-      boardHost.append(canvasWrap);
-
       // state
       let dragging = false;
       let currentV = (initial && initial.terminalVelocityCmS) || 5;
@@ -285,58 +291,67 @@ export function mount(container, api) {
       }
 
       function updateLoupe(psr, csr, dMm, vtCmS) {
-        loupeScaleG.replaceChildren();
-        // sleeve pitch scale (horizontal) translated by psr
-        const pitchPx = 14;
-        const sleeveOffset = (psr % 1) * pitchPx; // fractional pitch shift
-        const sleeveG = document.createElementNS(SVG_NS, "g");
-        sleeveG.setAttribute("transform", `translate(${-sleeveOffset}, 0)`);
-        for (let i = -2; i <= 12; i++) {
-          const px = loupeCx - 60 + i * pitchPx;
-          const tick = document.createElementNS(SVG_NS, "line");
-          tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - 12);
-          tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + 12);
-          tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 2 === 0 ? "1.4" : "0.8");
-          sleeveG.append(tick);
-          if (i % 2 === 0) {
-            const lbl = document.createElementNS(SVG_NS, "text");
-            lbl.setAttribute("x", px); lbl.setAttribute("y", loupeCy + 26);
-            lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
-            lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
-            const val = ((i) * 0.5) + (psr - (psr % 0.5));
-            lbl.textContent = val.toFixed(1);
-            sleeveG.append(lbl);
-          }
-        }
-        loupeScaleG.append(sleeveG);
+         loupeScaleG.replaceChildren();
+         const pitchPx = 14;
+         const sleeveG = document.createElementNS(SVG_NS, "g");
+         for (let step = -2; step <= 2; step++) {
+           const val = psr + step * 0.5;
+           if (val < 0) continue;
+           const px = loupeCx + step * pitchPx;
+           if (px < loupeCx - loupeR + 12 || px > loupeCx + loupeR - 12) continue;
+           const tick = document.createElementNS(SVG_NS, "line");
+           tick.setAttribute("x1", px); tick.setAttribute("y1", loupeCy - 12);
+           tick.setAttribute("x2", px); tick.setAttribute("y2", loupeCy + 12);
+           tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", "1.4");
+           sleeveG.append(tick);
+           const lbl = document.createElementNS(SVG_NS, "text");
+           lbl.setAttribute("x", px); lbl.setAttribute("y", loupeCy + 26);
+           lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
+           lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
+           lbl.textContent = val.toFixed(1);
+           sleeveG.append(lbl);
+         }
+         loupeScaleG.append(sleeveG);
 
-        // thimble circular scale (vertical) scrolled by csr
-        const circularTickPx = 2.35;
-        const thimbleOffset = csr * circularTickPx;
-        const thimbleG = document.createElementNS(SVG_NS, "g");
-        thimbleG.setAttribute("transform", `translate(0, ${-thimbleOffset})`);
-        for (let i = 0; i < 50; i++) {
-          const yy = loupeCy - 40 + i * circularTickPx;
-          const t = document.createElementNS(SVG_NS, "line");
-          t.setAttribute("x1", loupeCx - 8); t.setAttribute("y1", yy);
-          t.setAttribute("x2", loupeCx + (i % 5 === 0 ? 14 : 10)); t.setAttribute("y2", yy);
-          t.setAttribute("stroke", "var(--inst-ink)"); t.setAttribute("stroke-width", i % 5 === 0 ? "1.2" : "0.7");
-          thimbleG.append(t);
-        }
-        loupeScaleG.append(thimbleG);
+         const circularTickPx = 2.35;
+         const stepY = circularTickPx;
+         const thimbleG = document.createElementNS(SVG_NS, "g");
+         for (let delta = -5; delta <= 5; delta++) {
+           const div = ((csr + delta) % 50 + 50) % 50;
+           const y = loupeCy - delta * stepY;
+           const t = document.createElementNS(SVG_NS, "line");
+           t.setAttribute("x1", loupeCx - 8); t.setAttribute("y1", y);
+           t.setAttribute("x2", loupeCx + (div % 5 === 0 ? 14 : 10)); t.setAttribute("y2", y);
+           t.setAttribute("stroke", "var(--inst-ink)"); t.setAttribute("stroke-width", div % 5 === 0 ? "1.2" : "0.7");
+           thimbleG.append(t);
+           if (div % 5 === 0) {
+             const lbl = document.createElementNS(SVG_NS, "text");
+             lbl.setAttribute("x", loupeCx + 18); lbl.setAttribute("y", y + 3);
+             lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "8");
+             lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "start");
+             lbl.textContent = String(div);
+             thimbleG.append(lbl);
+           }
+         }
+         loupeScaleG.append(thimbleG);
 
-        // datum line
-        const datum = document.createElementNS(SVG_NS, "line");
-        datum.setAttribute("x1", loupeCx - 70); datum.setAttribute("y1", loupeCy);
-        datum.setAttribute("x2", loupeCx + 70); datum.setAttribute("y2", loupeCy);
-        datum.setAttribute("stroke", "var(--accent-amber)"); datum.setAttribute("stroke-width", "1.5");
-        loupeScaleG.append(datum);
+         const datum = document.createElementNS(SVG_NS, "line");
+         datum.setAttribute("x1", loupeCx - loupeR + 6); datum.setAttribute("y1", loupeCy);
+         datum.setAttribute("x2", loupeCx + loupeR - 6); datum.setAttribute("y2", loupeCy);
+         datum.setAttribute("stroke", "var(--accent-fault)"); datum.setAttribute("stroke-width", "1.2");
+         loupeScaleG.append(datum);
 
-        loupeReadout.textContent = `d = ${dMm.toFixed(2)} mm\nvₜ = ${vtCmS.toFixed(1)} cm/s`;
-        // two-line via tspan? keep single line compact
-        loupeReadout.textContent = `d = ${dMm.toFixed(2)} mm  ·  vₜ = ${vtCmS.toFixed(1)} cm/s`;
-        loupeG.setAttribute("data-loupe-value", dMm.toFixed(2));
-      }
+         loupeReadout.textContent = "";
+         const t1 = document.createElementNS(SVG_NS, "tspan");
+         t1.setAttribute("x", loupeCx); t1.setAttribute("dy", "0");
+         t1.textContent = `d = ${dMm.toFixed(2)} mm`;
+         const t2 = document.createElementNS(SVG_NS, "tspan");
+         t2.setAttribute("x", loupeCx); t2.setAttribute("dy", "12");
+         t2.textContent = `vₜ = ${vtCmS.toFixed(1)} cm/s`;
+         loupeReadout.append(t1, t2);
+         loupeReadout.setAttribute("y", loupeCy + loupeR - 28);
+         loupeG.setAttribute("data-loupe-value", dMm.toFixed(2));
+       }
 
       function updateMarks(state) {
         const v = (state && state.terminalVelocityCmS) || currentV;
@@ -410,11 +425,9 @@ export function mount(container, api) {
         ctx.scale(scale, scale);
 
         const state = api.getState();
-        const derived = evaluate(state);
         const v = (state && state.terminalVelocityCmS) || 5;
         const r = (state && state.ballRadiusMm) || 2;
         const wall = !!(state && state.wallEffect);
-        const tooEarly = !!(state && state.measuredTooEarly);
 
         // fluid streamlines
         ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
@@ -537,9 +550,7 @@ export function mount(container, api) {
         render(state, derived) {
           // Screw gauge reads the ball diameter d = 2r (mm) using pitch 0.5 mm / LC 0.01 mm.
           const dMm = (state.ballRadiusMm || 0) * 2;
-          const totalDivs = Math.round(dMm / 0.01);
-          const pitchCount = Math.floor(dMm / 0.5);
-          const csr = totalDivs % 50;
+          const { pitchCount, csr } = computeScrewGaugeReading(dMm);
           screwGauge.render({ pitchReading: pitchCount, circularDivision: Math.max(0, Math.min(49, csr)) });
           // stopwatch shows fall time t = h / v_t for live Mark A-B span.
           const yA = vToMarkY((state && state.terminalVelocityCmS) || currentV);
