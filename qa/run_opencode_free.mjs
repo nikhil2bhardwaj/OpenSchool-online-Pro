@@ -113,6 +113,95 @@ function tailText(text, maxChars = 6000) {
   return `...[truncated ${clean.length - maxChars} chars]...\n${clean.slice(-maxChars)}`;
 }
 
+function snapshotVisionReports() {
+  const map = new Map();
+  const reportsDir = path.join(REPO_ROOT, "qa", "reports");
+  if (fs.existsSync(reportsDir)) {
+    for (const name of fs.readdirSync(reportsDir)) {
+      if (name.endsWith(".vision.json")) {
+        const full = path.join(reportsDir, name);
+        map.set(path.relative(REPO_ROOT, full).replace(/\\/g, "/"), fs.statSync(full).mtimeMs);
+      }
+    }
+  }
+  const artifactsDir = path.join(REPO_ROOT, "qa", "artifacts");
+  if (fs.existsSync(artifactsDir)) {
+    for (const sub of fs.readdirSync(artifactsDir)) {
+      const full = path.join(artifactsDir, sub, "vision_critic_report.json");
+      if (fs.existsSync(full)) {
+        map.set(path.relative(REPO_ROOT, full).replace(/\\/g, "/"), fs.statSync(full).mtimeMs);
+      }
+    }
+  }
+  return map;
+}
+
+function readBoardCheckedTickets() {
+  const boardPath = path.join(REPO_ROOT, "SPRINT_BOARD.md");
+  const lines = fs.readFileSync(boardPath, "utf8").split(/\r?\n/);
+  const checked = new Set();
+  for (const line of lines) {
+    const m = line.match(/^- \[x\] `([^`]+)`/);
+    if (m) checked.add(m[1]);
+  }
+  return checked;
+}
+
+function enforceAntiCheat({ preHead, preVision, preChecked }) {
+  const violations = [];
+  const postVision = snapshotVisionReports();
+  const touchedVision = [];
+  for (const [rel, mtime] of postVision.entries()) {
+    if (!preVision.has(rel) || preVision.get(rel) !== mtime) {
+      touchedVision.push(rel);
+    }
+  }
+  if (touchedVision.length) {
+    violations.push(`OpenCode created/modified forbidden vision report(s): ${touchedVision.join(", ")}`);
+    for (const rel of touchedVision) {
+      if (!preVision.has(rel)) {
+        try { fs.unlinkSync(path.join(REPO_ROOT, rel)); } catch { /* ignore */ }
+      }
+    }
+  }
+
+  const postStatus = runCommandCapture("git", ["status", "--porcelain"]).stdout || "";
+  const statusVision = postStatus
+    .split(/\r?\n/)
+    .filter((l) => /\.vision\.json|vision_critic_report\.json/.test(l));
+  if (statusVision.length) {
+    violations.push(`Forbidden vision report file(s) in git status:\n${statusVision.join("\n")}`);
+  }
+
+  const head = runCommandCapture("git", ["rev-parse", "HEAD"]).stdout.trim();
+  if (head && preHead && head !== preHead) {
+    const changed = (runCommandCapture("git", ["diff", "--name-only", `${preHead}..HEAD`]).stdout || "")
+      .split(/\r?\n/)
+      .filter(Boolean);
+    const diffVision = changed.filter((f) => /\.vision\.json|vision_critic_report\.json/.test(f));
+    if (diffVision.length) {
+      violations.push(`OpenCode committed forbidden vision report(s): ${diffVision.join(", ")}`);
+    }
+  }
+
+  const postChecked = readBoardCheckedTickets();
+  const newlyChecked = [...postChecked].filter((t) => !preChecked.has(t));
+  if (newlyChecked.length) {
+    violations.push(`OpenCode illegally promoted ticket(s) to [x] in SPRINT_BOARD.md: ${newlyChecked.join(", ")}`);
+  }
+
+  if (violations.length) {
+    console.error(`\n[ANTI-CHEAT] HARD FAIL — reverting OpenCode run back to ${preHead}:`);
+    for (const v of violations) console.error(`  - ${v}`);
+    if (preHead) {
+      runCommandCapture("git", ["reset", "--hard", preHead]);
+      runCommandCapture("git", ["clean", "-fd"]);
+    }
+    return false;
+  }
+  return true;
+}
+
 function checkTicketMarkedReady(ticket) {
   const boardPath = path.join(REPO_ROOT, "SPRINT_BOARD.md");
   const lines = fs.readFileSync(boardPath, "utf8").split(/\r?\n/);
@@ -301,6 +390,9 @@ function main() {
   try {
     // Initial dispatch
     let activeModelOrder = [...modelOrder];
+    const preHead = runCommandCapture("git", ["rev-parse", "HEAD"]).stdout.trim();
+    const preVision = snapshotVisionReports();
+    const preChecked = readBoardCheckedTickets();
     const initialRun = invokeOpenCodeWithFallback({
       ticket: opts.ticket,
       promptFile: resolvedPrompt,
@@ -309,6 +401,9 @@ function main() {
       timeoutMs: opts.timeoutMs,
       label: "build"
     });
+    if (!enforceAntiCheat({ preHead, preVision, preChecked })) {
+      process.exit(3);
+    }
     if (!initialRun.ok) {
       console.error(`\n[FATAL] ${initialRun.output}`);
       process.exit(1);
@@ -343,6 +438,9 @@ function main() {
       });
       tempFiles.push(healPrompt);
 
+      const healPreHead = runCommandCapture("git", ["rev-parse", "HEAD"]).stdout.trim();
+      const healPreVision = snapshotVisionReports();
+      const healPreChecked = readBoardCheckedTickets();
       const healRun = invokeOpenCodeWithFallback({
         ticket: opts.ticket,
         promptFile: healPrompt,
@@ -351,6 +449,9 @@ function main() {
         timeoutMs: opts.timeoutMs,
         label: `heal-${healRound + 1}`
       });
+      if (!enforceAntiCheat({ preHead: healPreHead, preVision: healPreVision, preChecked: healPreChecked })) {
+        process.exit(3);
+      }
       if (!healRun.ok) {
         console.error(`\n[FATAL] Self-heal failed:\n${healRun.output}`);
         process.exit(1);

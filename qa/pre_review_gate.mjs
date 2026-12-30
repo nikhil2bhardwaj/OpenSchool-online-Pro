@@ -10,6 +10,7 @@
  *   node qa/pre_review_gate.mjs --lab=<lab-id> [--skip-manifest]
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -263,7 +264,24 @@ async function main() {
   const spec = JSON.parse(fs.readFileSync(specPath, "utf8"));
   const content = JSON.parse(fs.readFileSync(contentPath, "utf8"));
 
-  // 2. Static checks on view.js and sim.js
+  // 2. Static checks on view.js, sim.js, spec.json, content.json
+  const encodingIssues = [];
+  for (const [label, src] of [
+    [`${relLab}/sim.js`, simSrc],
+    [`${relLab}/view.js`, viewSrc],
+    [`${relLab}/spec.json`, fs.readFileSync(specPath, "utf8")],
+    [`${relLab}/content.json`, fs.readFileSync(contentPath, "utf8")]
+  ]) {
+    if (src.includes("\uFFFD")) {
+      encodingIssues.push(`${label} contains Unicode replacement character U+FFFD`);
+    }
+  }
+  if (encodingIssues.length) {
+    fail("encoding:no_fffd", encodingIssues.join("; "));
+  } else {
+    pass("encoding:no_fffd", "sim.js, view.js, spec.json, content.json clean UTF-8");
+  }
+
   for (const [label, filePath, src] of [
     [`${relLab}/view.js`, viewPath, viewSrc],
     [`${relLab}/sim.js`, simPath, simSrc]
@@ -358,19 +376,19 @@ async function main() {
   // 5. Dynamic import & contract checks for sim.js, spec.json, content.json, SYLLABUS_MANIFEST.json
   const sim = await import(pathToFileURL(simPath).href);
 
-  // 5a. evaluate({})
+  // 5a. evaluate({}) — strict canLog=true unless spec explicitly declares allows_initial_unloggable
+  const PRE_ENDPOINT_TITRATION_ALLOWLIST = new Set(["chem-12-kmno4-titration"]);
+  const allowsInitialUnloggable = spec.allows_initial_unloggable === true || PRE_ENDPOINT_TITRATION_ALLOWLIST.has(labId);
   try {
     const d = sim.evaluate({});
-    const dInit = sim.evaluate(sim.createInitialState());
     const faults = Array.isArray(d?.faults) ? d.faults : null;
-    const mustLog = dInit?.canLog === true;
-    if (!faults || faults.length !== 0 || (mustLog && d.canLog !== true)) {
+    if (!faults || faults.length !== 0 || (!allowsInitialUnloggable && d.canLog !== true)) {
       fail(
         "sim:evaluate_empty",
-        `Expected faults=[]${mustLog ? " and canLog=true" : ""}, got faults=${JSON.stringify(faults?.map((f) => f.code))} canLog=${d?.canLog}`
+        `Expected faults=[]${allowsInitialUnloggable ? "" : " and canLog=true"}, got faults=${JSON.stringify(faults?.map((f) => f.code))} canLog=${d?.canLog}`
       );
     } else {
-      pass("sim:evaluate_empty", mustLog ? "faults=[] and canLog=true" : "faults=[] (initial state awaits valid endpoint)");
+      pass("sim:evaluate_empty", allowsInitialUnloggable ? "faults=[] (pre-endpoint titration allowlist)" : "faults=[] and canLog=true");
     }
   } catch (err) {
     fail("sim:evaluate_empty", `evaluate({}) threw: ${err.message}`);
@@ -479,6 +497,32 @@ async function main() {
     fail("content:placeholders", badPlaceholders.join("; "));
   } else {
     pass("content:placeholders", `${placeholders.length} placeholder(s) verified against core/app.js`);
+  }
+
+  // 5g. Capture integrity: fail if any two of 01/02/03 PNGs are byte-identical
+  const artifactsDir = path.join(REPO_ROOT, "qa", "artifacts", labId);
+  const captureNames = ["01_desktop_initial.png", "02_desktop_active.png", "03_desktop_fault_or_graph.png"];
+  const existingCaptures = captureNames
+    .map((name) => ({ name, full: path.join(artifactsDir, name) }))
+    .filter((entry) => fs.existsSync(entry.full));
+  if (existingCaptures.length >= 2) {
+    const byHash = new Map();
+    const dupPairs = [];
+    for (const entry of existingCaptures) {
+      const hash = crypto.createHash("sha256").update(fs.readFileSync(entry.full)).digest("hex");
+      if (byHash.has(hash)) {
+        dupPairs.push(`${byHash.get(hash)} === ${entry.name}`);
+      } else {
+        byHash.set(hash, entry.name);
+      }
+    }
+    if (dupPairs.length) {
+      fail("captures:no_duplicates", `Byte-identical screenshots detected: ${dupPairs.join(", ")}`);
+    } else {
+      pass("captures:no_duplicates", `${existingCaptures.length} screenshot(s) distinct`);
+    }
+  } else {
+    pass("captures:no_duplicates", "fewer than 2 captures present (skipped)");
   }
 
   // Summary output
