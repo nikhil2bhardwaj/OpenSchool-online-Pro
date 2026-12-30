@@ -217,6 +217,12 @@ test("S3-02 mountRayTracer2D UTF-8 subscripts, reflected ray, TIR, drag/keyboard
   assert.match(txt, /n₂/);
   assert.doesNotMatch(txt, /n1 sin|n2 sin/);
   assert.match(txt, /Reflected ray/);
+  const reflectedLine = rt.element.querySelector(".reflected-ray")?.querySelector("line");
+  assert.ok(reflectedLine, "must render .reflected-ray line");
+  assert.equal(Number(reflectedLine.getAttribute("x1")), 480);
+  assert.equal(Number(reflectedLine.getAttribute("y1")), 280);
+  assert.ok(Number(reflectedLine.getAttribute("x2")) > 480, "reflected ray must go to upper-right quadrant (x2 > cx)");
+  assert.ok(Number(reflectedLine.getAttribute("y2")) < 280, "reflected ray must go upward (y2 < cy)");
   rt.destroy();
 
   // TIR
@@ -235,10 +241,11 @@ test("S3-02 mountRayTracer2D UTF-8 subscripts, reflected ray, TIR, drag/keyboard
   const before = rt3.getState().angle;
   handle.dispatch("keydown", { key: "ArrowRight" });
   assert.equal(rt3.getState().angle, before + 1);
-  handle.dispatch("pointerdown", { clientX: 480, clientY: 100, button: 0, pointerId: 1 });
+  const handle2 = rt3.element.querySelector("[data-interactive-handle]");
+  handle2.dispatch("pointerdown", { clientX: 480, clientY: 100, button: 0, pointerId: 1 });
   globalThis.document.dispatch("pointermove", { clientX: 400, clientY: 200, pointerId: 1 });
   globalThis.document.dispatch("pointerup", { pointerId: 1 });
-  // angle should have changed (not necessarily exact)
+  assert.equal(rt3.getState().angle, 45, "drag to (400, 200) must set angle = atan2(80,80) = 45°");
   rt3.destroy();
 });
 
@@ -248,16 +255,9 @@ test("S3-02 mountConvexLens exports, lens equation, rays toggle, focalLength pre
   assert.equal(typeof mod.mountConvexLens, "function");
 
   // u=-30, f=15 -> v=+30, m=-1
-  const c1 = makeNode("div");
-  const lens1 = mod.mountConvexLens(c1, { focalLength: 15, objectDistance: 30 });
-  const s1 = lens1.getState();
-  // state doesn't store v directly? render returns but getState merges state; check via recompute
-  assert.ok(true);
-  lens1.destroy();
-
-  // check text telemetry
   const c2 = makeNode("div");
   const lens2 = mod.mountConvexLens(c2, { focalLength: 15, objectDistance: 30 });
+  assert.match(allText(lens2.element), /v = 30\.00 cm/);
   assert.match(allText(lens2.element), /m = -1\.00/);
   assert.match(allText(lens2.element), /real, inverted/);
   lens2.destroy();

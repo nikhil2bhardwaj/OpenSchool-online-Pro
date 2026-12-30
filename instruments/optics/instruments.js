@@ -160,15 +160,16 @@ export function mountOpticalBench(container, initialState = {}) {
     const root = svgRoot("0 0 960 560", `Optical bench with object distance ${state.objectDistance} centimetres and focal length ${state.focalLength} centimetres`);
     currentSvg = root;
     const poleX = 480;
-    const axisY = 260;
+    const axisY = 250;
+    const rulerY = 416;
     const scale = 7;
     const objectX = poleX + u * scale;
     const imageX = poleX + state.imageDistance * scale;
     const clampedImageX = clamp(imageX, 90, 870);
-    const objH = 70;
+    const objH = 62;
     const objTipY = axisY - objH;
     const mag = state.objectDistance > 0 ? Math.abs(state.imageDistance / state.objectDistance) : 1;
-    const imgH = clamp(objH * mag, 12, 100);
+    const imgH = clamp(objH * mag, 16, 98);
     const realImage = state.imageDistance > 0;
     const virtualImage = state.imageDistance < 0;
     const imageTipY = realImage ? axisY + imgH : (virtualImage ? axisY - imgH : axisY);
@@ -208,73 +209,74 @@ export function mountOpticalBench(container, initialState = {}) {
       }
     });
 
-    // Principal rays
+    // Principal rays (always converge accurately to imageTipY on real & virtual branches)
     const rays = [];
     if (!atFocus) {
-      // parallel ray: object tip -> pole (horizontal) -> F' -> image tip
       rays.push(arrowLine(objectX, objTipY, poleX, objTipY, "var(--accent-amber)", false, 1.6));
       if (realImage) {
         rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", false, 1.6));
         rays.push(arrowLine(poleX + state.focalLength * scale, axisY, clampedImageX, imageTipY, "var(--accent-amber)", false, 1.6));
+        rays.push(arrowLine(objectX, objTipY, poleX, axisY, "var(--accent-primary)", false, 1.6));
+        rays.push(arrowLine(poleX, axisY, clampedImageX, imageTipY, "var(--accent-primary)", false, 1.6));
       } else if (virtualImage) {
-        rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", true, 1.6));
-        rays.push(arrowLine(poleX + state.focalLength * scale, axisY, clampedImageX, imageTipY, "var(--accent-amber)", true, 1.6));
+        // Real refracted rays continue right past the lens; dashed extensions meet at virtual tip
+        rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", false, 1.6));
+        rays.push(arrowLine(poleX, objTipY, clampedImageX, imageTipY, "var(--accent-amber)", true, 1.5));
+        rays.push(arrowLine(objectX, objTipY, poleX, axisY, "var(--accent-primary)", false, 1.6));
+        rays.push(arrowLine(poleX, axisY, clampedImageX, imageTipY, "var(--accent-primary)", true, 1.5));
       }
-      // optical centre ray: object tip -> pole -> image tip
-      rays.push(arrowLine(objectX, objTipY, poleX, axisY, "var(--accent-primary)", false, 1.6));
-      rays.push(arrowLine(poleX, axisY, clampedImageX, imageTipY, "var(--accent-primary)", virtualImage, 1.6));
     }
 
     root.append(
       instrumentTitle("OPTICAL BENCH", "CONVEX LENS • NEW CARTESIAN • LIGHT TRAVELS LEFT → RIGHT"),
-      // wood base
-      rect(55, 360, 850, 58, { rx: 10, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
-      rect(70, 370, 820, 10, { rx: 5, fill: "#a77c58", opacity: 0.45 }),
+      // wooden bench rail
+      rect(55, 444, 850, 48, { rx: 10, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      rect(70, 452, 820, 8, { rx: 4, fill: "#a77c58", opacity: 0.45 }),
       // centered P=0 ruler
-      line(90, 345, 870, 345, { stroke: "var(--inst-face)", "stroke-width": 2 }),
+      line(90, rulerY, 870, rulerY, { stroke: "var(--inst-face)", "stroke-width": 2 }),
       ...Array.from({ length: 9 }, (_, i) => {
         const cm = -40 + i * 10;
         const x = poleX + cm * scale;
         return group([
-          line(x, 338, x, 352, { stroke: "var(--inst-face)", "stroke-width": cm === 0 ? 2.5 : 1.5 }),
-          text(String(cm), x, 332, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
+          line(x, rulerY - 7, x, rulerY + 7, { stroke: "var(--inst-face)", "stroke-width": cm === 0 ? 2.5 : 1.5 }),
+          text(String(cm), x, rulerY + 22, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
         ]);
       }),
       // principal axis
       line(70, axisY, 890, axisY, { stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "8 4 2 4" }),
-      text("PRINCIPAL AXIS", 805, axisY - 12, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO }),
-      // lens
-      path(`M ${poleX} ${axisY - 75} Q ${poleX - 30} ${axisY} ${poleX} ${axisY + 75} Q ${poleX + 30} ${axisY} ${poleX} ${axisY - 75} Z`, { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
-      line(poleX, axisY - 87, poleX, axisY + 87, { stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
-      rect(poleX - 45, 348, 90, 18, { rx: 5, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)" }),
-      text("CONVEX LENS", poleX, 335, { fill: "var(--text-primary)", "font-size": 12, "font-weight": 600, "text-anchor": "middle" }),
+      text("PRINCIPAL AXIS", 815, axisY - 12, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO }),
+      // lens & stand
+      rect(poleX - 42, 442, 84, 14, { rx: 5, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)" }),
+      line(poleX, axisY + 86, poleX, 442, { stroke: "var(--inst-bezel-light)", "stroke-width": 3, opacity: 0.35 }),
+      path(`M ${poleX} ${axisY - 82} Q ${poleX - 28} ${axisY} ${poleX} ${axisY + 82} Q ${poleX + 28} ${axisY} ${poleX} ${axisY - 82} Z`, { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      line(poleX, axisY - 92, poleX, axisY + 92, { stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+      text("CONVEX LENS", poleX, axisY - 100, { fill: "var(--text-primary)", "font-size": 12, "font-weight": 600, "text-anchor": "middle" }),
       // focal markers
       ...[-state.focalLength, state.focalLength].map((f, index) => group([
-        line(poleX + f * scale, axisY - 12, poleX + f * scale, axisY + 12, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
-        text(index ? "F′" : "F", poleX + f * scale, axisY + 32, { fill: "var(--accent-primary)", "font-size": 13, "font-weight": 700, "text-anchor": "middle" })
+        line(poleX + f * scale, axisY - 10, poleX + f * scale, axisY + 10, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+        text(index ? "F′" : "F", poleX + f * scale, axisY + 28, { fill: "var(--accent-primary)", "font-size": 13, "font-weight": 700, "text-anchor": "middle" })
       ])),
       circle(poleX, axisY, 4, { fill: "var(--inst-brass)" }),
       text("P", poleX, axisY + 20, { fill: "var(--inst-brass)", "font-size": 12, "text-anchor": "middle" }),
       // object
       handleG,
-      text("OBJECT", clamp(objectX, 60, 900), objTipY - 12, { fill: "var(--accent-positive)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
-      text(`u = ${u} cm`, clamp(objectX, 60, 900), axisY + 52, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text("OBJECT", clamp(objectX, 70, 890), objTipY - 14, { fill: "var(--accent-positive)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
+      text(`u = ${u} cm`, clamp(objectX, 90, 870), 516, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       // image
       ...(!atFocus ? [
-        arrowLine(poleX, 185, clampedImageX, 185, "var(--accent-success)", virtualImage, 1.4),
         realImage ? line(clampedImageX, axisY, clampedImageX, imageTipY, { stroke: "var(--accent-success)", "stroke-width": 3 }) :
           line(clampedImageX, imageTipY, clampedImageX, axisY, { stroke: "var(--accent-success)", "stroke-width": 3, "stroke-dasharray": "5 4" }),
         realImage ? path(`M ${clampedImageX - 7} ${imageTipY - 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY - 8} Z`, { fill: "var(--accent-success)" }) :
-          path(`M ${clampedImageX - 7} ${imageTipY + 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY + 8} Z`, { fill: "var(--accent-success)", opacity: 0.75 }),
-        text(realImage ? "IMAGE (real, inverted)" : "IMAGE (virtual, erect)", clamp(clampedImageX, 120, 840), realImage ? imageTipY + 18 : imageTipY - 12, { fill: "var(--accent-success)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
-        text(`v = ${formatNumber(state.imageDistance)} cm`, clamp(clampedImageX, 120, 840), axisY + 52, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+          path(`M ${clampedImageX - 7} ${imageTipY + 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY + 8} Z`, { fill: "var(--accent-success)", opacity: 0.8 }),
+        text(realImage ? "IMAGE (real, inverted)" : "IMAGE (virtual, erect)", clamp(clampedImageX, 130, 830), realImage ? imageTipY + 22 : imageTipY - 14, { fill: "var(--accent-success)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
+        text(`v = ${formatNumber(state.imageDistance)} cm`, clamp(clampedImageX, 120, 840), 516, { fill: "var(--accent-success)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
       ] : [
-        text("v = ∞ (object at focus)", poleX, axisY - 100, { fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
+        text("v = ∞ (object at focus)", poleX, axisY - 122, { fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
       ]),
       ...rays,
       // formula bar
-      rect(65, 66, 830, 58, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
-      text(`1/v − 1/u = 1/f   •   u = ${u} cm   v = ${atFocus ? "∞" : formatNumber(state.imageDistance) + " cm"}   f = ${state.focalLength} cm`, 480, 102, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO, "text-anchor": "middle" })
+      rect(65, 66, 830, 52, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`1/v − 1/u = 1/f   •   u = ${u} cm   v = ${atFocus ? "∞" : formatNumber(state.imageDistance) + " cm"}   f = ${state.focalLength} cm`, 480, 98, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO, "text-anchor": "middle" })
     );
 
     host.replaceChildren(root);
@@ -324,14 +326,18 @@ export function mountRayTracer2D(container, initialState = {}) {
     currentSvg = root;
     const cx = 480;
     const cy = 280;
-    const incidentLength = Math.min(260, (cy - 90) / Math.max(0.08, Math.cos(incidentRadians)));
-    const reflectedEnd = {
+    const incidentLength = Math.min(250, (cy - 102) / Math.max(0.08, Math.cos(incidentRadians)));
+    const incidentStart = {
       x: cx - incidentLength * Math.sin(incidentRadians),
+      y: cy - incidentLength * Math.cos(incidentRadians)
+    };
+    const reflectedEnd = {
+      x: cx + incidentLength * Math.sin(incidentRadians),
       y: cy - incidentLength * Math.cos(incidentRadians)
     };
     let refractedEnd = null;
     if (!tir && refractedRadians !== null) {
-      const refractedLength = Math.min(260, (470 - cy) / Math.max(0.08, Math.cos(refractedRadians)));
+      const refractedLength = Math.min(250, (466 - cy) / Math.max(0.08, Math.cos(refractedRadians)));
       refractedEnd = {
         x: cx + refractedLength * Math.sin(refractedRadians),
         y: cy + refractedLength * Math.cos(refractedRadians)
@@ -348,8 +354,7 @@ export function mountRayTracer2D(container, initialState = {}) {
       "aria-valuenow": state.angle.toFixed(0),
       style: "cursor: grab;"
     }, [
-      circle(reflectedEnd.x, reflectedEnd.y, 12, { fill: "var(--accent-amber)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
-      text("drag", reflectedEnd.x, reflectedEnd.y - 16, { fill: "var(--text-secondary)", "font-size": 10, "text-anchor": "middle" })
+      circle(incidentStart.x, incidentStart.y, 11, { fill: "var(--accent-amber)", stroke: "var(--inst-bezel)", "stroke-width": 2 })
     ]);
 
     const setAngle = (next) => {
@@ -374,31 +379,41 @@ export function mountRayTracer2D(container, initialState = {}) {
       }
     });
 
+    const reflectedOpacity = tir ? 1 : 0.55;
+    const reflectedRayG = group({ class: "reflected-ray", opacity: String(reflectedOpacity) }, [
+      arrowLine(cx, cy, reflectedEnd.x, reflectedEnd.y, "var(--accent-amber)", !tir, tir ? 2.4 : 1.6)
+    ]);
+
+    const denserTop = state.n1 > state.n2;
+
     root.append(
-      instrumentTitle("RAY TRACER 2D", `SNELL’S LAW • n₁ sin i = n₂ sin r`),
+      instrumentTitle("RAY TRACER 2D", "SNELL’S LAW • n₁ sin i = n₂ sin r"),
       rect(80, 80, 800, 400, { rx: 12, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
-      path("M 80 280 L 880 280 L 880 480 L 80 480 Z", { fill: "var(--inst-glass-fill)" }),
+      path(denserTop ? "M 80 80 L 880 80 L 880 280 L 80 280 Z" : "M 80 280 L 880 280 L 880 480 L 80 480 Z", { fill: "var(--inst-glass-fill)" }),
       line(80, 280, 880, 280, { stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
-      line(cx, 95, cx, 465, { stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "8 4 2 4" }),
-      text("NORMAL", cx + 10, 110, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
-      // incident ray
-      arrowLine(reflectedEnd.x, reflectedEnd.y, cx, cy, "var(--accent-amber)", false, 1.8),
-      text("Incident ray", clamp(reflectedEnd.x + 20, 96, 680), clamp(reflectedEnd.y - 12, 112, 260), { fill: "var(--accent-amber)", "font-size": 12 }),
-      // reflected ray
-      arrowLine(cx, cy, reflectedEnd.x, reflectedEnd.y, tir ? "var(--accent-amber)" : "var(--accent-amber)", false, tir ? 2.2 : 1.6),
-      // lower opacity handled via separate? We'll add label
-      text("Reflected ray", clamp(reflectedEnd.x + 20, 96, 680), clamp(reflectedEnd.y + 16, 112, 260), { fill: "var(--accent-amber)", "font-size": 11, opacity: tir ? 1 : 0.7 }),
-      // refracted or TIR
-      ...(tir ? [] : (refractedEnd ? [arrowLine(cx, cy, refractedEnd.x, refractedEnd.y, "var(--accent-primary)", false, 1.8),
-        text("Refracted ray", clamp(refractedEnd.x - 20, 260, 850), clamp(refractedEnd.y + 25, 290, 460), { fill: "var(--accent-primary)", "font-size": 12, "text-anchor": "end" }),
-        text(`r = ${refractedAngle.toFixed(1)}°`, cx + 55, cy + 100, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO })
-      ] : [])),
-      text(`i = ${state.angle.toFixed(1)}°`, cx - 120, cy - 70, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO }),
+      line(cx, 96, cx, 464, { stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "8 4 2 4" }),
+      text("NORMAL", cx + 10, 108, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
+      text(`n₁ = ${state.n1.toFixed(2)}`, 104, 108, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO }),
+      text(`n₂ = ${state.n2.toFixed(2)}`, 104, 462, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO }),
+      // incident ray (upper-left -> origin)
+      arrowLine(incidentStart.x, incidentStart.y, cx, cy, "var(--accent-amber)", false, 2),
+      text("Incident ray", clamp(incidentStart.x - 16, 100, 430), clamp(incidentStart.y + 4, 118, 260), { fill: "var(--accent-amber)", "font-size": 12, "text-anchor": "end" }),
+      // reflected ray (origin -> upper-right, symmetric across normal)
+      reflectedRayG,
+      text("Reflected ray", clamp(reflectedEnd.x + 16, 530, 855), clamp(reflectedEnd.y + 4, 118, 260), { fill: "var(--accent-amber)", "font-size": 12, opacity: reflectedOpacity }),
+      // refracted ray or TIR banner in clear lower medium
       ...(tir ? [
-        text("TOTAL INTERNAL REFLECTION", 480, 120, { fill: "var(--accent-fault)", "font-size": 16, "font-weight": 700, "text-anchor": "middle" }),
-        text(`Critical angle i_c = ${criticalAngleDeg.toFixed(1)}°`, 480, 145, { fill: "var(--accent-fault)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
-      ] : []),
-      text(`n₁ = ${state.n1.toFixed(2)}  →  n₂ = ${state.n2.toFixed(2)}`, 480, 500, { fill: "var(--text-primary)", "font-size": 15, "font-family": MONO, "text-anchor": "middle" }),
+        rect(280, 344, 400, 74, { rx: 10, fill: "var(--bg-app)", stroke: "var(--accent-fault)", "stroke-width": 1.6 }),
+        text("TOTAL INTERNAL REFLECTION", 480, 376, { fill: "var(--accent-fault)", "font-size": 16, "font-weight": 700, "text-anchor": "middle" }),
+        text(`Critical angle θc = ${criticalAngleDeg.toFixed(1)}°`, 480, 402, { fill: "var(--accent-fault)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
+      ] : (refractedEnd ? [
+        arrowLine(cx, cy, refractedEnd.x, refractedEnd.y, "var(--accent-primary)", false, 2),
+        text("Refracted ray", clamp(refractedEnd.x + 16, 530, 855), clamp(refractedEnd.y + 4, 304, 456), { fill: "var(--accent-primary)", "font-size": 12 }),
+        text(`r = ${refractedAngle.toFixed(1)}°`, cx + 52, cy + 96, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO })
+      ] : [])),
+      text(`i = ${state.angle.toFixed(1)}°`, cx - 108, cy - 58, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO }),
+      text(`r′ = ${state.angle.toFixed(1)}°`, cx + 52, cy - 58, { fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, opacity: reflectedOpacity }),
+      text(`n₁ = ${state.n1.toFixed(2)}  →  n₂ = ${state.n2.toFixed(2)}`, 480, 514, { fill: "var(--text-primary)", "font-size": 15, "font-family": MONO, "text-anchor": "middle" }),
       handleG
     );
 
@@ -437,15 +452,16 @@ export function mountConvexLens(container, initialState = {}) {
     const root = svgRoot("0 0 960 560", `Convex lens u=${u} cm`);
     currentSvg = root;
     const poleX = 480;
-    const axisY = 280;
+    const axisY = 264;
+    const rulerY = 418;
     const scale = 7;
     const objectX = poleX + u * scale;
     const imageX = v === null ? poleX : poleX + v * scale;
     const clampedImageX = clamp(imageX, 90, 870);
-    const objH = state.objectHeight * scale;
+    const objH = clamp(state.objectHeight * 12, 24, 72);
     const objTipY = axisY - objH;
     const mag = state.objectDistance > 0 && v !== null ? Math.abs(v / state.objectDistance) : 1;
-    const imgH = clamp(objH * mag, 12, 120);
+    const imgH = clamp(objH * mag, 16, 102);
     const realImage = v !== null && v > 0;
     const virtualImage = v !== null && v < 0;
     const imageTipY = realImage ? axisY + imgH : (virtualImage ? axisY - imgH : axisY);
@@ -487,22 +503,25 @@ export function mountConvexLens(container, initialState = {}) {
 
     const rays = [];
     if (state.showRays && !atFocus) {
-      // parallel ray
+      // Ray 1: parallel -> F' (real) or refracted through F' with dashed backward extension (virtual)
       rays.push(arrowLine(objectX, objTipY, poleX, objTipY, "var(--accent-amber)", false, 1.5));
       if (realImage) {
         rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", false, 1.5));
         rays.push(arrowLine(poleX + state.focalLength * scale, axisY, clampedImageX, imageTipY, "var(--accent-amber)", false, 1.5));
       } else {
-        rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", true, 1.5));
-        rays.push(arrowLine(poleX + state.focalLength * scale, axisY, clampedImageX, imageTipY, "var(--accent-amber)", true, 1.5));
+        rays.push(arrowLine(poleX, objTipY, poleX + state.focalLength * scale, axisY, "var(--accent-amber)", false, 1.5));
+        rays.push(arrowLine(poleX, objTipY, clampedImageX, imageTipY, "var(--accent-amber)", true, 1.5));
       }
-      // optical centre ray
+      // Ray 2: optical centre O straight through
       rays.push(arrowLine(objectX, objTipY, poleX, axisY, "var(--accent-primary)", false, 1.5));
       rays.push(arrowLine(poleX, axisY, clampedImageX, imageTipY, "var(--accent-primary)", virtualImage, 1.5));
-      // through F -> parallel
-      rays.push(arrowLine(objectX, objTipY, poleX - state.focalLength * scale, axisY, "var(--accent-success)", false, 1.5));
-      if (realImage || virtualImage) {
-        rays.push(arrowLine(poleX, objTipY, clampedImageX, objTipY, "var(--accent-success)", virtualImage, 1.5));
+      // Ray 3 (real images only): through F -> lens plane -> parallel to imageTipY
+      if (realImage) {
+        const fLeftX = poleX - state.focalLength * scale;
+        const slope = (axisY - objTipY) / (fLeftX - objectX);
+        const hitY = clamp(objTipY + slope * (poleX - objectX), axisY - 82, axisY + 82);
+        rays.push(arrowLine(objectX, objTipY, poleX, hitY, "var(--accent-success)", false, 1.4));
+        rays.push(arrowLine(poleX, hitY, clampedImageX, hitY, "var(--accent-success)", false, 1.4));
       }
     }
 
@@ -511,52 +530,54 @@ export function mountConvexLens(container, initialState = {}) {
 
     root.append(
       instrumentTitle("CONVEX LENS", "PARAMETRIC APPARATUS • NEW CARTESIAN"),
-      rect(55, 360, 850, 58, { rx: 10, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      rect(55, 446, 850, 44, { rx: 10, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
       line(70, axisY, 890, axisY, { stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "8 4 2 4" }),
-      // lens
-      path(`M ${poleX} ${axisY - 75} Q ${poleX - 30} ${axisY} ${poleX} ${axisY + 75} Q ${poleX + 30} ${axisY} ${poleX} ${axisY - 75} Z`, { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
-      line(poleX, axisY - 87, poleX, axisY + 87, { stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      // lens & stand
+      rect(poleX - 42, 444, 84, 14, { rx: 5, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)" }),
+      path(`M ${poleX} ${axisY - 84} Q ${poleX - 28} ${axisY} ${poleX} ${axisY + 84} Q ${poleX + 28} ${axisY} ${poleX} ${axisY - 84} Z`, { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      line(poleX, axisY - 94, poleX, axisY + 94, { stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
       // focal markers
       ...(state.showFocalMarkers ? [
         ...[-2, -1, 1, 2].map((k) => {
           const fx = poleX + k * state.focalLength * scale;
+          const labelY = axisY + (k === -2 && realImage ? -14 : (k === 2 && realImage ? -14 : 24));
           return group([
-            line(fx, axisY - 10, fx, axisY + 10, { stroke: k === 1 || k === -1 ? "var(--accent-primary)" : "var(--text-secondary)", "stroke-width": 1.5 }),
-            text(k === -2 ? "2F" : (k === -1 ? "F" : (k === 1 ? "F′" : "2F′")), fx, axisY + 26, { fill: k === 1 || k === -1 ? "var(--accent-primary)" : "var(--text-secondary)", "font-size": 11, "font-weight": 600, "text-anchor": "middle" })
+            line(fx, axisY - 9, fx, axisY + 9, { stroke: Math.abs(k) === 1 ? "var(--accent-primary)" : "var(--text-secondary)", "stroke-width": 1.5 }),
+            text(k === -2 ? "2F" : (k === -1 ? "F" : (k === 1 ? "F′" : "2F′")), fx, labelY, { fill: Math.abs(k) === 1 ? "var(--accent-primary)" : "var(--text-secondary)", "font-size": 11, "font-weight": 600, "text-anchor": "middle" })
           ]);
         }),
         circle(poleX, axisY, 4, { fill: "var(--inst-brass)" }),
         text("O", poleX, axisY + 20, { fill: "var(--inst-brass)", "font-size": 12, "text-anchor": "middle" })
       ] : []),
-      // ruler
-      line(90, 345, 870, 345, { stroke: "var(--inst-face)", "stroke-width": 2 }),
+      // ruler (cleanly separated below image & above wood base)
+      line(90, rulerY, 870, rulerY, { stroke: "var(--inst-face)", "stroke-width": 2 }),
       ...Array.from({ length: 9 }, (_, i) => {
         const cm = -40 + i * 10;
         const x = poleX + cm * scale;
         return group([
-          line(x, 338, x, 352, { stroke: "var(--inst-face)", "stroke-width": cm === 0 ? 2.5 : 1.5 }),
-          text(String(cm), x, 332, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
+          line(x, rulerY - 7, x, rulerY + 7, { stroke: "var(--inst-face)", "stroke-width": cm === 0 ? 2.5 : 1.5 }),
+          text(String(cm), x, rulerY + 21, { fill: "var(--inst-face)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
         ]);
       }),
       // object
       handleG,
-      text("OBJECT", clamp(objectX, 60, 900), objTipY - 12, { fill: "var(--accent-positive)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
-      text(`u = ${u} cm`, clamp(objectX, 60, 900), axisY + 52, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text("OBJECT", clamp(objectX, 70, 890), objTipY - 14, { fill: "var(--accent-positive)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
+      text(`u = ${u} cm`, clamp(objectX, 90, 870), 516, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       // image
       ...(atFocus ? [
-        text("v = ∞ (object at focus)", poleX, axisY - 100, { fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
+        text("v = ∞ (object at focus)", poleX, axisY - 118, { fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
       ] : [
         realImage ? line(clampedImageX, axisY, clampedImageX, imageTipY, { stroke: "var(--accent-success)", "stroke-width": 3 }) :
           line(clampedImageX, imageTipY, clampedImageX, axisY, { stroke: "var(--accent-success)", "stroke-width": 3, "stroke-dasharray": "5 4" }),
         realImage ? path(`M ${clampedImageX - 7} ${imageTipY - 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY - 8} Z`, { fill: "var(--accent-success)" }) :
-          path(`M ${clampedImageX - 7} ${imageTipY + 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY + 8} Z`, { fill: "var(--accent-success)", opacity: 0.75 }),
-        text(realImage ? "IMAGE (real, inverted)" : "IMAGE (virtual, erect)", clamp(clampedImageX, 120, 840), realImage ? imageTipY + 18 : imageTipY - 12, { fill: "var(--accent-success)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
-        text(`v = ${formatNumber(v)} cm`, clamp(clampedImageX, 120, 840), axisY + 52, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+          path(`M ${clampedImageX - 7} ${imageTipY + 8} L ${clampedImageX} ${imageTipY} L ${clampedImageX + 7} ${imageTipY + 8} Z`, { fill: "var(--accent-success)", opacity: 0.8 }),
+        text(realImage ? "IMAGE (real, inverted)" : "IMAGE (virtual, erect)", clamp(clampedImageX, 130, 830), realImage ? imageTipY + 22 : imageTipY - 14, { fill: "var(--accent-success)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }),
+        text(`v = ${formatNumber(v)} cm`, clamp(clampedImageX, 120, 840), 516, { fill: "var(--accent-success)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
       ]),
       ...rays,
       // telemetry bar
-      rect(65, 66, 830, 58, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
-      text(`u = ${u} cm   v = ${atFocus ? "∞" : formatNumber(v) + " cm"}   f = ${state.focalLength} cm   m = ${atFocus ? "—" : formatNumber(m, 2)}   ${nature}${size}`, 480, 102, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO, "text-anchor": "middle" })
+      rect(65, 66, 830, 52, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`u = ${u} cm   v = ${atFocus ? "∞" : formatNumber(v) + " cm"}   f = ${state.focalLength} cm   m = ${atFocus ? "—" : formatNumber(m, 2)}   ${nature}${size}`, 480, 98, { fill: "var(--accent-amber)", "font-size": 14, "font-family": MONO, "text-anchor": "middle" })
     );
 
     host.replaceChildren(root);
