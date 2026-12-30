@@ -39,8 +39,24 @@ Check `check_upgrade_standard.mjs` output for rendered `[data-loupe]` `>= 110 ×
 - **If PASS (zero blocking defects):**
   1. Mark ticket `[x]` in `SPRINT_BOARD.md` with commit SHA, exact gate counts, and concise credited summary (note any minor non-blocking polish for `S1-19`).
   2. Commit: `chore(review): verify S1-XX`
-  3. Immediately inspect the next `[ ]` ticket in `SPRINT_BOARD.md` and generate the exact copy-paste OpenCode Task Prompt (or offer to run `opencode run`).
+  3. In **Hands-Free Autopilot** mode, write the next `[ ]` ticket's prompt to `os.tmpdir()` and invoke `node qa/run_opencode_free.mjs` (never paid models, max 2 self-heal rounds).
 - **If BOUNCE (any defect found):**
   1. Mark ticket `[ ]` in `SPRINT_BOARD.md` with credited fixes (do not regress) and exact numbered Round `N` defects with file paths & line numbers.
   2. Commit: `chore(review): bounce S1-XX round N`
-  3. Immediately output the exact Round `N+1` OpenCode Task Prompt fixing only those numbered defects and requiring `node qa/pre_review_gate.mjs --lab <lab-id>` to exit `0`.
+  3. Write a surgical Round `N+1` remediation prompt to `os.tmpdir()` and invoke `node qa/run_opencode_free.mjs` (or output it if running manually).
+
+## Free-Model Autopilot Wrapper (`qa/run_opencode_free.mjs`)
+Always dispatch OpenCode exclusively via:
+```powershell
+node qa/run_opencode_free.mjs --lab <lab-id> --ticket <S1-XX> --prompt-file <os-temp-file> --max-self-heal 2
+```
+- Hard-locked to the verified `FREE_MODELS` allowlist inside `qa/run_opencode_free.mjs` (refuses any non-allowlisted model).
+- Refuses prompt files inside the repo working tree (always write prompts to `os.tmpdir()` and delete afterward).
+- Automatically falls back across free providers on rate-limit / quota / usage-tier / timeout errors.
+- Runs `qa/pre_review_gate.mjs`, `npm --prefix qa run verify`, `qa/check_upgrade_standard.mjs`, `git status -s` clean check, and `SPRINT_BOARD.md` `[R]` check in a self-heal loop before returning control to Antigravity.
+
+### Autopilot Circuit Breakers (STOP Immediately If Any Trigger)
+- Same ticket bounces **more than 2 times** in autopilot.
+- Every model in `FREE_MODELS` fails or rate-limits.
+- `git status` shows merge conflicts or unexpected edits outside the active ticket scope.
+- `S1-19` is verified `[x]`.
