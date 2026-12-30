@@ -81,8 +81,109 @@ test("meter bridge content v6/v7 include model_answer placeholders", () => {
   assert.match(v7.model_answer, /\{\{[^}]+\}\}/, "v7.model_answer must contain a placeholder");
 });
 
-test("meter bridge view exports mount and primerDiagram", async () => {
-  const mod = await import("../labs/physics/phy-12-meter-bridge/view.js");
-  assert.equal(typeof mod.mount, "function", "view.js must export mount");
-  assert.equal(typeof mod.primerDiagram, "function", "view.js must export primerDiagram");
+test("meter bridge view mounts 960x560 bench with 5 Bezier cables, live jockey/loupe update, G dial & destroy cleanup", async () => {
+  function makeEl(tag) {
+    const attrs = {};
+    const children = [];
+    const listeners = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      style: { cssText: "" },
+      dataset: {},
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      _children: children,
+      _listeners: listeners,
+      parentNode: null,
+      clientWidth: 960,
+      clientHeight: 560,
+      getAttribute(n) { return Object.prototype.hasOwnProperty.call(attrs, n) ? attrs[n] : null; },
+      setAttribute(n, v) { attrs[n] = String(v); },
+      removeAttribute(n) { delete attrs[n]; },
+      appendChild(c) { children.push(c); if (c && typeof c === "object") c.parentNode = el; return c; },
+      append(...xs) { for (const x of xs.flat(Infinity)) { if (x != null) this.appendChild(typeof x === "string" ? { nodeType: 3, textContent: x, parentNode: el } : x); } },
+      replaceChildren(...xs) { children.length = 0; this.append(...xs); },
+      remove() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+      getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 960, bottom: 560, width: 960, height: 560 }; },
+      getContext() {
+        return {
+          fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {}, rect() {},
+          stroke() {}, fill() {}, arc() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {},
+          clip() {}, setLineDash() {}, lineWidth: 1, globalAlpha: 1, fillStyle: "", strokeStyle: ""
+        };
+      },
+      querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        const match = (n) => {
+          if (!n || typeof n !== "object") return false;
+          const s = String(sel).trim();
+          const m = s.match(/^([a-zA-Z]+)?\s*\[([^\]=]+)(?:="([^"]*)")?\]$/);
+          if (m) {
+            if (m[1] && String(n.tagName || "").toLowerCase() !== m[1].toLowerCase()) return false;
+            const a = n.getAttribute?.(m[2]);
+            return m[3] === undefined ? a != null : String(a) === m[3];
+          }
+          return /^[a-zA-Z]+$/.test(s) && String(n.tagName || "").toLowerCase() === s.toLowerCase();
+        };
+        const walk = (n) => { for (const c of (n?._children || [])) { if (c && typeof c === "object") { if (match(c)) out.push(c); walk(c); } } };
+        walk(this);
+        return out;
+      }
+    };
+    Object.defineProperty(el, "textContent", {
+      configurable: true,
+      get() { return children.map((c) => typeof c === "string" ? c : c?.textContent || "").join(""); },
+      set(v) { children.length = 0; children.push(String(v)); }
+    });
+    return el;
+  }
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevPerf = globalThis.performance;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevRO = globalThis.ResizeObserver;
+  const prevStyle = globalThis.getComputedStyle;
+  let roDisc = 0, rafCanc = 0;
+  globalThis.document = { createElement: makeEl, createElementNS: (_, t) => makeEl(t), createTextNode: (t) => ({ textContent: t }), head: { append() {}, appendChild() {} }, documentElement: { style: {} }, addEventListener() {}, removeEventListener() {}, hidden: false, querySelector: () => null, querySelectorAll: () => [] };
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.performance = { now: () => 1000 };
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => { rafCanc += 1; };
+  globalThis.ResizeObserver = class { observe() {} disconnect() { roDisc += 1; } };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "teal" });
+  try {
+    const sim = await import("../labs/physics/phy-12-meter-bridge/sim.js");
+    const mod = await import("../labs/physics/phy-12-meter-bridge/view.js");
+    assert.equal(typeof mod.primerDiagram, "function");
+    const state = sim.createInitialState({ knownResistance: 10, balanceLength: 40 });
+    const container = makeEl("div");
+    const view = mod.mount(container, { getState: () => state, dispatch(a) { if (a?.type === "set") state[a.key] = a.value; }, logReading() {}, playSound() {}, showToast() {} });
+    const svg = container.querySelector('svg[aria-label="Meter bridge 960 by 560 bench board"]');
+    assert.ok(svg && svg.getAttribute("viewBox") === "0 0 960 560", "960x560 bench SVG missing");
+    const bezierPaths = svg.querySelectorAll("path").filter((p) => / C /.test(p.getAttribute("d") || ""));
+    assert.ok(bezierPaths.length >= 5, `expected >= 5 cubic Bezier cables, got ${bezierPaths.length}`);
+    const jockey = svg.querySelector("[data-interactive-handle]");
+    const loupe = svg.querySelector('[data-loupe="true"]');
+    assert.ok(jockey && loupe, "jockey handle and loupe required");
+    const t1 = jockey.getAttribute("transform");
+    const l1 = loupe.textContent;
+    state.balanceLength = 65;
+    view.render(state, sim.evaluate(state));
+    assert.notEqual(jockey.getAttribute("transform"), t1, "jockey transform did not update");
+    assert.notEqual(loupe.textContent, l1, "loupe readout did not update");
+    const gCircle = svg.querySelectorAll("circle").find((c) => c.getAttribute("cx") === "480" && c.getAttribute("cy") === "110");
+    assert.ok(gCircle && Number(gCircle.getAttribute("r")) >= 48, "G dial radius should be >= 48");
+    view.destroy();
+    assert.equal((jockey._listeners.get("keydown") || []).length, 0, "jockey keydown leaked");
+    assert.ok(rafCanc > 0 || roDisc > 0, "destroy should cancel rAF or disconnect RO");
+  } finally {
+    globalThis.document = prevDoc; globalThis.window = prevWin; globalThis.performance = prevPerf;
+    globalThis.requestAnimationFrame = prevRaf; globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.ResizeObserver = prevRO; globalThis.getComputedStyle = prevStyle;
+  }
 });

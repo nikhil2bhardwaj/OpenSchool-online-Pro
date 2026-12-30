@@ -549,6 +549,11 @@ test("hookes round2: Canvas yield highlight only when permanentSetCm>0", async (
   runFrame(t0 + 100);
   const before = fillRectArgs.filter((a) => a[0] === 380 && a[2] === 80).length;
   assert.equal(before, 0, "no yield-zone fillRect when permanentSetCm=0");
+  state.parallax = 1;
+  state.mirrorAligned = 0;
+  runFrame(t0 + 300);
+  const afterParallax = fillRectArgs.filter((a) => a[0] === 380 && a[2] === 80).length;
+  assert.equal(afterParallax, 0, "parallax-only fault must not paint permanent-set yield rect");
   state.permanentSetCm = 5;
   runFrame(t0 + 600);
   const after = fillRectArgs.filter((a) => a[0] === 380 && a[2] === 80).length;

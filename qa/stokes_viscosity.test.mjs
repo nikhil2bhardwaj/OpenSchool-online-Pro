@@ -500,10 +500,20 @@ test("stokes view: mounted stopwatch timeS uses fallDistanceM / terminalVelocity
   const mod = await import("../labs/physics/phy-11-stokes-viscosity/view.js");
   const st = sim.createInitialState({ fallDistanceCm: 20 });
   const d = sim.evaluate(st);
-  const expectedTimeS = (st.fallDistanceCm / 100) / d.terminalVelocityMPerS;
   const container = document.createElement("div");
   const view = mod.mount(container, makeApi(st));
   view.render(st, d);
-  assert.ok(Number.isFinite(expectedTimeS) && expectedTimeS > 0);
+  const texts = container.querySelectorAll("text").map((t) => String(t.textContent || "").trim());
+  const hLine = texts.find((t) => /^h = [\d.]+ cm$/.test(t));
+  assert.ok(hLine, "expected live h = ... cm label");
+  const hCm = Number(hLine.match(/([\d.]+)/)[1]);
+  const expectedTimeS = (hCm / 100) / d.terminalVelocityMPerS;
+  const mins = Math.floor(expectedTimeS / 60);
+  const secs = (expectedTimeS % 60).toFixed(2).padStart(5, "0");
+  const expectedLcd = `${String(mins).padStart(2, "0")}:${secs}`;
+  assert.ok(
+    texts.some((t) => t === expectedLcd),
+    `expected mounted stopwatch LCD "${expectedLcd}" for h=${hCm} cm, v=${d.terminalVelocityMPerS} m/s`
+  );
   view.destroy();
 });

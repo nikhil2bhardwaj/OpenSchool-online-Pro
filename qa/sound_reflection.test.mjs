@@ -281,6 +281,11 @@ test("view: 960x560 SVG, loupe r >= 110 updating on interaction, and faultBadge 
 
   const texts = svg.querySelectorAll("text");
   assert.ok(texts.some((t) => t.getAttribute("y") === "542"), "faultBadge at y=542 missing");
+  assert.ok(texts.some((t) => t.textContent === "Source tube"), "Source tube label missing");
+  assert.ok(texts.some((t) => t.textContent === "Detector tube"), "Detector tube label missing");
+  const normalLine = svg.querySelectorAll("line").find((l) => l.getAttribute("x1") === "360" && l.getAttribute("x2") === "360" && l.getAttribute("stroke-dasharray"));
+  assert.ok(normalLine, "dashed Normal line missing");
+  assert.ok(Number(normalLine.getAttribute("y2")) <= 250, "Normal line must stop at reflecting board surface (not shoot downward)");
   inst.destroy();
 });
 

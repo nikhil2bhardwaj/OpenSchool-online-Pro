@@ -136,9 +136,9 @@ export function mount(container, api) {
       blockRect.setAttribute("fill", "var(--inst-bezel)"); blockRect.setAttribute("stroke", "var(--inst-bezel-light)"); blockRect.setAttribute("stroke-width", "2");
       blockG.append(blockRect);
       const blockLabel = document.createElementNS(SVG_NS, "text");
-      blockLabel.setAttribute("x", "0"); blockLabel.setAttribute("y", "-14");
+      blockLabel.setAttribute("x", "22"); blockLabel.setAttribute("y", "-16");
       blockLabel.setAttribute("fill", "var(--text-secondary)"); blockLabel.setAttribute("font-size", "10");
-      blockLabel.setAttribute("font-family", "var(--font-mono)"); blockLabel.setAttribute("text-anchor", "middle");
+      blockLabel.setAttribute("font-family", "var(--font-mono)"); blockLabel.setAttribute("text-anchor", "start");
       blockG.append(blockLabel);
       boardSvg.append(blockG);
 

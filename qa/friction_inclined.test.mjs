@@ -207,6 +207,34 @@ test("friction sim: appliedForceN static friction direction", async () => {
   assert.ok(high.staticFrictionN < 0);
 });
 
+test("friction view: Canvas static friction arrow flips direction between low and high appliedForceN", async () => {
+  globalThis.__rafQueue = globalThis.__rafQueue || [];
+  const mod = await import("../labs/physics/phy-11-friction-inclined/view.js");
+  const base = { massKg: 2, angleDeg: 30, coefficientStatic: 0.4, coefficientKinetic: 0.3, suddenJerk: 0, springParallel: 1 };
+  const state = { ...base, appliedForceN: 5 };
+  const api = { getState: () => state, dispatch: (a) => { if (a?.type === "set") state[a.key] = a.value; }, logReading: () => {}, playSound: () => {}, showToast: () => {} };
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  const pairs = [];
+  const origMove = ctx.moveTo.bind(ctx);
+  const origLine = ctx.lineTo.bind(ctx);
+  let lastM = null;
+  ctx.moveTo = (x, y) => { lastM = [x, y]; origMove(x, y); };
+  ctx.lineTo = (x, y) => { if (lastM) { pairs.push([lastM, [x, y]]); lastM = null; } origLine(x, y); };
+  const runFrame = (ts) => { const b = globalThis.__rafQueue.splice(0); for (const cb of b) { try { cb(ts); } catch (_) {} } };
+  runFrame(performance.now() + 100);
+  const lowPairs = pairs.slice();
+  pairs.length = 0;
+  state.appliedForceN = 12;
+  runFrame(performance.now() + 200);
+  const highPairs = pairs.slice();
+  assert.ok(lowPairs.some(([[x1, y1], [x2, y2]]) => Math.abs((x2 - x1) * Math.sin(Math.PI / 6) + (y2 - y1) * Math.cos(Math.PI / 6)) < 1e-2 && (x2 - x1) > 2 && (y2 - y1) < -1), "expected up-plane static friction arrow at F=5 N");
+  assert.ok(highPairs.some(([[x1, y1], [x2, y2]]) => Math.abs((x2 - x1) * Math.sin(Math.PI / 6) + (y2 - y1) * Math.cos(Math.PI / 6)) < 1e-2 && (x2 - x1) < -2 && (y2 - y1) > 1), "expected down-plane static friction arrow at F=12 N");
+  view.destroy();
+});
+
 test("friction sim: up-plane and down-plane slip", async () => {
   const mod = await import("../labs/physics/phy-11-friction-inclined/sim.js");
   const up = mod.evaluate(mod.createInitialState({ massKg: 2, angleDeg: 30, coefficientStatic: 0.4, coefficientKinetic: 0.3, appliedForceN: 50, suddenJerk: 0, springParallel: 1 }));

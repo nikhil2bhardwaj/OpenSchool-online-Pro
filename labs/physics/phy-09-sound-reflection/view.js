@@ -101,25 +101,21 @@ export function mount(container, api) {
         fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "i = r  \u2022  baffle blocks direct sound  \u2022  normal = dashed line"));
 
-      // Reflecting board (horizontal)
+      // Reflecting board (horizontal) grounded onto wood base (y=470) with stand legs
+      for (const sx of [140, 568]) {
+        boardSvg.append(svgEl("rect", {
+          x: String(sx), y: "270", width: "12", height: "200", rx: "2",
+          fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1.2"
+        }));
+      }
       boardSvg.append(svgEl("rect", {
         x: "100", y: "250", width: "520", height: "20", rx: "4",
         fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
       }));
       boardSvg.append(svgEl("text", {
-        x: "160", y: "286",
-        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+        x: "200", y: "286",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
       }, "Reflecting board"));
-
-      // Normal (vertical dashed) through incidence point
-      boardSvg.append(svgEl("line", {
-        x1: "360", y1: "80", x2: "360", y2: "440",
-        stroke: "var(--accent-amber)", "stroke-width": "1.6", "stroke-dasharray": "8 4 2 4"
-      }));
-      boardSvg.append(svgEl("text", {
-        x: "366", y: "92",
-        fill: "var(--accent-amber)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
-      }, "Normal"));
 
       // Incidence point marker
       boardSvg.append(svgEl("circle", {
@@ -145,6 +141,10 @@ export function mount(container, api) {
         x: "-7", y: "-170", width: "14", height: "170", rx: "6",
         fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "1.5"
       }));
+      detectorG.append(svgEl("text", {
+        x: "14", y: "-90",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
+      }, "Detector tube"));
       const handleG = svgEl("g", {
         "data-interactive-handle": "",
         tabindex: "0",
@@ -178,6 +178,16 @@ export function mount(container, api) {
         fill: "var(--text-secondary)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "Baffle"));
       boardSvg.append(baffleG);
+
+      // Normal (vertical dashed) upward from reflecting board surface, rendered above baffle
+      boardSvg.append(svgEl("line", {
+        x1: "360", y1: "80", x2: "360", y2: "250",
+        stroke: "var(--accent-amber)", "stroke-width": "1.6", "stroke-dasharray": "8 4 2 4"
+      }));
+      boardSvg.append(svgEl("text", {
+        x: "368", y: "92",
+        fill: "var(--accent-amber)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
+      }, "Normal"));
 
       // Telemetry left of loupe rim (705)
       const iLabel = svgEl("text", { x: "58", y: "380", fill: "var(--text-primary)", "font-size": "12", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "start" }, "");
@@ -241,10 +251,10 @@ export function mount(container, api) {
           }, String(a)));
         }
       }
-      // Red hairline for r
+      // Red hairline for r (stops before protractor numeral ring at r-34)
       const hairline = svgEl("line", {
         x1: String(loupeCx), y1: String(loupeCy),
-        x2: String(loupeCx + loupeR - 18), y2: String(loupeCy),
+        x2: String(loupeCx + loupeR - 46), y2: String(loupeCy),
         stroke: "var(--accent-fault)", "stroke-width": "1.4"
       });
       loupeG.append(hairline);
@@ -326,10 +336,10 @@ export function mount(container, api) {
           ? faults.map((f) => f.code.toUpperCase().replaceAll("_", " ")).join(" \u2022 ")
           : "";
 
-        // Loupe hairline rotates to r
+        // Loupe hairline rotates to r (stops cleanly inside numeral ring)
         const hr = (r * Math.PI) / 180;
-        hairline.setAttribute("x2", String(loupeCx + (loupeR - 18) * Math.cos(hr)));
-        hairline.setAttribute("y2", String(loupeCy - (loupeR - 18) * Math.sin(hr)));
+        hairline.setAttribute("x2", String(loupeCx + (loupeR - 46) * Math.cos(hr)));
+        hairline.setAttribute("y2", String(loupeCy - (loupeR - 46) * Math.sin(hr)));
         loupeLine1.textContent = `r = ${r.toFixed(0)}\u00b0 \u00b7 \u0394 = ${derived.angleDifferenceDeg.toFixed(0)}\u00b0`;
         loupeLine2.textContent = `Signal ${derived.intensityPct.toFixed(0)}%`;
         loupeG.setAttribute("data-loupe-value", derived.intensityPct.toFixed(0));

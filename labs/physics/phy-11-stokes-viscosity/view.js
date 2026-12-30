@@ -416,7 +416,7 @@ export function mount(container, api) {
       let canvasLifecycle = null;
       const drawCanvas = (cvs, cssW, cssH, elapsed) => {
         const surface = prepareCanvasFrame(cvs, cssW, cssH);
-        const { ctx, width, height } = surface;
+        const { ctx } = surface;
         const scale = Math.min(cssW / 960, cssH / 560);
         const ox = (cssW - 960 * scale) / 2;
         const oy = (cssH - 560 * scale) / 2;

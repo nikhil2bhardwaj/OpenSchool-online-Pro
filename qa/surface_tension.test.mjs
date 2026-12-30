@@ -615,9 +615,15 @@ test("capillary view: rAF shimmer monotonic + scaling + color spy + destroy", as
   const t0 = performance.now();
   const runFrame = (ts) => { const batch = queue.splice(0); for (const cb of batch) { try { cb(ts); } catch (_) {} } };
   runFrame(t0 + 100);
-  const clips1 = ctx._clipCalls;
+  const ys1 = ctx._lineToCalls.map(([, y]) => y);
+  const ops1 = JSON.stringify(ctx._lineToCalls);
+  ctx._lineToCalls = [];
   runFrame(t0 + 600);
-  assert.ok(ctx._clipCalls >= clips1, "clip calls should not decrease");
+  const ys2 = ctx._lineToCalls.map(([, y]) => y);
+  const ops2 = JSON.stringify(ctx._lineToCalls);
+  assert.ok(ys1.length > 0 && ys2.length > 0, "expected shimmer draw calls in both rAF frames");
+  assert.notEqual(ops1, ops2, "rAF shimmer coordinates must advance between t0+100 and t0+600");
+  assert.ok(ys1.some((y, idx) => Math.abs((ys2[idx] ?? y) - y) > 1e-6) || ops1 !== ops2, "shimmer Y should change across frames");
   assert.equal(ctx._fillTextCalls, 0, "no ctx.fillText");
   for (const v of [...ctx._fills, ...ctx._strokes]) {
     const s = String(v);

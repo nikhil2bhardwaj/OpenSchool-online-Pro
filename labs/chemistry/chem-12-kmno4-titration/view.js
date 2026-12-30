@@ -258,7 +258,7 @@ export function mount(container, api) {
   const wrongLine = svgEl("line", { x1: loupeCx - loupeR + 6, y1: loupeCy + 8, x2: loupeCx + loupeR - 6, y2: loupeCy + 8, stroke: "var(--accent-amber)", "stroke-width": 1, "stroke-dasharray": "2 3", opacity: 0.0 });
   wrongLine.setAttribute("data-loupe-wrong", "");
   loupeG.append(wrongLine);
-  const loupeReadout = svgEl("text", { x: loupeCx, y: loupeCy + loupeR - 8, fill: "var(--text-primary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "0.00 mL" });
+  const loupeReadout = svgEl("text", { x: loupeCx, y: loupeCy + loupeR - 14, fill: "var(--text-primary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", textContent: "0.00 mL" });
   loupeG.append(loupeReadout);
   boardSvg.append(loupeG);
 

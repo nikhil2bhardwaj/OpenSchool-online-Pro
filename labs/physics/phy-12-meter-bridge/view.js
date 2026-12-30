@@ -369,7 +369,8 @@ export function mount(container, api) {
     boardSvg.append(t);
     if (i % 10 === 0) {
       const lbl = document.createElementNS(SVG_NS, "text");
-      lbl.setAttribute("x", wireX(i)); lbl.setAttribute("y", wireY + 32);
+      const lx = i === 0 ? wireX(i) + 12 : (i === 100 ? wireX(i) - 14 : wireX(i));
+      lbl.setAttribute("x", lx); lbl.setAttribute("y", wireY + 32);
       lbl.setAttribute("fill", "var(--text-secondary)"); lbl.setAttribute("font-size", "11");
       lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
       lbl.textContent = String(i);
@@ -409,16 +410,16 @@ export function mount(container, api) {
   xLabel.textContent = "X (right gap)";
   boardSvg.append(xLabel);
 
-  // galvanometer chassis G at top center
+  // galvanometer chassis G at top center (r=48 gives clean room for -30..30 numerals)
   const gCx = 480, gCy = 110;
   const gCircle = document.createElementNS(SVG_NS, "circle");
-  gCircle.setAttribute("cx", gCx); gCircle.setAttribute("cy", gCy); gCircle.setAttribute("r", "42");
+  gCircle.setAttribute("cx", gCx); gCircle.setAttribute("cy", gCy); gCircle.setAttribute("r", "48");
   gCircle.setAttribute("fill", "var(--inst-face)"); gCircle.setAttribute("stroke", "var(--inst-bezel)"); gCircle.setAttribute("stroke-width", "3");
   boardSvg.append(gCircle);
-  // arc markings -30..+30
+  // arc markings -30..+30 spread cleanly across 150° arc
   for (let d = -30; d <= 30; d += 5) {
-    const ang = (d / 30) * (Math.PI / 3) - Math.PI / 2;
-    const r1 = 30, r2 = d % 10 === 0 ? 22 : 26;
+    const ang = (d / 30) * (Math.PI * 5 / 12) - Math.PI / 2;
+    const r1 = 42, r2 = d % 10 === 0 ? 33 : 37;
     const tick = document.createElementNS(SVG_NS, "line");
     tick.setAttribute("x1", gCx + Math.cos(ang) * r2); tick.setAttribute("y1", gCy + Math.sin(ang) * r2);
     tick.setAttribute("x2", gCx + Math.cos(ang) * r1); tick.setAttribute("y2", gCy + Math.sin(ang) * r1);
@@ -426,17 +427,17 @@ export function mount(container, api) {
     boardSvg.append(tick);
     if (d % 10 === 0) {
       const lbl = document.createElementNS(SVG_NS, "text");
-      lbl.setAttribute("x", gCx + Math.cos(ang) * 16); lbl.setAttribute("y", gCy + Math.sin(ang) * 16 + 3);
-      lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
+      lbl.setAttribute("x", gCx + Math.cos(ang) * 24); lbl.setAttribute("y", gCy + Math.sin(ang) * 24 + 3);
+      lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "8.5");
       lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
       lbl.textContent = String(d);
       boardSvg.append(lbl);
     }
   }
   const gLabel = document.createElementNS(SVG_NS, "text");
-  gLabel.setAttribute("x", gCx); gLabel.setAttribute("y", gCy + 55);
+  gLabel.setAttribute("x", gCx - 12); gLabel.setAttribute("y", gCy + 64);
   gLabel.setAttribute("fill", "var(--text-secondary)"); gLabel.setAttribute("font-size", "11");
-  gLabel.setAttribute("font-family", "var(--font-mono)"); gLabel.setAttribute("text-anchor", "middle");
+  gLabel.setAttribute("font-family", "var(--font-mono)"); gLabel.setAttribute("text-anchor", "end");
   gLabel.textContent = "G (centre-zero)";
   boardSvg.append(gLabel);
 

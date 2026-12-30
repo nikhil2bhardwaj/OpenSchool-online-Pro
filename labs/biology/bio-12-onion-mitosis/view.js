@@ -387,7 +387,7 @@ export function mount(container, api) {
       loupeScaleG.append(el("line", { x1: cx + 32, y1: y, x2: cx + (i % 5 === 0 ? 44 : 38), y2: y, stroke: "var(--text-secondary)", "stroke-width": i % 5 === 0 ? 1.2 : 0.6 }));
     }
     loupeReadout.textContent = stageKey.charAt(0).toUpperCase() + stageKey.slice(1);
-    loupeG.setAttribute("data-loupe-value", s);
+    loupeG.setAttribute("data-loupe-value", stageKey);
   }
 
   // canvas

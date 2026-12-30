@@ -536,7 +536,7 @@ export function mount(container, api) {
           ctx.save();
           ctx.fillStyle = getCssVar("--accent-fault", "");
           ctx.globalAlpha = 0.35;
-          ctx.fillRect(RATCHET_BASE_X + dxPitch, 170, 60, 140);
+          ctx.fillRect(RATCHET_BASE_X + dxPitch + 2, 172, 56, 136);
           ctx.restore();
         }
 
