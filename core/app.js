@@ -6,7 +6,7 @@ import { createAudioEngine } from "./audio.js";
 import * as store from "./store.js";
 import { mountGrapher } from "./grapher.js";
 import { exportPracticalRecord, exportBatchPracticalRecords } from "./pdf_record.js";
-import { evaluateAnswer, offlineViva } from "./tutor_bridge.js";
+import { createTutorBridge, evaluateAnswer, offlineViva } from "./tutor_bridge.js";
 
 const STAGES = [
   { id: "primer", label: "1 · Concept Primer" },
@@ -226,6 +226,8 @@ async function bootLab(host, meta, params) {
 
   let trials = [];
   let savedStudentName = "";
+  let savedAudioEnabled = true;
+  let tutorSettings = { aiEndpoint: "", aiModel: "", apiKey: "" };
   const stagesCompleted = [false, false, false, false, false];
   try {
     const [observationRecord, progress, settings] = await Promise.all([
@@ -235,6 +237,12 @@ async function bootLab(host, meta, params) {
     ]);
     trials = Array.isArray(observationRecord?.trials) ? observationRecord.trials : [];
     savedStudentName = typeof settings?.studentName === "string" ? settings.studentName : "";
+    savedAudioEnabled = settings?.audioEnabled !== false;
+    tutorSettings = {
+      aiEndpoint: typeof settings?.aiEndpoint === "string" ? settings.aiEndpoint : "",
+      aiModel: typeof settings?.aiModel === "string" ? settings.aiModel : "",
+      apiKey: typeof settings?.apiKey === "string" ? settings.apiKey : ""
+    };
     if (Array.isArray(progress?.stagesCompleted)) {
       progress.stagesCompleted.slice(0, 5).forEach((value, index) => { stagesCompleted[index] = Boolean(value); });
     }
@@ -242,7 +250,7 @@ async function bootLab(host, meta, params) {
     console.warn("Local storage unavailable, continuing in memory.", error);
   }
 
-  const audio = createAudioEngine({ enabled: true });
+  const audio = createAudioEngine({ enabled: savedAudioEnabled });
   let state = sim.createInitialState();
   let derived = sim.evaluate(state);
   let viewHandle = null;
@@ -258,6 +266,22 @@ async function bootLab(host, meta, params) {
     status: "Saved locally"
   });
 
+  const audioToggle = h("button", {
+    type: "button",
+    class: "audio-toggle",
+    "data-qa": "audio-toggle",
+    "aria-pressed": savedAudioEnabled ? "false" : "true",
+    text: savedAudioEnabled ? "Sound: On" : "Sound: Muted"
+  });
+  audioToggle.addEventListener("click", () => {
+    savedAudioEnabled = !savedAudioEnabled;
+    audio.setEnabled(savedAudioEnabled);
+    audioToggle.setAttribute("aria-pressed", savedAudioEnabled ? "false" : "true");
+    audioToggle.textContent = savedAudioEnabled ? "Sound: On" : "Sound: Muted";
+    store.saveSettings({ audioEnabled: savedAudioEnabled }).catch(() => {});
+  });
+  shell.element.querySelector(".app-header")?.append(audioToggle);
+
   /* ---------------- Panels ---------------- */
   const panels = {
     primer: h("section", { class: "stage-panel", "data-panel": "primer", hidden: true }),
@@ -272,7 +296,11 @@ async function bootLab(host, meta, params) {
   buildProcedurePanel(panels.procedure, spec, content);
   const benchRefs = buildBenchPanel(panels.bench, spec, sim, view, meta);
   const recordRefs = buildRecordPanel(panels.record, spec, savedStudentName);
-  const vivaRefs = buildVivaPanel(panels.viva, content, () => trials);
+  const vivaRefs = buildVivaPanel(panels.viva, content, () => trials, tutorSettings, (nextTutor) => {
+    tutorSettings = { ...nextTutor };
+    store.saveSettings(tutorSettings).catch(() => {});
+    showToast("Tutor settings saved locally");
+  });
 
   /* ---------------- Bench API ---------------- */
   const api = {
@@ -930,15 +958,59 @@ function buildRecordPanel(panel, spec, initialStudentName = "") {
 /* Stage 5 — Socratic Viva & Exam Bridge                               */
 /* ------------------------------------------------------------------ */
 
-function buildVivaPanel(panel, content, getReadings) {
+function buildVivaPanel(panel, content, getReadings, initialTutor = {}, onSaveTutor = () => {}) {
   const cards = [];
   const vivaStack = h("div", { class: "viva-stack" });
   const scores = [];
+  const tutorState = {
+    aiEndpoint: initialTutor.aiEndpoint || "",
+    aiModel: initialTutor.aiModel || "",
+    apiKey: initialTutor.apiKey || ""
+  };
   const difficultyLabel = {
     foundation: "Foundation",
     board: "CBSE Board",
     olympiad_jee_neet: "JEE / NEET"
   };
+
+  const endpointInput = h("input", {
+    type: "text",
+    "data-qa": "tutor-endpoint",
+    placeholder: "Local Ollama or OpenAI-compatible URL (optional)",
+    "aria-label": "AI tutor endpoint URL",
+    value: tutorState.aiEndpoint
+  });
+  const modelInput = h("input", {
+    type: "text",
+    "data-qa": "tutor-model",
+    placeholder: "Model name (e.g. qwen2.5vl:7b)",
+    "aria-label": "AI tutor model name",
+    value: tutorState.aiModel
+  });
+  const apiKeyInput = h("input", {
+    type: "password",
+    "data-qa": "tutor-api-key",
+    placeholder: "API key (optional, stored locally)",
+    "aria-label": "AI tutor API key",
+    autocomplete: "off",
+    value: tutorState.apiKey
+  });
+  const saveTutorBtn = h("button", { type: "button", "data-qa": "tutor-save", text: "Save Tutor Settings" });
+  saveTutorBtn.addEventListener("click", () => {
+    tutorState.aiEndpoint = endpointInput.value.trim();
+    tutorState.aiModel = modelInput.value.trim();
+    tutorState.apiKey = apiKeyInput.value.trim();
+    onSaveTutor(tutorState);
+  });
+  const tutorSettingsCard = h("details", { class: "card tutor-settings" },
+    h("summary", { text: "Optional Local / AI Tutor Settings (Offline Rubric Fallback Always Active)" }),
+    h("div", { class: "tutor-settings-grid" },
+      h("label", {}, h("span", { text: "Endpoint URL" }), endpointInput),
+      h("label", {}, h("span", { text: "Model" }), modelInput),
+      h("label", {}, h("span", { text: "API Key" }), apiKeyInput),
+      saveTutorBtn
+    )
+  );
 
   for (const item of content.viva_bank || []) {
     const questionEl = h("p", { class: "viva-q", "data-viva-id": item.id });
@@ -970,11 +1042,30 @@ function buildVivaPanel(panel, content, getReadings) {
       const average = Math.round(scores.reduce((sum, value) => sum + value.score, 0) / scores.length);
       store.saveProgress(content.lab_id, { vivaScore: average }).catch(() => {});
     });
-    hintButton.addEventListener("click", () => {
+    hintButton.addEventListener("click", async () => {
       const readings = getReadings();
-      const hint = offlineViva(questionEl.textContent, readings);
+      if (!tutorState.aiEndpoint) {
+        const hint = offlineViva(questionEl.textContent, readings);
+        feedback.className = "viva-feedback";
+        feedback.textContent = hint.answer;
+        return;
+      }
+      hintButton.disabled = true;
       feedback.className = "viva-feedback";
-      feedback.textContent = hint.answer;
+      feedback.textContent = "Asking tutor…";
+      try {
+        const bridge = createTutorBridge({
+          endpoint: tutorState.aiEndpoint,
+          model: tutorState.aiModel,
+          apiKey: tutorState.apiKey
+        });
+        const hint = await bridge.ask(questionEl.textContent, { readings });
+        feedback.textContent = hint.warning
+          ? `${hint.answer} (Offline fallback: ${hint.warning})`
+          : hint.answer;
+      } finally {
+        hintButton.disabled = false;
+      }
     });
     modelButton.addEventListener("click", () => { model.hidden = !model.hidden; });
 
@@ -1009,6 +1100,7 @@ function buildVivaPanel(panel, content, getReadings) {
       h("h2", { style: "margin-top:8px", text: "Defend Your Observations" }),
       h("p", { class: "card-sub", text: "Questions marked with your logged values update automatically from your observation table. The tutor grades keyword coverage offline." })
     ),
+    tutorSettingsCard,
     h("div", { class: "viva-grid" },
       h("div", { class: "viva-stack" }, vivaStack),
       h("div", { class: "viva-stack" },

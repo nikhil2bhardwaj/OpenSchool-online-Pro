@@ -6,7 +6,8 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { linearRegression, niceDomain, detectOutliers, mountGrapher } from "../core/grapher.js";
 import { installPrintStyles, exportPracticalRecord, exportBatchPracticalRecords } from "../core/pdf_record.js";
-import { createTutorBridge, offlineViva, evaluateAnswer } from "../core/tutor_bridge.js";
+import { createTutorBridge, offlineViva, evaluateAnswer, isOllamaEndpoint } from "../core/tutor_bridge.js";
+import * as audioMod from "../core/audio.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -40,12 +41,123 @@ test("graph domains use whole trial ticks and clean decimal grid steps", () => {
   assert.ok(Math.abs((current.min + current.intervals * current.step) - current.max) < 1e-9);
 });
 
-test("offline tutor uses deterministic hints and latest reading", () => {
+test("offline tutor uses deterministic hints and human-readable latest reading", () => {
   const result = offlineViva("Why is zero error important?", [{ trial: 1 }, { trial: 2, value: 4.2 }]);
   assert.equal(result.mode, "offline-rubric");
   assert.match(result.answer, /zero error/);
-  assert.match(result.answer, /"trial":2/);
+  assert.match(result.answer, /trial = 2/);
+  assert.match(result.answer, /value = 4\.2/);
+  assert.doesNotMatch(result.answer, /[{}\"]/);
   assert.equal(evaluateAnswer("use the negative sign", ["negative", "sign"]).score, 100);
+
+  // Word-boundary and numerical-boundary matching
+  assert.equal(evaluateAnswer("using a single wire", ["sin"]).score, 0);
+  assert.equal(evaluateAnswer("R is 40 ohm", ["4"]).score, 0);
+  assert.equal(evaluateAnswer("R is 4 ohm", ["4"]).score, 100);
+  assert.equal(evaluateAnswer("measured 10 Ω", ["Ω"]).score, 100);
+
+  // Broader Ollama endpoint detection
+  assert.equal(isOllamaEndpoint("http://localhost:11434"), true);
+  assert.equal(isOllamaEndpoint("http://192.168.1.25:11434"), true);
+  assert.equal(isOllamaEndpoint("http://ollama.local/api"), true);
+  assert.equal(isOllamaEndpoint("https://example.test/v1"), false);
+});
+
+test("audio engine synthesizes filtered-noise click burst and removes unused exports", () => {
+  assert.equal(audioMod.playFoley, undefined);
+  assert.equal(audioMod.destroySharedAudio, undefined);
+
+  const prevAudioContext = globalThis.AudioContext;
+  let bufferCalls = 0;
+  let filterType = null;
+  let filterFreq = null;
+  let bufferStarted = false;
+
+  class MockAudioContext {
+    constructor() {
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.state = "running";
+      this.destination = {};
+    }
+    createBuffer(channels, length) {
+      bufferCalls += 1;
+      const buf = new Float32Array(length);
+      return { channels, length, getChannelData: () => buf };
+    }
+    createBufferSource() {
+      const src = {
+        buffer: null,
+        connect: (next) => next,
+        start: () => { bufferStarted = true; },
+        stop: () => {}
+      };
+      return src;
+    }
+    createBiquadFilter() {
+      return {
+        type: "",
+        frequency: { setValueAtTime: (v) => { filterFreq = v; } },
+        Q: { setValueAtTime: () => {} },
+        connect: (next) => { filterType = this?.type || filterType; return next; }
+      };
+    }
+    createGain() {
+      return {
+        gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+        connect: (next) => next
+      };
+    }
+    createOscillator() {
+      return {
+        type: "sine",
+        frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+        connect: (next) => next,
+        start: () => {},
+        stop: () => {}
+      };
+    }
+    suspend() { this.state = "suspended"; return Promise.resolve(); }
+    resume() { this.state = "running"; return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+  }
+
+  globalThis.AudioContext = MockAudioContext;
+  try {
+    const engine = audioMod.createAudioEngine({ enabled: true });
+    assert.equal(engine.play("click"), true);
+    assert.equal(bufferCalls, 1);
+    assert.equal(filterFreq, 1800);
+    assert.equal(bufferStarted, true);
+
+    engine.setEnabled(false);
+    assert.equal(engine.enabled, false);
+    assert.equal(engine.play("click"), false);
+    engine.destroy();
+  } finally {
+    globalThis.AudioContext = prevAudioContext;
+  }
+});
+
+test("tutor bridge enforces AbortController timeout and falls back offline", async () => {
+  let receivedSignal = null;
+  const bridge = createTutorBridge({
+    endpoint: "http://192.168.1.25:11434",
+    model: "qwen2.5vl:7b",
+    timeoutMs: 25,
+    fetchImpl: (_url, opts) => {
+      receivedSignal = opts.signal;
+      return new Promise((_resolve, reject) => {
+        opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    }
+  });
+  const res = await bridge.ask("Why does current drop?", { readings: [{ I: 0.4, V: 2.0 }] });
+  assert.ok(receivedSignal, "AbortSignal should be passed to fetch");
+  assert.equal(receivedSignal.aborted, true);
+  assert.equal(res.mode, "offline-fallback");
+  assert.match(res.answer, /I = 0\.4/);
+  assert.doesNotMatch(res.answer, /[{}\"]/);
 });
 
 test("tutor bridge uses Ollama /api/chat and non-streaming payload", async () => {
