@@ -192,12 +192,6 @@ function row(d) {
 export function computeObservationRow(state) { const d = evaluate(state); return d.canLog ? row(d) : null; }
 export function captureReading(state) { return computeObservationRow(state); }
 
-function rowsFrom(input) {
-  if (Array.isArray(input)) return input.map((t) => isObject(t) && isObject(t.values) ? t.values : t).filter(isObject);
-  if (isObject(input)) return [isObject(input.values) ? input.values : evaluate(input)];
-  return [];
-}
-
 function stats(rows, key) {
   const samples = rows.map((r) => finite(r[key])).filter((v) => v !== null);
   if (!samples.length) return null;
@@ -220,7 +214,7 @@ export function summarize(input = []) {
   const items = [];
   for (const [key, s, label, unit, digits] of [
     ["correctedDiameterCm", diameter, "Mean corrected diameter", "cm", 3],
-    ["volumeCm3", volume, "Mean internal volume", "cm^3", 2]
+    ["volumeCm3", volume, "Mean internal volume", "cm³", 2]
   ]) {
     if (!s) continue;
     values[key] = s.mean; values[`mean_${key}`] = s.mean; values[`range_${key}`] = s.range;
