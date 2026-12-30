@@ -325,6 +325,28 @@ test("mountShell provides home link, online indicator, mute/fullscreen toggles, 
   }
 });
 
+test("app.js drives Curriculum Explorer from manifest with evidence-based completion and clean teardown", () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, "core", "app.js"), "utf8");
+  assert.match(src, /SYLLABUS_MANIFEST\.json/);
+  assert.match(src, /data-qa":\s*"hub-search"/);
+  assert.match(src, /data-qa":\s*"hub-filter-class"/);
+  assert.match(src, /data-qa":\s*"hub-filter-subject"/);
+  assert.match(src, /data-qa":\s*"hub-filter-type"/);
+  assert.match(src, /data-qa":\s*"hub-filter-status"/);
+  assert.match(src, /data-qa":\s*"hub-export"/);
+  assert.match(src, /data-qa":\s*"hub-import"/);
+  assert.match(src, /data-qa":\s*"hub-online"/);
+  assert.match(src, /mastery-ring/);
+  assert.match(src, /stage-dots/);
+  assert.match(src, /checklistState/);
+  assert.match(src, /globalThis\.confirm/);
+  assert.match(src, /openschool:destroy/);
+  assert.doesNotMatch(src, /content\.lab_id/);
+  assert.doesNotMatch(src, /\.cloneNode\(true\)/);
+  assert.doesNotMatch(src, /const LABS = \[/);
+  assert.doesNotMatch(src, /innerHTML/);
+});
+
 test("tutor bridge uses Ollama /api/chat and non-streaming payload", async () => {
   let request;
   const bridge = createTutorBridge({

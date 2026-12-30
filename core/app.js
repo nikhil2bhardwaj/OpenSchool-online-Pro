@@ -18,54 +18,30 @@ const STAGES = [
 
 const SUBJECT_LABEL = { physics: "Physics", chemistry: "Chemistry", biology: "Biology" };
 const SUBJECT_FOLDER = { phy: "physics", chem: "chemistry", bio: "biology" };
+const TYPE_LABEL = { practical: "Practical", concept_activity: "Concept Activity" };
+const SVG_NS = "http://www.w3.org/2000/svg";
+const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
 
-const LABS = [
-  {
-    id: "phy-12-meter-bridge",
-    subject: "physics",
-    class: 12,
-    chapter: "Current Electricity",
-    title: "Meter Bridge: Unknown Resistance & Specific Resistance",
-    blurb: "Balance a metre-bridge wire, measure the wire with a screw gauge, and recover X and resistivity ρ."
-  },
-  {
-    id: "chem-12-kmno4-titration",
-    subject: "chemistry",
-    class: 12,
-    chapter: "Volumetric Analysis · d- and f-Block Elements",
-    title: "KMnO₄ Titration: Oxalic Acid & Mohr's Salt",
-    blurb: "Standardise KMnO₄ in acidic medium, read the burette meniscus, and calculate molarity from concordant titres."
-  },
-  {
-    id: "bio-12-onion-mitosis",
-    subject: "biology",
-    class: 12,
-    chapter: "Cell Cycle & Cell Division",
-    title: "Onion Root Tip Mitosis: Mitotic Index",
-    blurb: "Prepare a stained root-tip squash, resolve chromosomes under the compound microscope, and compute the mitotic index."
-  },
-  {
-    id: "phy-11-vernier-calipers",
-    subject: "physics",
-    class: 11,
-    chapter: "Units and Measurements",
-    title: "Vernier Calipers: Diameter and Internal Volume of a Beaker",
-    blurb: "Read MSR and VSR, correct for signed zero error, and compute beaker volume from the corrected diameter."
-  },
-  { id: "phy-11-screw-gauge", subject: "physics", class: 11, chapter: "Units and Measurements", title: "Screw Gauge: Diameter of a Wire", blurb: "Measure wire diameter with pitch and circular scale." },
-  { id: "phy-11-spherometer", subject: "physics", class: 11, chapter: "Units and Measurements", title: "Spherometer: Radius of Curvature of a Spherical Surface", blurb: "Measure sagitta and leg spacing to find radius of curvature." },
-  { id: "phy-11-simple-pendulum", subject: "physics", class: 11, chapter: "Oscillations", title: "Simple Pendulum: Acceleration Due to Gravity", blurb: "Time oscillations and compute g." },
-  { id: "phy-11-hookes-law-spring", subject: "physics", class: 11, chapter: "Mechanical Properties of Solids", title: "Helical Spring: Force Constant via Load-Extension Graph", blurb: "Measure load and extension, then determine k from the graph." },
-  { id: "phy-11-surface-tension-capillary", subject: "physics", class: 11, chapter: "Mechanical Properties of Fluids", title: "Surface Tension of Water by Capillary Rise Method", blurb: "Measure capillary rise and compute surface tension." },
-  { id: "phy-11-stokes-viscosity", subject: "physics", class: 11, chapter: "Mechanical Properties of Fluids", title: "Coefficient of Viscosity by Terminal Velocity (Stokes' Law)", blurb: "Measure terminal velocity and compute viscosity." },
-  { id: "phy-11-resonance-tube", subject: "physics", class: 11, chapter: "Waves", title: "Speed of Sound in Air Using Resonance Tube (Two Positions)", blurb: "Find two resonances and compute the speed of sound." },
-  { id: "phy-11-friction-inclined", subject: "physics", class: 11, chapter: "Laws of Motion", title: "Limiting Friction and Downward Force on Inclined Plane", blurb: "Measure limiting friction and downhill force on an incline." },
-  { id: "phy-09-archimedes-buoyancy", subject: "physics", class: 9, chapter: "Gravitation (Floatation)", title: "Archimedes' Principle and Relative Density of a Solid", blurb: "Weigh in air and water to find buoyant force and relative density." },
-  { id: "phy-09-sound-reflection", subject: "physics", class: 9, chapter: "Sound", title: "Verification of Laws of Reflection of Sound Waves", blurb: "Verify angle_i = angle_r with a baffle." }
-];
+let manifestCache = null;
 
-function labMeta(id) {
-  const found = LABS.find((lab) => lab.id === id);
+async function loadManifestLabs() {
+  if (manifestCache) return manifestCache;
+  try {
+    const res = await fetch("./docs/SYLLABUS_MANIFEST.json");
+    if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
+    const data = await res.json();
+    if (Array.isArray(data?.labs)) {
+      manifestCache = data.labs;
+      return manifestCache;
+    }
+  } catch (error) {
+    console.warn("Could not load SYLLABUS_MANIFEST.json:", error);
+  }
+  return [];
+}
+
+function labMeta(id, manifestLabs = []) {
+  const found = manifestLabs.find((lab) => lab.id === id);
   if (found) return found;
   const match = /^(phy|chem|bio)-(\d{2})-(.+)$/.exec(id || "");
   if (!match) return null;
@@ -76,8 +52,40 @@ function labMeta(id) {
     class: Number(match[2]),
     chapter: "",
     title: id,
+    status: "implemented",
     folder: `${subject}/${id}`
   };
+}
+
+function teardownHost(host) {
+  if (!host || typeof host.dispatchEvent !== "function") return;
+  try {
+    host.dispatchEvent(new CustomEvent("openschool:destroy", { bubbles: false }));
+  } catch { /* ignore */ }
+}
+
+function createMasteryRingSvg(fraction) {
+  const pct = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+  const r = 20;
+  const circumference = 2 * Math.PI * r;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 48 48");
+  svg.setAttribute("class", "mastery-ring");
+  svg.setAttribute("aria-hidden", "true");
+  const track = document.createElementNS(SVG_NS, "circle");
+  track.setAttribute("cx", "24");
+  track.setAttribute("cy", "24");
+  track.setAttribute("r", String(r));
+  track.setAttribute("class", "mastery-ring-track");
+  const fill = document.createElementNS(SVG_NS, "circle");
+  fill.setAttribute("cx", "24");
+  fill.setAttribute("cy", "24");
+  fill.setAttribute("r", String(r));
+  fill.setAttribute("class", "mastery-ring-fill");
+  fill.setAttribute("stroke-dasharray", circumference.toFixed(2));
+  fill.setAttribute("stroke-dashoffset", (circumference * (1 - pct)).toFixed(2));
+  svg.append(track, fill);
+  return svg;
 }
 
 function labFolder(meta) {
@@ -138,32 +146,211 @@ function prettyGivenKey(key) {
 /* Landing hub & error states                                          */
 /* ------------------------------------------------------------------ */
 
-function renderHub(host) {
-  const cards = LABS.map((lab) => h("article", { class: "hub-card" },
-    h("div", { class: "bench-toolbar-info" },
-      h("span", { class: "badge teal", text: `Class ${lab.class}` }),
-      h("span", { class: "badge", text: SUBJECT_LABEL[lab.subject] }),
-      h("span", { class: "badge", text: "Offline-ready" })
-    ),
-    h("h2", { text: lab.title }),
-    h("p", { class: "eyebrow", text: lab.chapter }),
-    h("p", { text: lab.blurb }),
-    h("a", { href: `./index.html?lab=${lab.id}&stage=bench`, text: "Open Lab Bench →" })
-  ));
+async function renderHub(host) {
+  teardownHost(host);
+  const [labs, backup] = await Promise.all([
+    loadManifestLabs(),
+    store.exportData().catch(() => ({ progress: [], observations: [] }))
+  ]);
+
+  const progressMap = new Map((backup.progress || []).map((item) => [item.labId, item]));
+  const trialMap = new Map((backup.observations || []).map((item) => [item.labId, Array.isArray(item.trials) ? item.trials.length : 0]));
+
+  const implementedLabs = labs.filter((lab) => lab.status === "implemented");
+  const totalStagesPossible = implementedLabs.length * 5;
+  const completedStagesTotal = implementedLabs.reduce((sum, lab) => {
+    const arr = progressMap.get(lab.id)?.stagesCompleted || [];
+    return sum + arr.slice(0, 5).filter(Boolean).length;
+  }, 0);
+  const completedLabsCount = implementedLabs.filter((lab) => {
+    const arr = progressMap.get(lab.id)?.stagesCompleted || [];
+    return arr.length >= 5 && arr.slice(0, 5).every(Boolean);
+  }).length;
+  const masteryFraction = totalStagesPossible > 0 ? completedStagesTotal / totalStagesPossible : 0;
+
+  const onlineBadge = h("span", { class: "status-pill online-pill", "data-qa": "hub-online", role: "status", "aria-live": "polite" });
+  const syncOnline = () => {
+    const online = typeof navigator === "undefined" || navigator.onLine !== false;
+    onlineBadge.textContent = online ? "Online · Cached" : "Offline Mode";
+    onlineBadge.classList.toggle("is-offline", !online);
+  };
+  syncOnline();
+  globalThis.addEventListener("online", syncOnline);
+  globalThis.addEventListener("offline", syncOnline);
+  host.addEventListener("openschool:destroy", () => {
+    globalThis.removeEventListener("online", syncOnline);
+    globalThis.removeEventListener("offline", syncOnline);
+  }, { once: true });
+
+  const exportBtn = h("button", { type: "button", "data-qa": "hub-export", text: "Export Backup" });
+  exportBtn.addEventListener("click", async () => {
+    try {
+      const payload = await store.exportData();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = h("a", {
+        href: url,
+        download: `openschool-backup-${new Date().toISOString().slice(0, 10)}.openschool.json`
+      });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Backup exported (.openschool.json)");
+    } catch (error) {
+      showToast(`Export failed: ${error.message}`, true);
+    }
+  });
+
+  const fileInput = h("input", {
+    type: "file",
+    accept: ".json,.openschool.json,application/json",
+    "aria-label": "Import .openschool.json backup",
+    hidden: true
+  });
+  const importBtn = h("button", { type: "button", "data-qa": "hub-import", text: "Import Backup" });
+  importBtn.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      showToast("Backup file exceeds 5 MB limit.", true);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(await file.text());
+      const res = await store.importData(parsed, { byteSize: file.size });
+      showToast(`Imported ${res.imported} record${res.imported === 1 ? "" : "s"}`);
+      renderHub(host);
+    } catch (error) {
+      showToast(`Invalid backup: ${error.message}`, true);
+    }
+  });
+
+  const searchInput = h("input", {
+    type: "search",
+    "data-qa": "hub-search",
+    placeholder: "Search labs, chapters, instruments…",
+    "aria-label": "Search labs"
+  });
+  const classSelect = h("select", { "data-qa": "hub-filter-class", "aria-label": "Filter by class" },
+    h("option", { value: "", text: "All Classes" }),
+    [9, 10, 11, 12].map((cls) => h("option", { value: String(cls), text: `Class ${cls}` }))
+  );
+  const subjectSelect = h("select", { "data-qa": "hub-filter-subject", "aria-label": "Filter by subject" },
+    h("option", { value: "", text: "All Subjects" }),
+    Object.entries(SUBJECT_LABEL).map(([k, v]) => h("option", { value: k, text: v }))
+  );
+  const typeSelect = h("select", { "data-qa": "hub-filter-type", "aria-label": "Filter by lab type" },
+    h("option", { value: "", text: "All Types" }),
+    Object.entries(TYPE_LABEL).map(([k, v]) => h("option", { value: k, text: v }))
+  );
+  const statusSelect = h("select", { "data-qa": "hub-filter-status", "aria-label": "Filter by availability" },
+    h("option", { value: "", text: "All Statuses" }),
+    h("option", { value: "implemented", text: "Ready Offline" }),
+    h("option", { value: "planned", text: "Planned" })
+  );
+  const countNode = h("span", { class: "hub-filter-count", "data-qa": "hub-count", "aria-live": "polite" });
+  const grid = h("div", { class: "hub-grid", "data-qa": "hub-grid" });
+
+  function renderCards() {
+    const q = searchInput.value.trim().toLowerCase();
+    const cls = classSelect.value;
+    const subj = subjectSelect.value;
+    const typ = typeSelect.value;
+    const st = statusSelect.value;
+
+    const filtered = labs.filter((lab) => {
+      if (cls && String(lab.class) !== cls) return false;
+      if (subj && lab.subject !== subj) return false;
+      if (typ && lab.type !== typ) return false;
+      if (st && lab.status !== st) return false;
+      if (q) {
+        const hay = `${lab.id} ${lab.title} ${lab.chapter || ""} ${(lab.instruments || []).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    countNode.textContent = `${filtered.length} / ${labs.length} labs`;
+    grid.replaceChildren(...filtered.map((lab) => {
+      const isImpl = lab.status === "implemented";
+      const prog = progressMap.get(lab.id);
+      const stages = Array.isArray(prog?.stagesCompleted) ? prog.stagesCompleted.slice(0, 5) : [false, false, false, false, false];
+      const doneCount = stages.filter(Boolean).length;
+      const trialCount = trialMap.get(lab.id) || 0;
+      const vivaScore = Number.isFinite(prog?.vivaScore) ? prog.vivaScore : null;
+
+      return h("article", { class: `hub-card${isImpl ? "" : " planned"}`, "data-lab-id": lab.id },
+        h("div", { class: "bench-toolbar-info" },
+          h("span", { class: "badge teal", text: `Class ${lab.class}` }),
+          h("span", { class: "badge", text: SUBJECT_LABEL[lab.subject] || lab.subject }),
+          lab.type ? h("span", { class: "badge", text: TYPE_LABEL[lab.type] || lab.type }) : null,
+          h("span", { class: `badge ${isImpl ? "good" : "amber"}`, text: isImpl ? "Offline-ready" : `Wave ${lab.wave ?? "?"}` }),
+          vivaScore !== null ? h("span", { class: "badge teal", text: `Viva ${vivaScore}%` }) : null
+        ),
+        h("h2", { text: lab.title }),
+        h("p", { class: "eyebrow", text: lab.chapter || "" }),
+        isImpl
+          ? h("div", { class: "stage-dots", "aria-label": `${doneCount} of 5 stages completed` },
+              [0, 1, 2, 3, 4].map((idx) => h("span", {
+                class: `stage-dot${stages[idx] ? " done" : ""}`,
+                title: `${STAGES[idx].label}: ${stages[idx] ? "Complete" : "Pending"}`
+              })),
+              h("span", { class: "stage-dots-label", text: `${doneCount}/5${trialCount ? ` · ${trialCount} trials` : ""}` })
+            )
+          : null,
+        lab.primary_equations?.length
+          ? h("p", { text: lab.primary_equations.slice(0, 2).join("  ·  ") })
+          : null,
+        isImpl
+          ? h("a", { href: `./index.html?lab=${lab.id}&stage=bench`, text: "Open Lab Bench →" })
+          : h("span", { class: "hub-planned-pill", text: `Planned · Curriculum Wave ${lab.wave ?? "TBD"}` })
+      );
+    }));
+  }
+
+  for (const ctrl of [searchInput, classSelect, subjectSelect, typeSelect, statusSelect]) {
+    ctrl.addEventListener("input", renderCards);
+    ctrl.addEventListener("change", renderCards);
+  }
+  renderCards();
+
   host.replaceChildren(h("div", { class: "app-shell" },
     h("header", { class: "app-header" },
       h("div", { class: "app-heading" },
-        h("p", { class: "eyebrow", text: "OpenSchool-online · Class 9–12 Virtual Science Laboratory" }),
-        h("h1", { text: "Tactile Practical Labs, Fully Offline" })
+        h("p", { class: "eyebrow", text: "OpenSchool-online · CBSE Class 9–12 Virtual Science Laboratory" }),
+        h("h1", { text: "Curriculum Explorer" })
       ),
-      h("span", { class: "status-pill", text: "Zero-dependency · Local-first" })
+      h("div", { class: "hub-actions" },
+        onlineBadge,
+        h("a", { class: "shell-home-link", href: "./instruments/gallery.html", text: "Instrument Gallery →" }),
+        exportBtn,
+        importBtn,
+        fileInput
+      )
     ),
-    h("div", { class: "hub-grid" }, cards),
-    h("p", { class: "hub-note", text: "Every observation, graph and viva score is stored locally in your browser with IndexedDB. No account or network connection is required after first load." })
+    h("section", { class: "hub-summary-bar" },
+      h("div", { class: "hub-mastery" },
+        createMasteryRingSvg(masteryFraction),
+        h("div", {},
+          h("strong", { text: `${Math.round(masteryFraction * 100)}% Mastery` }),
+          h("span", { text: `${completedLabsCount} / ${implementedLabs.length} ready labs mastered · ${completedStagesTotal} / ${totalStagesPossible} stages` })
+        )
+      ),
+      h("span", { class: "status-pill", text: `${implementedLabs.length} ready · ${labs.length - implementedLabs.length} planned` })
+    ),
+    h("section", { class: "hub-filters", "aria-label": "Filter curriculum" },
+      searchInput, classSelect, subjectSelect, typeSelect, statusSelect, countNode
+    ),
+    grid,
+    h("p", { class: "hub-note", text: "Every observation, graph, checklist and viva score is stored locally in your browser with IndexedDB. Export a .openschool.json backup anytime to move progress across devices." })
   ));
 }
 
 function renderError(host, message) {
+  teardownHost(host);
   host.replaceChildren(h("div", { class: "app-shell" },
     h("div", { class: "card error-card" },
       h("h2", { text: "This lab could not be opened" }),
@@ -186,25 +373,27 @@ async function boot() {
   if (!qaMode && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+  const manifestLabs = await loadManifestLabs();
   const labId = params.get("lab");
   if (!labId) {
-    renderHub(host);
+    await renderHub(host);
     return;
   }
-  const meta = labMeta(labId);
+  const meta = labMeta(labId, manifestLabs);
   if (!meta) {
     renderError(host, `Unknown lab id "${labId}".`);
     return;
   }
   try {
-    await bootLab(host, meta, params);
+    await bootLab(host, meta, { requestedStage: params.get("stage") || "bench", manifestLabs });
   } catch (error) {
     console.error(error);
     renderError(host, error?.stack || error?.message || error);
   }
 }
 
-async function bootLab(host, meta, params) {
+async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = [] } = {}) {
+  teardownHost(host);
   const labId = meta.id;
   const folder = labFolder(meta);
   const fetchJson = (name) => fetch(`./labs/${folder}/${name}`).then((res) => {
@@ -220,14 +409,14 @@ async function bootLab(host, meta, params) {
     importLab("view.js")
   ]);
 
-  const qaMode = params.has("qa");
-  const requestedStage = params.get("stage") || "bench";
   const initialStage = STAGES.some((stage) => stage.id === requestedStage) ? requestedStage : "bench";
 
   let trials = [];
   let savedStudentName = "";
   let savedAudioEnabled = true;
   let tutorSettings = { aiEndpoint: "", aiModel: "", apiKey: "" };
+  let checklistState = { apparatus: [], steps: [] };
+  let savedVivaScores = {};
   const stagesCompleted = [false, false, false, false, false];
   try {
     const [observationRecord, progress, settings] = await Promise.all([
@@ -243,6 +432,15 @@ async function bootLab(host, meta, params) {
       aiModel: typeof settings?.aiModel === "string" ? settings.aiModel : "",
       apiKey: typeof settings?.apiKey === "string" ? settings.apiKey : ""
     };
+    if (progress?.checklistState && typeof progress.checklistState === "object") {
+      checklistState = {
+        apparatus: Array.isArray(progress.checklistState.apparatus) ? progress.checklistState.apparatus.map(Boolean) : [],
+        steps: Array.isArray(progress.checklistState.steps) ? progress.checklistState.steps.map(Boolean) : []
+      };
+    }
+    if (progress?.vivaScores && typeof progress.vivaScores === "object") {
+      savedVivaScores = { ...progress.vivaScores };
+    }
     if (Array.isArray(progress?.stagesCompleted)) {
       progress.stagesCompleted.slice(0, 5).forEach((value, index) => { stagesCompleted[index] = Boolean(value); });
     }
@@ -283,14 +481,35 @@ async function bootLab(host, meta, params) {
   };
   Object.values(panels).forEach((panel) => shell.main.append(panel));
 
-  buildPrimerPanel(panels.primer, spec, content, view);
-  buildProcedurePanel(panels.procedure, spec, content);
+  buildPrimerPanel(panels.primer, spec, content, view, {
+    completed: stagesCompleted[0],
+    onComplete: () => {
+      markStage(0);
+      showToast("Concept Primer marked complete");
+    }
+  });
+  buildProcedurePanel(panels.procedure, spec, content, {
+    initialState: checklistState,
+    onChange: (nextState, allChecked) => {
+      checklistState = nextState;
+      store.saveProgress(labId, { checklistState }).catch(() => {});
+      if (allChecked) markStage(1);
+    }
+  });
   const benchRefs = buildBenchPanel(panels.bench, spec, sim, view, meta);
   const recordRefs = buildRecordPanel(panels.record, spec, savedStudentName);
   const vivaRefs = buildVivaPanel(panels.viva, content, () => trials, tutorSettings, (nextTutor) => {
     tutorSettings = { ...nextTutor };
     store.saveSettings(tutorSettings).catch(() => {});
     showToast("Tutor settings saved locally");
+  }, {
+    labId,
+    initialScores: savedVivaScores,
+    onScoreUpdate: (nextScores, average) => {
+      savedVivaScores = nextScores;
+      store.saveProgress(labId, { vivaScore: average, vivaScores: savedVivaScores }).catch(() => {});
+      markStage(4);
+    }
   });
 
   /* ---------------- Bench API ---------------- */
@@ -357,7 +576,7 @@ async function bootLab(host, meta, params) {
       trials = [...trials, { id: `mem-${Date.now()}`, values: row, loggedAt: new Date().toISOString() }];
     }
     markStage(2);
-    markStage(3);
+    if (trials.length >= 2) markStage(3);
     api.playSound("log");
     showToast(`Reading logged — Trial ${trials.length}`);
     updateToolbar();
@@ -495,7 +714,7 @@ async function bootLab(host, meta, params) {
   recordRefs.exportButton.addEventListener("click", () => {
     persistStudentName();
     exportPracticalRecord(
-      buildRecordPayload(meta, spec, content, trials, summarize(), recordRefs.grapher.element.cloneNode(true))
+      buildRecordPayload(meta, spec, content, trials, summarize(), recordRefs.grapher.element)
     );
     markStage(3);
   });
@@ -511,10 +730,10 @@ async function bootLab(host, meta, params) {
       }
       const records = [];
       for (const entry of logged) {
-        const entryMeta = LABS.find((item) => item.id === entry.labId);
-        if (!entryMeta) continue;
+        const entryMeta = labMeta(entry.labId, manifestLabs);
+        if (!entryMeta || entryMeta.status !== "implemented") continue;
         if (entry.labId === labId) {
-          records.push(buildRecordPayload(meta, spec, content, entry.trials, summarize(), recordRefs.grapher.element.cloneNode(true)));
+          records.push(buildRecordPayload(meta, spec, content, entry.trials, summarize(), recordRefs.grapher.element));
           continue;
         }
         try {
@@ -544,7 +763,7 @@ async function bootLab(host, meta, params) {
       markStage(3);
     } catch (error) {
       console.warn(error);
-      showToast("Could not prepare batch PDF export", "fault");
+      showToast("Could not prepare batch PDF export", true);
     }
   });
 
@@ -553,6 +772,10 @@ async function bootLab(host, meta, params) {
       showToast("No logged readings to clear");
       return;
     }
+    const confirmed = typeof globalThis.confirm === "function"
+      ? globalThis.confirm(`Clear all ${trials.length} logged reading${trials.length === 1 ? "" : "s"} for this lab? This cannot be undone.`)
+      : true;
+    if (!confirmed) return;
     try {
       await store.saveObservations(labId, []);
     } catch (error) {
@@ -603,14 +826,12 @@ async function bootLab(host, meta, params) {
   /* ---------------- Stage switching ---------------- */
   function handleStage(stageId) {
     Object.entries(panels).forEach(([id, panel]) => { panel.hidden = id !== stageId; });
-    const index = STAGES.findIndex((stage) => stage.id === stageId);
     if (stageId === "bench") {
       requestAnimationFrame(() => { try { viewHandle?.resize?.(); } catch { /* ignore */ } });
       updateToolbar();
     }
     if (stageId === "record") refreshRecord();
     if (stageId === "viva") refreshViva();
-    if (index >= 0) markStage(index);
   }
 
   /* ---------------- Initial paint ---------------- */
@@ -620,6 +841,8 @@ async function bootLab(host, meta, params) {
   updatePill();
   handleStage(initialStage);
 
+  const destroyLab = () => teardownHost(host);
+
   // Expose a tiny read-only handle for QA probes.
   globalThis.__openschoolLab = {
     id: labId,
@@ -627,11 +850,16 @@ async function bootLab(host, meta, params) {
     getDerived: () => derived,
     getTrials: () => trials,
     logReading,
-    setStage: (id) => shell.setStage(id)
+    setStage: (id) => shell.setStage(id),
+    destroy: destroyLab
   };
 
+  const onPageHide = () => destroyLab();
+  globalThis.addEventListener("beforeunload", onPageHide);
   host.addEventListener("openschool:destroy", () => {
+    globalThis.removeEventListener("beforeunload", onPageHide);
     viewHandle?.destroy?.();
+    shell?.destroy?.();
     audio.destroy();
   }, { once: true });
 
@@ -651,7 +879,7 @@ function formatCellForRecord(value, decimals) {
 /* Stage 1 — Concept Primer                                            */
 /* ------------------------------------------------------------------ */
 
-function buildPrimerPanel(panel, spec, content, view) {
+function buildPrimerPanel(panel, spec, content, view, { completed = false, onComplete = () => {} } = {}) {
   const primer = content.concept_primer || {};
   const worked = content.worked_example || {};
   const equations = new Map((spec.equations || []).map((equation) => [equation.id, equation]));
@@ -701,7 +929,21 @@ function buildPrimerPanel(panel, spec, content, view) {
         h("h3", { text: "Worked Micro-Example" }),
         h("div", { class: "example-given" }, givenChips),
         h("ol", { class: "example-steps" }, (worked.steps || []).map((step) => h("li", { text: step }))),
-        h("p", { class: "example-answer", text: `Final answer: ${formatSmart(worked.final_answer)} ${worked.unit || ""}` })
+        h("p", { class: "example-answer", text: `Final answer: ${formatSmart(worked.final_answer)} ${worked.unit || ""}` }),
+        h("div", { class: "primer-complete-row" }, (() => {
+          const btn = h("button", {
+            type: "button",
+            class: completed ? "" : "primary",
+            "data-qa": "primer-complete",
+            text: completed ? "Primer Completed ✓" : "Mark Concept Primer Complete ✓"
+          });
+          btn.addEventListener("click", () => {
+            btn.className = "";
+            btn.textContent = "Primer Completed ✓";
+            onComplete();
+          });
+          return btn;
+        })())
       )
     )
   );
@@ -711,12 +953,35 @@ function buildPrimerPanel(panel, spec, content, view) {
 /* Stage 2 — Pre-Lab & Apparatus Setup                                 */
 /* ------------------------------------------------------------------ */
 
-function buildProcedurePanel(panel, spec, content) {
+function buildProcedurePanel(panel, spec, content, { initialState = {}, onChange = () => {} } = {}) {
+  const savedApp = Array.isArray(initialState.apparatus) ? initialState.apparatus : [];
+  const savedSteps = Array.isArray(initialState.steps) ? initialState.steps : [];
+
   const apparatus = content.apparatus_checklist || [];
-  const apparatusProgress = h("span", { class: "check-progress", text: `0 / ${apparatus.length} verified` });
-  const apparatusItems = apparatus.map((item) => {
-    const checkbox = h("input", { type: "checkbox", "aria-label": `Verify ${item.name}` });
-    const label = h("label", { class: "check-item" },
+  const procedure = content.procedure_steps || [];
+
+  const apparatusProgress = h("span", { class: "check-progress" });
+  const stepProgress = h("span", { class: "check-progress" });
+
+  let apparatusItems = [];
+  let stepItems = [];
+
+  const syncProgress = (emitChange = false) => {
+    const appStates = apparatusItems.map((entry) => entry.checkbox.checked);
+    const stepStates = stepItems.map((entry) => entry.checkbox.checked);
+    const appDone = appStates.filter(Boolean).length;
+    const stepDone = stepStates.filter(Boolean).length;
+    apparatusProgress.textContent = `${appDone} / ${apparatus.length} verified`;
+    stepProgress.textContent = `${stepDone} / ${procedure.length} steps done`;
+    if (emitChange) {
+      const allChecked = appDone === apparatus.length && stepDone === procedure.length && (apparatus.length > 0 || procedure.length > 0);
+      onChange({ apparatus: appStates, steps: stepStates }, allChecked);
+    }
+  };
+
+  apparatusItems = apparatus.map((item, idx) => {
+    const checkbox = h("input", { type: "checkbox", "aria-label": `Verify ${item.name}`, checked: Boolean(savedApp[idx]) });
+    const label = h("label", { class: `check-item${savedApp[idx] ? " checked" : ""}` },
       checkbox,
       h("div", {},
         h("strong", { text: item.name }),
@@ -726,29 +991,25 @@ function buildProcedurePanel(panel, spec, content) {
     );
     checkbox.addEventListener("change", () => {
       label.classList.toggle("checked", checkbox.checked);
-      const done = items.filter((entry) => entry.checkbox.checked).length;
-      apparatusProgress.textContent = `${done} / ${apparatus.length} verified`;
+      syncProgress(true);
     });
     return { checkbox, label };
   });
-  const items = apparatusItems;
 
-  const procedure = content.procedure_steps || [];
-  const stepProgress = h("span", { class: "check-progress", text: `0 / ${procedure.length} steps done` });
-  const stepItems = procedure.map((text, index) => {
-    const checkbox = h("input", { type: "checkbox", "aria-label": `Mark step ${index + 1} done` });
-    const label = h("label", { class: "step-item" },
+  stepItems = procedure.map((text, index) => {
+    const checkbox = h("input", { type: "checkbox", "aria-label": `Mark step ${index + 1} done`, checked: Boolean(savedSteps[index]) });
+    const label = h("label", { class: `step-item${savedSteps[index] ? " checked" : ""}` },
       checkbox,
       h("span", { class: "step-num", text: String(index + 1).padStart(2, "0") }),
       h("span", { class: "step-text", text })
     );
     checkbox.addEventListener("change", () => {
       label.classList.toggle("checked", checkbox.checked);
-      const done = stepItems.filter((entry) => entry.checkbox.checked).length;
-      stepProgress.textContent = `${done} / ${procedure.length} steps done`;
+      syncProgress(true);
     });
     return { checkbox, label };
   });
+  syncProgress(false);
 
   const calibration = Object.entries(spec.constants || {})
     .filter(([key]) => !key.startsWith("TRUE_"))
@@ -949,10 +1210,10 @@ function buildRecordPanel(panel, spec, initialStudentName = "") {
 /* Stage 5 — Socratic Viva & Exam Bridge                               */
 /* ------------------------------------------------------------------ */
 
-function buildVivaPanel(panel, content, getReadings, initialTutor = {}, onSaveTutor = () => {}) {
+function buildVivaPanel(panel, content, getReadings, initialTutor = {}, onSaveTutor = () => {}, { initialScores = {}, onScoreUpdate = () => {} } = {}) {
   const cards = [];
   const vivaStack = h("div", { class: "viva-stack" });
-  const scores = [];
+  const scoresMap = { ...(initialScores && typeof initialScores === "object" ? initialScores : {}) };
   const tutorState = {
     aiEndpoint: initialTutor.aiEndpoint || "",
     aiModel: initialTutor.aiModel || "",
@@ -1027,11 +1288,10 @@ function buildVivaPanel(panel, content, getReadings, initialTutor = {}, onSaveTu
           ? `Partly correct — ${score}% of key concepts present. Matched: ${result.matched.join(", ")}. Try adding: ${(item.expected_concepts || []).filter((c) => !result.matched.includes(c)).join(", ")}.`
           : "Not yet — use the Socratic Hint, then try to include the governing principle and the relevant equation.";
       model.hidden = false;
-      const existing = scores.findIndex((entry) => entry.id === item.id);
-      const entry = { id: item.id, score };
-      if (existing >= 0) scores[existing] = entry; else scores.push(entry);
-      const average = Math.round(scores.reduce((sum, value) => sum + value.score, 0) / scores.length);
-      store.saveProgress(content.lab_id, { vivaScore: average }).catch(() => {});
+      scoresMap[item.id] = score;
+      const vals = Object.values(scoresMap).filter(Number.isFinite);
+      const average = vals.length ? Math.round(vals.reduce((sum, value) => sum + value, 0) / vals.length) : score;
+      onScoreUpdate({ ...scoresMap }, average);
     });
     hintButton.addEventListener("click", async () => {
       const readings = getReadings();
