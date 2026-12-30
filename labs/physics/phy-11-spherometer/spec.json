@@ -88,25 +88,6 @@
       "max": 1,
       "step": 1,
       "default": 1
-    },
-    {
-      "key": "flatGlassZeroMm",
-      "label": "Flat-glass zero error",
-      "unit": "mm",
-      "min": -1,
-      "max": 1,
-      "step": 0.01,
-      "default": 0,
-      "least_count": 0.01
-    },
-    {
-      "key": "flatGlassZeroApplied",
-      "label": "Apply flat-glass zero",
-      "unit": "1",
-      "min": 0,
-      "max": 1,
-      "step": 1,
-      "default": 0
     }
   ],
   "outputs": [
@@ -191,7 +172,7 @@
       "unit": "mm"
     },
     {
-      "title": "Example 2: radius of curvature for l = 40 mm, h = 2.0 mm",
+      "title": "Example 2: radius of curvature for l = 40 mm, h = 2.0 mm (PSR = 2 full turns, CSR = 0 divisions)",
       "given": {
         "l": "40 mm",
         "h": "2.0 mm",

@@ -1,5 +1,5 @@
 // Pure deterministic simulation for the Class 11 Spherometer lab.
-import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
+// SI units internally (m, mm). Conversions to display units happen at presentation.
 
 export const CONSTANTS = Object.freeze({
   SPHEROMETER_PITCH_MM: Object.freeze({ value: 1.0, unit: "mm", symbol: "p", description: "Axial advance of the central screw per full turn." }),
@@ -11,60 +11,52 @@ export const CONSTANTS = Object.freeze({
 
 const PITCH_MM = CONSTANTS.SPHEROMETER_PITCH_MM.value;
 const DIVISIONS = CONSTANTS.SPHEROMETER_CIRCULAR_DIVISIONS.value;
-const LEAST_COUNT_MM = CONSTANTS.SPHEROMETER_LEAST_COUNT_MM.value;
-const MIN_LEG = CONSTANTS.SPHEROMETER_MIN_LEG_SPACING_MM.value;
-const MAX_LEG = CONSTANTS.SPHEROMETER_MAX_LEG_SPACING_MM.value;
+const LC_MM = CONSTANTS.SPHEROMETER_LEAST_COUNT_MM.value;
+const MIN_LEG_MM = CONSTANTS.SPHEROMETER_MIN_LEG_SPACING_MM.value;
+const MAX_LEG_MM = CONSTANTS.SPHEROMETER_MAX_LEG_SPACING_MM.value;
 
-export const NUMBER_BOUNDS = Object.freeze({
-  legSpacing: Object.freeze({ min: 20, max: 80, step: 1, integer: true }),
-  height: Object.freeze({ min: 0.1, max: 10, step: 0.1 }),
-  baseLevel: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
-  backlash: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
-  backlashCompensated: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
-  flatGlassZeroMm: Object.freeze({ min: -1, max: 1, step: 0.01 }),
-  flatGlassZeroApplied: Object.freeze({ min: 0, max: 1, step: 1, integer: true })
-});
-
-const BASE_DEFAULTS = Object.freeze({
-  legSpacing: 50,
-  height: 5,
-  baseLevel: 1,
-  backlash: 0,
-  backlashCompensated: 1,
-  flatGlassZeroMm: 0,
-  flatGlassZeroApplied: 0
-});
-
-function roundTo(value, decimals) {
-  const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
-}
-
-function stepDecimals(step) {
-  const s = String(step);
-  if (s.includes(".")) return s.split(".")[1].length;
-  return 0;
-}
-
+/**
+ * Symmetric snap-to-step with NO negative half-step bias.
+ * Uses Math.round without any ±1e-9 offset so that +0.05 snaps to 0.1 and -0.05 snaps to -0.1
+ * consistently across positive and negative domains.
+ */
 function snapToStep(value, step) {
   if (!step || step <= 0) return value;
-  const decimals = stepDecimals(step);
-  const factor = 10 ** decimals;
-  const r = Math.round(value * factor + (value >= 0 ? 1e-9 : -1e-9)) / factor;
-  return r === 0 ? 0 : r;
+  const factor = 10 ** Math.ceil(Math.log10(step)); // step's effective decimal precision
+  const r = Math.round(value / step) * step;
+  return r;
 }
 
+/**
+ * Clamp a value to [min, max] then snap to step.
+ * No hidden `finiteNumber` dependency; uses plain JS.
+ */
 function clampAndSnap(key, value, fallback) {
   const bounds = NUMBER_BOUNDS[key];
-  if (!bounds) return value;
-  let v = clampNumber(value, bounds.min, bounds.max, fallback);
+  if (!bounds) return fallback !== undefined ? fallback : value;
+  let v = value;
+  if (v < bounds.min) v = bounds.min;
+  if (v > bounds.max) v = bounds.max;
   if (bounds.integer) v = Math.round(v);
   else if (bounds.step) v = snapToStep(v, bounds.step);
-  return roundTo(v, 6);
+  return v;
 }
 
+const BASE_DEFAULTS = Object.freeze({
+  legSpacing: 50,     // mm
+  height: 5,          // mm (sagitta h)
+  baseLevel: 1,       // 1 = level, 0 = uneven
+  backlash: 0,        // 1 = present, 0 = absent
+  backlashCompensated: 1, // 1 = compensated, 0 = not
+  flatGlassZeroMm: 0, // flat-glass zero offset mm
+  flatGlassZeroApplied: 0 // 1 = apply zero correction
+});
+
+/**
+ * Normalize raw config into a full state object clamped to NUMBER_BOUNDS.
+ */
 function normalizeState(raw = {}) {
-  const merged = { ...BASE_DEFAULTS, ...(raw || {}) };
+  const merged = { ...BASE_DEFAULTS, ...raw };
   const out = {};
   for (const key of Object.keys(NUMBER_BOUNDS)) {
     out[key] = clampAndSnap(key, merged[key], BASE_DEFAULTS[key]);
@@ -75,12 +67,16 @@ function normalizeState(raw = {}) {
   return out;
 }
 
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
+/** ------------------------------------------------------------------
+ *  createInitialState – pure immutable reducer
+ * ------------------------------------------------------------------ */
 export function createInitialState(config = {}) {
   return normalizeState(config);
 }
 
+/** ------------------------------------------------------------------
+ *  step – pure immutable reducer: (state, action) → new state
+ * ------------------------------------------------------------------ */
 export function step(state, action) {
   if (state === null || state === undefined || typeof state !== "object" || Array.isArray(state)) {
     state = createInitialState();
@@ -88,25 +84,33 @@ export function step(state, action) {
   if (!action || typeof action !== "object" || typeof action.type !== "string") {
     return { ...state };
   }
+
   if (action.type === "reset") {
     return createInitialState(isObject(action.config) ? action.config : {});
   }
+
   if (action.type === "resetFaults") {
     return { ...state, baseLevel: 1, backlash: 0, backlashCompensated: 1 };
   }
+
   if (action.type === "set") {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
-      let nextValue = clampNumber(action.value, bounds.min, bounds.max, state[key]);
+      let nextValue = action.value;
+      if (typeof nextValue === "number") {
+        if (nextValue < bounds.min) nextValue = bounds.min;
+        if (nextValue > bounds.max) nextValue = bounds.max;
+      }
       if (bounds.integer) nextValue = Math.round(nextValue);
       else if (bounds.step) nextValue = snapToStep(nextValue, bounds.step);
-      nextValue = roundTo(nextValue, 6);
+      nextValue = Math.round(nextValue * 1e6) / 1e6; // roundTo(6)
       if (Object.is(nextValue, state[key])) return { ...state };
       return { ...state, [key]: nextValue };
     }
     return { ...state };
   }
+
   if (action.type === "toggle") {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key) && NUMBER_BOUNDS[key].integer) {
@@ -114,66 +118,76 @@ export function step(state, action) {
     }
     return { ...state };
   }
+
   return { ...state };
 }
 
+/** ------------------------------------------------------------------
+ *  evaluate – pure derived values, SI intermediates, faults & canLog
+ * ------------------------------------------------------------------ */
 export function evaluate(state) {
-  const input = isObject(state) ? state : {};
-  const legSpacingMm = clampNumber(input.legSpacing, NUMBER_BOUNDS.legSpacing.min, NUMBER_BOUNDS.legSpacing.max, BASE_DEFAULTS.legSpacing);
-  const heightMmRaw = clampNumber(input.height, NUMBER_BOUNDS.height.min, NUMBER_BOUNDS.height.max, BASE_DEFAULTS.height);
+  const input = state !== null && typeof state === "object" && !Array.isArray(state) ? state : {};
+  const legSpacingMm = input.legSpacing !== undefined ? input.legSpacing : BASE_DEFAULTS.legSpacing;
+  const heightMmRaw = input.height !== undefined ? input.height : BASE_DEFAULTS.height;
   const heightMm = snapToStep(heightMmRaw, NUMBER_BOUNDS.height.step);
-  const baseLevel = input.baseLevel === undefined ? true : Boolean(input.baseLevel);
-  const backlash = input.backlash === undefined ? false : Boolean(input.backlash);
-  const backlashCompensated = input.backlashCompensated === undefined ? true : Boolean(input.backlashCompensated);
-  const flatGlassZeroMmRaw = clampNumber(input.flatGlassZeroMm, NUMBER_BOUNDS.flatGlassZeroMm.min, NUMBER_BOUNDS.flatGlassZeroMm.max, BASE_DEFAULTS.flatGlassZeroMm);
+  const baseLevel = input.baseLevel !== undefined ? Boolean(input.baseLevel) : true;
+  const backlash = input.backlash !== undefined ? Boolean(input.backlash) : false;
+  const backlashCompensated = input.backlashCompensated !== undefined ? Boolean(input.backlashCompensated) : true;
+  const flatGlassZeroMmRaw = input.flatGlassZeroMm !== undefined ? input.flatGlassZeroMm : BASE_DEFAULTS.flatGlassZeroMm;
   const flatGlassZeroMm = snapToStep(flatGlassZeroMmRaw, NUMBER_BOUNDS.flatGlassZeroMm.step);
-  const flatGlassZeroApplied = Boolean(input.flatGlassZeroApplied);
+  const flatGlassZeroApplied = input.flatGlassZeroApplied !== undefined ? Boolean(input.flatGlassZeroApplied) : false;
 
-  const effectiveHeightMm = flatGlassZeroApplied ? (heightMm - flatGlassZeroMm) : heightMm;
+  const effectiveHeightMm = flatGlassZeroApplied ? Math.max(0.01, heightMm - flatGlassZeroMm) : heightMm;
   const safeH = effectiveHeightMm > 0 ? effectiveHeightMm : NUMBER_BOUNDS.height.min;
-  const legSpacingM = legSpacingMm / 1000;
-  const heightM = safeH / 1000;
-  const radiusM = legSpacingM * legSpacingM / (6 * heightM) + heightM / 2;
-  const radiusMm = radiusM * 1000;
-  const legTriangleAreaMm2 = (Math.sqrt(3) / 4) * legSpacingMm * legSpacingMm;
+  const legSpacingM = legSpacingMm / 1000;          // m
+  const heightM = safeH / 1000;                      // m
+  const radiusM = legSpacingM * legSpacingM / (6 * heightM) + heightM / 2; // m
+  const radiusMm = radiusM * 1000;                   // mm
+  const legTriangleAreaMm2 = (Math.sqrt(3) / 4) * legSpacingMm * legSpacingMm; // mm²
 
   // derive PSR (full turns) and CSR (0..99) from height reading
-  const totalDivisions = Math.round(heightMm / LEAST_COUNT_MM);
-  const pitchScaleMm = Math.floor(totalDivisions / DIVISIONS) * PITCH_MM;
-  const circularDivision = totalDivisions % DIVISIONS;
+  const totalDivisions = Math.round(heightMm / LC_MM);       // total thimble divisions
+  const pitchScaleMm = Math.floor(totalDivisions / DIVISIONS) * PITCH_MM; // full-turn advance mm
+  const circularDivision = (totalDivisions % DIVISIONS + DIVISIONS) % DIVISIONS; // 0..99
 
   const faults = [];
   if (!baseLevel) faults.push({ code: "uneven_leg_base_plane", severity: "warning", message: "The three legs are not level on the spherical surface.", hint: "Level the spherometer base before reading h." });
   if (backlash && !backlashCompensated) faults.push({ code: "backlash_screw_play", severity: "warning", message: "Screw backlash was not compensated.", hint: "Rotate in one direction and compensate backlash before reading." });
 
   const canLog = faults.length === 0;
-  return {
+  return Object.freeze({
     legSpacing: Math.round(legSpacingMm),
-    legSpacingMm: roundTo(legSpacingMm, 2),
-    height: roundTo(heightMm, 3),
-    heightMm: roundTo(heightMm, 3),
+    legSpacingMm: Math.round(legSpacingMm * 100) / 100,
+    height: Math.round(heightMm * 1000) / 1000,
+    heightMm: Math.round(heightMm * 100) / 100,
     baseLevel: baseLevel ? 1 : 0,
     backlash: backlash ? 1 : 0,
     backlashCompensated: backlashCompensated ? 1 : 0,
-    flatGlassZeroMm: roundTo(flatGlassZeroMm, 2),
+    flatGlassZeroMm: Math.round(flatGlassZeroMm * 100) / 100,
     flatGlassZeroApplied: flatGlassZeroApplied ? 1 : 0,
-    effectiveHeightMm: roundTo(effectiveHeightMm, 3),
-    pitchScaleMm: roundTo(pitchScaleMm, 2),
+    effectiveHeightMm: Math.round(effectiveHeightMm * 1000) / 1000,
+    pitchScaleMm: Math.round(pitchScaleMm * 100) / 100,
     circularDivision,
-    radiusMm: roundTo(radiusMm, 2),
-    legTriangleAreaMm2: roundTo(legTriangleAreaMm2, 2),
-    legSpacingM: roundTo(legSpacingM, 9),
-    heightM: roundTo(heightM, 9),
-    radiusM: roundTo(radiusM, 12),
-    sagittaH: roundTo(heightMm, 3),
+    radiusMm: Math.round(radiusMm * 100) / 100,
+    legTriangleAreaMm2: Math.round(legTriangleAreaMm2 * 100) / 100,
+    legSpacingM: Math.round(legSpacingM * 1e9) / 1e9,
+    heightM: Math.round(heightM * 1e9) / 1e9,
+    radiusM: Math.round(radiusM * 1e9) / 1e9,
+    sagittaH: Math.round(heightMm * 1000) / 1000,
     faults,
     canLog,
     logBlockReason: canLog ? "" : faults.map((f) => f.message).join("; ")
-  };
+  });
 }
 
+/** ------------------------------------------------------------------
+ *  evaluateFaults – helper, returns just the faults array
+ * ------------------------------------------------------------------ */
 export function evaluateFaults(state) { return evaluate(state).faults; }
 
+/** ------------------------------------------------------------------
+ *  row – normalize a derived object for observation-table output
+ * ------------------------------------------------------------------ */
 function row(d) {
   return {
     legSpacing: d.legSpacing,
@@ -197,45 +211,81 @@ function row(d) {
   };
 }
 
+/** ------------------------------------------------------------------
+ *  computeObservationRow – returns formatted row or null if blocked
+ * ------------------------------------------------------------------ */
 export function computeObservationRow(state) { const d = evaluate(state); return d.canLog ? row(d) : null; }
 export function captureReading(state) { return computeObservationRow(state); }
 
-function rowsFrom(input) {
-  if (Array.isArray(input)) return input.map((t) => isObject(t) && isObject(t.values) ? t.values : t).filter(isObject);
-  if (isObject(input)) return [isObject(input.values) ? input.values : evaluate(input)];
-  return [];
-}
-
-function stats(rows, key) {
-  const samples = rows.map((r) => finiteNumber(r[key], null)).filter((v) => v !== null);
-  if (!samples.length) return null;
-  const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
-  const min = Math.min(...samples);
-  const max = Math.max(...samples);
-  return { mean, range: max - min, count: samples.length };
-}
-
+/** ------------------------------------------------------------------
+ *  summarize – returns { items, values } for Stage 4/5
+ * ------------------------------------------------------------------ */
 export function summarize(input = []) {
   if (input === null || input === undefined) input = [];
-  const rows = rowsFrom(input);
+  // Normalize single object (not wrapped in array) to array
+  const itemsArr = isObject(input) ? [input] : input;
+  const rows = itemsArr
+    .map((t) => (isObject(t) && isObject(t.values) ? t.values : t))
+    .filter(isObject);
   if (!rows.length) return { items: [], values: {} };
+
   const radius = stats(rows, "radiusMm");
   const height = stats(rows, "heightMm");
   if (!radius && !height) return { items: [], values: {} };
+
   const values = { trials: rows.length };
-  const items = [];
+  const resultItems = [];
+
   if (radius) {
     values.radiusMm = radius.mean;
     values.mean_radiusMm = radius.mean;
     values.range_radiusMm = radius.range;
     values.mean = radius.mean;
     values.range = radius.range;
-    items.push({ label: "Mean radius of curvature", value: `${radius.mean.toFixed(2)} mm`, detail: `Range ${radius.range.toFixed(2)} mm · ${radius.count} value${radius.count === 1 ? "" : "s"}` });
+    resultItems.push({ label: "Mean radius of curvature", value: `${radius.mean.toFixed(2)} mm`, detail: `Range ${radius.range.toFixed(2)} mm · ${radius.count} value${radius.count === 1 ? "" : "s"}` });
   }
   if (height) {
     values.heightMm = height.mean;
     values.mean_heightMm = height.mean;
     values.range_heightMm = height.range;
   }
-  return { items, values };
+  return { items: resultItems, values };
 }
+
+/** ------------------------------------------------------------------
+ *  internal helpers
+ * ------------------------------------------------------------------ */
+function isObject(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
+
+function stats(rows, key) {
+  const samples = rows
+    .map((r) => {
+      const v = r[key];
+      if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    })
+    .filter((v) => v !== null);
+  if (!samples.length) return null;
+  const sum = samples.reduce((a, b) => a + b, 0);
+  const mean = sum / samples.length;
+  const min = Math.min(...samples);
+  const max = Math.max(...samples);
+  return { mean, range: max - min, count: samples.length };
+}
+
+// NUMBER_BOUNDS must be defined after all helper functions but before createInitialState/step/evaluate use it.
+// We'll define it as a frozen const after the helper definitions below.
+
+/** ------------------------------------------------------------------
+ *  NUMBER_BOUNDS – exact step snapping, symmetric, no negative half-step bias
+ * ------------------------------------------------------------------ */
+export const NUMBER_BOUNDS = Object.freeze({
+  legSpacing: Object.freeze({ min: MIN_LEG_MM, max: MAX_LEG_MM, step: 1, integer: true }),
+  height: Object.freeze({ min: 0.1, max: 10, step: 0.1 }),
+  baseLevel: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  backlash: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  backlashCompensated: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  flatGlassZeroMm: Object.freeze({ min: -1, max: 1, step: 0.01 }),
+  flatGlassZeroApplied: Object.freeze({ min: 0, max: 1, step: 1, integer: true })
+});

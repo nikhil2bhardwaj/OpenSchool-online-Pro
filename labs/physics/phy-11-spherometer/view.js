@@ -1,4 +1,4 @@
-// Pure 2D SVG view for the Class 11 spherometer lab.
+// Pure 2D SVG + HiDPI Canvas view for the Class 11 spherometer lab.
 import { mountPhysicsLab } from "../../../instruments/physics/view.js";
 import { physicsPrimerDiagram } from "../../../instruments/physics/primers.js";
 import { evaluate } from "./sim.js";
@@ -15,19 +15,29 @@ function getCssVar(name, fallback) {
   }
 }
 
-function h(tag, attrs = {}, ...children) {
+function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") node.className = value;
     else if (key === "text") node.textContent = value;
-    else if (key === "checked") node.checked = Boolean(value);
-    else if (key === "value") node.value = value;
     else node.setAttribute(key, value === true ? "" : String(value));
   }
   for (const child of children.flat(Infinity)) {
     if (child === undefined || child === null || child === false) continue;
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function svgEl(tag, attrs = {}, textContent) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    node.setAttribute(key, value === true ? "" : String(value));
+  }
+  if (textContent !== undefined && textContent !== null) {
+    node.textContent = String(textContent);
   }
   return node;
 }
@@ -41,18 +51,16 @@ export function mount(container, api) {
     id: "phy-11-spherometer",
     title: "Spherometer and radius of curvature",
     badge: "Measurement Bench",
-    equation: "R = l²/(6h) + h/2  •  LC = 0.01 mm",
+    equation: "R = l²/(6h) + h/2; LC = 0.01 mm",
     evaluate,
     controls: [
       { key: "legSpacing", label: "Leg spacing l", unit: "mm", min: 20, max: 80, step: 1, defaultValue: 50, digits: 0 },
-      { key: "height", label: "Sagitta h", unit: "mm", min: 0.1, max: 10, step: 0.1, defaultValue: 5, digits: 2 },
-      { key: "flatGlassZeroMm", label: "Flat-glass zero", unit: "mm", min: -1, max: 1, step: 0.01, defaultValue: 0, digits: 2 }
+      { key: "height", label: "Sagitta h", unit: "mm", min: 0.1, max: 10, step: 0.1, defaultValue: 5, digits: 1 }
     ],
     toggles: [
       { key: "baseLevel", label: "Base level on sphere" },
       { key: "backlash", label: "Screw backlash present" },
-      { key: "backlashCompensated", label: "Backlash compensated" },
-      { key: "flatGlassZeroApplied", label: "Apply flat-glass zero" }
+      { key: "backlashCompensated", label: "Backlash compensated" }
     ],
     telemetry: [
       { key: "legSpacingMm", label: "Leg spacing l", unit: "mm", digits: 1 },
@@ -63,401 +71,253 @@ export function mount(container, api) {
       const listeners = [];
       const listen = (target, type, handler) => {
         target.addEventListener(type, handler);
-        listeners.push(() => { try { target.removeEventListener(type, handler); } catch (e) {} });
+        listeners.push(() => {
+          try { target.removeEventListener(type, handler); } catch { /* ignore */ }
+        });
       };
 
-      const boardHost = h("div", { class: "instrument-mount" });
-      const boardWrap = h("div", { style: "position:relative;width:100%;aspect-ratio:960/560;" });
-      const boardSvg = document.createElementNS(SVG_NS, "svg");
-      boardSvg.setAttribute("viewBox", "0 0 960 560");
-      boardSvg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-      boardSvg.setAttribute("class", "instrument-svg");
-      boardSvg.setAttribute("role", "img");
-      boardSvg.setAttribute("aria-label", "Spherometer 960 by 560 bench board");
+      const boardHost = el("div", { class: "instrument-mount" });
+      const boardWrap = el("div", { style: "position:relative;width:100%;aspect-ratio:960/560;" });
+      const boardSvg = svgEl("svg", {
+        viewBox: "0 0 960 560",
+        preserveAspectRatio: "xMidYMid meet",
+        class: "instrument-svg",
+        role: "img",
+        "aria-label": "Spherometer 960 by 560 bench board"
+      });
 
-      // wood base
-      const wood = document.createElementNS(SVG_NS, "rect");
-      wood.setAttribute("x", "40"); wood.setAttribute("y", "470");
-      wood.setAttribute("width", "880"); wood.setAttribute("height", "45");
-      wood.setAttribute("rx", "8");
-      wood.setAttribute("fill", "var(--inst-wood)"); wood.setAttribute("stroke", "var(--inst-bezel)"); wood.setAttribute("stroke-width", "2");
-      boardSvg.append(wood);
+      // Wood base
+      boardSvg.append(svgEl("rect", {
+        x: "40", y: "470", width: "880", height: "45", rx: "8",
+        fill: "var(--inst-wood)", stroke: "var(--inst-bezel)", "stroke-width": "2"
+      }));
 
-      const title = document.createElementNS(SVG_NS, "text");
-      title.setAttribute("x", "480"); title.setAttribute("y", "30");
-      title.setAttribute("fill", "var(--text-primary)"); title.setAttribute("font-size", "16");
-      title.setAttribute("font-weight", "650"); title.setAttribute("text-anchor", "middle");
-      title.textContent = "SPHEROMETER MEASUREMENT BENCH";
-      boardSvg.append(title);
+      // Titles
+      boardSvg.append(svgEl("text", {
+        x: "350", y: "32",
+        fill: "var(--text-primary)", "font-size": "16", "font-weight": "650", "text-anchor": "middle"
+      }, "SPHEROMETER MEASUREMENT BENCH"));
+      boardSvg.append(svgEl("text", {
+        x: "350", y: "52",
+        fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "R = l²/(6h) + h/2  •  p = 1.0 mm, N = 100, LC = 0.01 mm"));
 
-      const sub = document.createElementNS(SVG_NS, "text");
-      sub.setAttribute("x", "480"); sub.setAttribute("y", "48");
-      sub.setAttribute("fill", "var(--text-secondary)"); sub.setAttribute("font-size", "11");
-      sub.setAttribute("font-family", "var(--font-mono)"); sub.setAttribute("text-anchor", "middle");
-      sub.textContent = "R = l²/(6h) + h/2  •  LC = 0.01 mm  •  l in mm";
-      boardSvg.append(sub);
+      // Spherical glass cap resting cleanly on wood base (y = 470)
+      const glassFill = svgEl("path", {
+        d: "M 220 470 Q 430 330 640 470 Z",
+        fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": "2"
+      });
+      boardSvg.append(glassFill);
 
-      // spherical surface arc (cross-section) resting on wood base
-      const spherePath = document.createElementNS(SVG_NS, "path");
-      spherePath.setAttribute("d", "M 200 470 Q 400 300 600 470");
-      spherePath.setAttribute("fill", "none");
-      spherePath.setAttribute("stroke", "var(--inst-glass-stroke)");
-      spherePath.setAttribute("stroke-width", "2");
-      boardSvg.append(spherePath);
+      // Stand supports anchoring glass cap flat to wood base
+      const leftPedestal = svgEl("rect", {
+        x: "208", y: "458", width: "24", height: "14", rx: "3",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1"
+      });
+      const rightPedestal = svgEl("rect", {
+        x: "628", y: "458", width: "24", height: "14", rx: "3",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1"
+      });
+      boardSvg.append(leftPedestal, rightPedestal);
 
-      // three leg tips triangle (equilateral, side l) - positions updated in render
-      const legGroup = document.createElementNS(SVG_NS, "g");
-      for (let i = 0; i < 3; i++) {
-        const leg = document.createElementNS(SVG_NS, "line");
-        leg.setAttribute("stroke", "var(--inst-brass)"); leg.setAttribute("stroke-width", "3");
-        legGroup.append(leg);
-      }
-      boardSvg.append(legGroup);
+      // Spherometer tripod frame (translates slightly on uneven base)
+      const rigG = svgEl("g", {});
+      boardSvg.append(rigG);
 
-      // leg spacing bracket
-      const bracket = document.createElementNS(SVG_NS, "g");
-      const bracketLine = document.createElementNS(SVG_NS, "line");
-      bracketLine.setAttribute("stroke", "var(--text-secondary)"); bracketLine.setAttribute("stroke-width", "1");
-      bracketLine.setAttribute("stroke-dasharray", "4 3");
-      bracket.append(bracketLine);
-      const bracketLabel = document.createElementNS(SVG_NS, "text");
-      bracketLabel.setAttribute("fill", "var(--text-secondary)"); bracketLabel.setAttribute("font-size", "10");
-      bracketLabel.setAttribute("font-family", "var(--font-mono)"); bracketLabel.setAttribute("text-anchor", "middle");
-      bracket.append(bracketLabel);
-      boardSvg.append(bracket);
+      // Three tripod legs connecting frame arm (y=318) down to spherical cap
+      const legLeft = svgEl("line", { stroke: "var(--inst-brass)", "stroke-width": "5", "stroke-linecap": "round" });
+      const legRight = svgEl("line", { stroke: "var(--inst-brass)", "stroke-width": "5", "stroke-linecap": "round" });
+      const legMid = svgEl("line", { stroke: "var(--inst-bezel-light)", "stroke-width": "3.5", "stroke-linecap": "round", "stroke-dasharray": "4 2" });
+      const frameBar = svgEl("rect", {
+        x: "330", y: "306", width: "200", height: "16", rx: "6",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
+      });
+      rigG.append(legMid, legLeft, legRight, frameBar);
 
-      // top-view equilateral triangle inset (A,B,C, side l)
-      const insetG = document.createElementNS(SVG_NS, "g");
-      const insetTitle = document.createElementNS(SVG_NS, "text");
-      insetTitle.setAttribute("x", "120"); insetTitle.setAttribute("y", "110");
-      insetTitle.setAttribute("fill", "var(--text-secondary)"); insetTitle.setAttribute("font-size", "10");
-      insetTitle.setAttribute("font-family", "var(--font-mono)"); insetTitle.setAttribute("text-anchor", "middle");
-      insetTitle.textContent = "TOP VIEW";
-      insetG.append(insetTitle);
-      const insetTri = document.createElementNS(SVG_NS, "polygon");
-      insetTri.setAttribute("fill", "none");
-      insetTri.setAttribute("stroke", "var(--inst-brass)");
-      insetTri.setAttribute("stroke-width", "1.5");
-      insetG.append(insetTri);
-      const insetLabels = [];
-      for (const lbl of ["A", "B", "C"]) {
-        const t = document.createElementNS(SVG_NS, "text");
-        t.setAttribute("fill", "var(--text-secondary)"); t.setAttribute("font-size", "9");
-        t.setAttribute("font-family", "var(--font-mono)"); t.setAttribute("text-anchor", "middle");
-        t.textContent = lbl;
-        insetG.append(t);
-        insetLabels.push(t);
-      }
-      const sideLabel = document.createElementNS(SVG_NS, "text");
-      sideLabel.setAttribute("fill", "var(--text-secondary)"); sideLabel.setAttribute("font-size", "9");
-      sideLabel.setAttribute("font-family", "var(--font-mono)"); sideLabel.setAttribute("text-anchor", "middle");
-      insetG.append(sideLabel);
-      boardSvg.append(insetG);
-
-      // central screw column
-      const screwCol = document.createElementNS(SVG_NS, "rect");
-      screwCol.setAttribute("x", "392"); screwCol.setAttribute("y", "120");
-      screwCol.setAttribute("width", "16"); screwCol.setAttribute("height", "260");
-      screwCol.setAttribute("rx", "4");
-      screwCol.setAttribute("fill", "var(--inst-bezel)"); screwCol.setAttribute("stroke", "var(--inst-bezel-light)"); screwCol.setAttribute("stroke-width", "1");
-      boardSvg.append(screwCol);
-
-      // pitch scale (vertical) beside screw
-      const pitchScaleG = document.createElementNS(SVG_NS, "g");
+      // Vertical pitch-scale pillar (cream face so dark ticks & numerals are crisp)
+      rigG.append(svgEl("rect", {
+        x: "458", y: "120", width: "36", height: "194", rx: "4",
+        fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
+      }));
       for (let i = 0; i <= 10; i++) {
-        const y = 380 - i * 24;
-        const tick = document.createElementNS(SVG_NS, "line");
-        tick.setAttribute("x1", "412"); tick.setAttribute("y1", String(y));
-        tick.setAttribute("x2", String(i % 2 === 0 ? 432 : 422)); tick.setAttribute("y2", String(y));
-        tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", i % 2 === 0 ? "1.5" : "0.8");
-        pitchScaleG.append(tick);
-        if (i % 2 === 0) {
-          const lbl = document.createElementNS(SVG_NS, "text");
-          lbl.setAttribute("x", "436"); lbl.setAttribute("y", String(y + 3));
-          lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
-          lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "start");
-          lbl.textContent = String(i);
-          pitchScaleG.append(lbl);
+        const y = 304 - i * 17.5;
+        const major = i % 2 === 0;
+        rigG.append(svgEl("line", {
+          x1: "458", y1: y.toFixed(1), x2: major ? "474" : "467", y2: y.toFixed(1),
+          stroke: "var(--inst-ink)", "stroke-width": major ? "1.5" : "0.9"
+        }));
+        if (major) {
+          rigG.append(svgEl("text", {
+            x: "478", y: (y + 3).toFixed(1),
+            fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "start"
+          }, String(i)));
         }
       }
-      boardSvg.append(pitchScaleG);
 
-      // circular brass disc (moves vertically with height h)
-      const discG = document.createElementNS(SVG_NS, "g");
-      const disc = document.createElementNS(SVG_NS, "circle");
-      disc.setAttribute("cx", "400"); disc.setAttribute("cy", "200");
-      disc.setAttribute("r", "46");
-      disc.setAttribute("fill", "var(--inst-brass)"); disc.setAttribute("stroke", "var(--inst-bezel)"); disc.setAttribute("stroke-width", "3");
-      discG.append(disc);
-      // circular scale ticks on disc (0..99, but draw 0,25,50,75 labels)
-      const discScale = document.createElementNS(SVG_NS, "g");
-      discG.append(discScale);
-      const discLabel = document.createElementNS(SVG_NS, "text");
-      discLabel.setAttribute("x", "400"); discLabel.setAttribute("y", "205");
-      discLabel.setAttribute("fill", "var(--inst-ink)"); discLabel.setAttribute("font-size", "10");
-      discLabel.setAttribute("font-family", "var(--font-mono)"); discLabel.setAttribute("text-anchor", "middle");
-      discLabel.textContent = "CSR";
-      discG.append(discLabel);
-      boardSvg.append(discG);
+      // Central threaded screw shaft
+      const screwShaft = svgEl("rect", {
+        x: "422", y: "110", width: "16", height: "285", rx: "3",
+        fill: "var(--inst-bezel-light)", stroke: "var(--inst-bezel)", "stroke-width": "1.5"
+      });
+      rigG.append(screwShaft);
 
-      // interactive handle on disc
-      const handleG = document.createElementNS(SVG_NS, "g");
-      handleG.setAttribute("data-interactive-handle", "");
-      handleG.setAttribute("tabindex", "0");
-      handleG.setAttribute("role", "slider");
-      handleG.setAttribute("aria-label", "Adjust sagitta h");
-      handleG.setAttribute("aria-valuemin", "0.1");
-      handleG.setAttribute("aria-valuemax", "10");
+      // Screw tip pointer
+      const screwTip = svgEl("polygon", {
+        points: "424,395 436,395 430,410",
+        fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "1"
+      });
+      rigG.append(screwTip);
+
+      // Leg spacing bracket below cap
+      const bracketLine = svgEl("line", {
+        stroke: "var(--accent-primary)", "stroke-width": "1.5", "stroke-dasharray": "4 3"
+      });
+      const bracketText = svgEl("text", {
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "l = 50 mm");
+      boardSvg.append(bracketLine, bracketText);
+
+      // Sagitta h bracket
+      const sagLine = svgEl("line", {
+        stroke: "var(--accent-amber)", "stroke-width": "1.8"
+      });
+      const sagText = svgEl("text", {
+        fill: "var(--accent-amber)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "end"
+      }, "h = 5.0 mm");
+      boardSvg.append(sagLine, sagText);
+
+      // Top-view equilateral triangle leg-impression inset (left side, well clear of loupe)
+      const insetG = svgEl("g", {});
+      insetG.append(svgEl("rect", {
+        x: "56", y: "92", width: "148", height: "166", rx: "10",
+        fill: "var(--bg-panel)", stroke: "var(--border-subtle)", "stroke-width": "1.5"
+      }));
+      insetG.append(svgEl("text", {
+        x: "130", y: "112",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "middle"
+      }, "LEG IMPRESSION"));
+      const insetPoly = svgEl("polygon", {
+        fill: "none", stroke: "var(--inst-brass)", "stroke-width": "2"
+      });
+      const insetDots = [0, 1, 2].map(() => svgEl("circle", { r: "4", fill: "var(--accent-primary)", stroke: "var(--inst-bezel)", "stroke-width": "1" }));
+      const insetVertLabels = ["A", "B", "C"].map((ch) => svgEl("text", {
+        fill: "var(--text-primary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, ch));
+      const insetSideText = svgEl("text", {
+        x: "130", y: "234",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "side l = 50 mm");
+      const insetAreaText = svgEl("text", {
+        x: "130", y: "248",
+        fill: "var(--text-muted)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "");
+      insetG.append(insetPoly, ...insetDots, ...insetVertLabels, insetSideText, insetAreaText);
+      boardSvg.append(insetG);
+
+      // Circular brass disc (translates vertically with height h)
+      const discG = svgEl("g", {});
+      discG.append(svgEl("rect", {
+        x: "366", y: "-12", width: "128", height: "24", rx: "6",
+        fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "2"
+      }));
+      for (let i = -5; i <= 5; i++) {
+        discG.append(svgEl("line", {
+          x1: String(430 + i * 10), y1: "-10",
+          x2: String(430 + i * 10), y2: i % 5 === 0 ? "8" : "2",
+          stroke: "var(--inst-ink)", "stroke-width": i % 5 === 0 ? "1.4" : "0.9"
+        }));
+      }
+      discG.append(svgEl("rect", {
+        x: "418", y: "-28", width: "24", height: "16", rx: "4",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1.5"
+      }));
+      rigG.append(discG);
+
+      // Interactive handle on central disc / knob
+      const handleG = svgEl("g", {
+        "data-interactive-handle": "",
+        tabindex: "0",
+        role: "slider",
+        "aria-label": "Adjust sagitta h",
+        "aria-valuemin": "0.1",
+        "aria-valuemax": "10",
+        "aria-valuenow": String(initial.height ?? 5),
+        "aria-valuetext": `${Number(initial.height ?? 5).toFixed(1)} mm`
+      });
       handleG.style.cursor = "grab";
-      const handleRect = document.createElementNS(SVG_NS, "rect");
-      handleRect.setAttribute("x", "-16"); handleRect.setAttribute("y", "-16");
-      handleRect.setAttribute("width", "32"); handleRect.setAttribute("height", "32");
-      handleRect.setAttribute("rx", "8");
-      handleRect.setAttribute("fill", "var(--inst-brass)"); handleRect.setAttribute("stroke", "var(--inst-bezel)");
-      handleRect.setAttribute("stroke-width", "2");
-      handleG.append(handleRect);
-      const handleText = document.createElementNS(SVG_NS, "text");
-      handleText.setAttribute("x", "0"); handleText.setAttribute("y", "5");
-      handleText.setAttribute("fill", "var(--inst-ink)"); handleText.setAttribute("font-size", "10");
-      handleText.setAttribute("font-family", "var(--font-mono)"); handleText.setAttribute("text-anchor", "middle");
-      handleText.textContent = "h";
-      handleG.append(handleText);
-      boardSvg.append(handleG);
+      handleG.append(svgEl("rect", {
+        x: "-15", y: "-13", width: "30", height: "26", rx: "6",
+        fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "2"
+      }));
+      handleG.append(svgEl("text", {
+        x: "0", y: "4",
+        fill: "var(--inst-ink)", "font-size": "10", "font-family": "var(--font-mono)", "font-weight": "700", "text-anchor": "middle"
+      }, "h"));
+      rigG.append(handleG);
 
-      // fault badge below base
-      const faultBadge = document.createElementNS(SVG_NS, "text");
-      faultBadge.setAttribute("x", "480"); faultBadge.setAttribute("y", "542");
-      faultBadge.setAttribute("fill", "var(--accent-fault)"); faultBadge.setAttribute("font-size", "12");
-      faultBadge.setAttribute("font-weight", "700"); faultBadge.setAttribute("text-anchor", "middle");
-      faultBadge.textContent = "";
+      // Telemetry text (left of loupe rim 705)
+      const infoLabel = svgEl("text", {
+        x: "58", y: "396",
+        fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "start"
+      }, "");
+      const radiusLabel = svgEl("text", {
+        x: "58", y: "416",
+        fill: "var(--text-primary)", "font-size": "11", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "start"
+      }, "");
+      const scaleLabel = svgEl("text", {
+        x: "58", y: "436",
+        fill: "var(--text-muted)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
+      }, "");
+      boardSvg.append(infoLabel, radiusLabel, scaleLabel);
+
+      // Fault badge below wood base (y = 542)
+      const faultBadge = svgEl("text", {
+        x: "480", y: "542",
+        fill: "var(--accent-fault)", "font-size": "12", "font-weight": "700", "text-anchor": "middle"
+      }, "");
       boardSvg.append(faultBadge);
 
-      // labels left of loupe rim (<=700)
-      const infoLabel = document.createElementNS(SVG_NS, "text");
-      infoLabel.setAttribute("x", "60"); infoLabel.setAttribute("y", "400");
-      infoLabel.setAttribute("fill", "var(--text-secondary)"); infoLabel.setAttribute("font-size", "11");
-      infoLabel.setAttribute("font-family", "var(--font-mono)"); infoLabel.setAttribute("text-anchor", "start");
-      boardSvg.append(infoLabel);
-
-      const radiusLabel = document.createElementNS(SVG_NS, "text");
-      radiusLabel.setAttribute("x", "60"); radiusLabel.setAttribute("y", "420");
-      radiusLabel.setAttribute("fill", "var(--text-secondary)"); radiusLabel.setAttribute("font-size", "11");
-      radiusLabel.setAttribute("font-family", "var(--font-mono)"); radiusLabel.setAttribute("text-anchor", "start");
-      boardSvg.append(radiusLabel);
-
-      // loupe
-      const loupeG = document.createElementNS(SVG_NS, "g");
-      loupeG.setAttribute("data-loupe", "true");
-      loupeG.setAttribute("data-loupe-value", "");
+      // Optical precision loupe (r = 115, cx = 820, cy = 200 -> left rim at 705)
       const loupeR = 115;
-      const loupeCx = 820, loupeCy = 160;
+      const loupeCx = 820;
+      const loupeCy = 200;
       const clipId = `sph-loupe-clip-${Math.random().toString(36).slice(2)}`;
-      const defs = document.createElementNS(SVG_NS, "defs");
-      const clip = document.createElementNS(SVG_NS, "clipPath");
-      clip.setAttribute("id", clipId);
-      const clipCircle = document.createElementNS(SVG_NS, "circle");
-      clipCircle.setAttribute("cx", loupeCx); clipCircle.setAttribute("cy", loupeCy); clipCircle.setAttribute("r", String(loupeR - 12));
-      clip.append(clipCircle);
+      const defs = svgEl("defs", {});
+      const clip = svgEl("clipPath", { id: clipId });
+      clip.append(svgEl("circle", { cx: String(loupeCx), cy: String(loupeCy), r: String(loupeR - 10) }));
       defs.append(clip);
       boardSvg.append(defs);
 
-      const loupeBg = document.createElementNS(SVG_NS, "circle");
-      loupeBg.setAttribute("cx", loupeCx); loupeBg.setAttribute("cy", loupeCy); loupeBg.setAttribute("r", loupeR);
-      loupeBg.setAttribute("fill", "var(--inst-face)"); loupeBg.setAttribute("stroke", "var(--inst-bezel-light)");
-      loupeBg.setAttribute("stroke-width", "3");
-      loupeG.append(loupeBg);
-
-      const loupeScaleG = document.createElementNS(SVG_NS, "g");
-      loupeScaleG.setAttribute("clip-path", `url(#${clipId})`);
+      const loupeG = svgEl("g", {
+        "data-loupe": "true",
+        "data-loupe-value": ""
+      });
+      loupeG.append(svgEl("circle", {
+        cx: String(loupeCx), cy: String(loupeCy), r: String(loupeR),
+        fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": "3"
+      }));
+      const loupeScaleG = svgEl("g", { "clip-path": `url(#${clipId})` });
       loupeG.append(loupeScaleG);
 
-      // horizontal datum hairline (for vertical circular scale 0..99)
-      const hairline = document.createElementNS(SVG_NS, "line");
-      hairline.setAttribute("x1", String(loupeCx - loupeR + 6)); hairline.setAttribute("y1", String(loupeCy));
-      hairline.setAttribute("x2", String(loupeCx + 18)); hairline.setAttribute("y2", String(loupeCy));
-      hairline.setAttribute("stroke", "var(--accent-fault)"); hairline.setAttribute("stroke-width", "1");
+      // Horizontal datum hairline stops cleanly before centered CSR numerals (loupeCx + 22)
+      const hairline = svgEl("line", {
+        x1: String(loupeCx - loupeR + 8), y1: String(loupeCy),
+        x2: String(loupeCx + 16), y2: String(loupeCy),
+        stroke: "var(--accent-fault)", "stroke-width": "1.2"
+      });
       loupeG.append(hairline);
-
-      const loupeTitle = document.createElementNS(SVG_NS, "text");
-      loupeTitle.setAttribute("x", loupeCx); loupeTitle.setAttribute("y", loupeCy - loupeR - 6);
-      loupeTitle.setAttribute("fill", "var(--text-secondary)"); loupeTitle.setAttribute("font-size", "10");
-      loupeTitle.setAttribute("font-family", "var(--font-mono)"); loupeTitle.setAttribute("text-anchor", "middle");
-      loupeTitle.setAttribute("font-weight", "600");
-      loupeTitle.textContent = "CIRCULAR SCALE LOUPE";
-      loupeG.append(loupeTitle);
-
-      const loupeReadout = document.createElementNS(SVG_NS, "text");
-      loupeReadout.setAttribute("x", loupeCx); loupeReadout.setAttribute("y", loupeCy + loupeR - 22);
-      loupeReadout.setAttribute("fill", "var(--inst-ink)"); loupeReadout.setAttribute("font-size", "10");
-      loupeReadout.setAttribute("font-family", "var(--font-mono)"); loupeReadout.setAttribute("text-anchor", "middle");
+      loupeG.append(svgEl("text", {
+        x: String(loupeCx), y: String(loupeCy - loupeR - 8),
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "middle"
+      }, "CIRCULAR SCALE LOUPE"));
+      const loupeReadout = svgEl("text", {
+        x: String(loupeCx), y: String(loupeCy + loupeR - 20),
+        fill: "var(--inst-ink)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "");
       loupeG.append(loupeReadout);
       boardSvg.append(loupeG);
 
-      boardHost.append(boardWrap);
-      host.append(boardHost);
-
-      // ---- state / interaction ----
-      let currentHeight = initial.height || 5;
-
-      function clampHeight(v) {
-        v = Number(v);
-        if (!Number.isFinite(v)) v = 5;
-        v = Math.max(0.1, Math.min(10, v));
-        return Math.round(v * 10) / 10;
-      }
-
-      function setHeight(n) {
-        n = clampHeight(n);
-        currentHeight = n;
-        api.dispatch({ type: "set", key: "height", value: n });
-      }
-
-      function updateBench(state) {
-        const derived = evaluate(state);
-
-        infoLabel.textContent = `l = ${derived.legSpacingMm} mm  •  h = ${derived.heightMm} mm  •  PSR = ${Math.floor(derived.pitchScaleMm)}  CSR = ${derived.circularDivision}`;
-        radiusLabel.textContent = `R = ${derived.radiusMm} mm  •  area = ${derived.legTriangleAreaMm2} mm²`;
-
-        const faults = derived.faults || [];
-        if (faults.length) {
-          faultBadge.textContent = faults.map((f) => f.code.toUpperCase().replaceAll("_", " ")).join(" • ");
-        } else {
-          faultBadge.textContent = "";
-        }
-
-        // leg spacing in px (2 px per mm)
-        const lMm = derived.legSpacingMm || 50;
-        const scale = 2;
-        const lPx = lMm * scale;
-        // equilateral triangle centered at (400, 360), side lPx
-        const cx = 400, cy = 360;
-        const r = lPx / Math.sqrt(3);
-        const positions = [];
-        for (let i = 0; i < 3; i++) {
-          const ang = (i * 120 - 90) * Math.PI / 180;
-          positions.push({ x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang) });
-        }
-        // update leg lines: from leg tip to central screw bottom (400, 300-ish)
-        const legs = legGroup.querySelectorAll("line");
-        legs.forEach((leg, i) => {
-          const p = positions[i];
-          leg.setAttribute("x1", String(p.x));
-          leg.setAttribute("y1", String(p.y));
-          leg.setAttribute("x2", "400");
-          leg.setAttribute("y2", "300");
-        });
-
-        // bracket between first two legs
-        bracketLine.setAttribute("x1", String(positions[0].x));
-        bracketLine.setAttribute("y1", String(positions[0].y + 10));
-        bracketLine.setAttribute("x2", String(positions[1].x));
-        bracketLine.setAttribute("y2", String(positions[1].y + 10));
-        bracketLabel.setAttribute("x", String((positions[0].x + positions[1].x) / 2));
-        bracketLabel.setAttribute("y", String(positions[0].y + 24));
-        bracketLabel.textContent = `l = ${lMm} mm`;
-
-        // top-view inset triangle
-        const insetCx = 120, insetCy = 170, insetScale = 0.8;
-        const insetR = (lMm * insetScale) / Math.sqrt(3);
-        const pts = [];
-        for (let i = 0; i < 3; i++) {
-          const ang = (i * 120 - 90) * Math.PI / 180;
-          pts.push(`${insetCx + insetR * Math.cos(ang)},${insetCy + insetR * Math.sin(ang)}`);
-        }
-        insetTri.setAttribute("points", pts.join(" "));
-        const insetPts = [];
-        for (let i = 0; i < 3; i++) {
-          const ang = (i * 120 - 90) * Math.PI / 180;
-          insetPts.push({ x: insetCx + insetR * Math.cos(ang), y: insetCy + insetR * Math.sin(ang) });
-        }
-        insetLabels.forEach((lbl, i) => {
-          lbl.setAttribute("x", String(insetPts[i].x));
-          lbl.setAttribute("y", String(insetPts[i].y - 6));
-        });
-        sideLabel.setAttribute("x", String(insetCx));
-        sideLabel.setAttribute("y", String(insetCy + insetR + 14));
-        sideLabel.textContent = `side l = ${lMm} mm`;
-
-        // disc vertical position: map height 0.1..10 to y 360..160
-        const hMm = derived.heightMm || 5;
-        const discY = 360 - ((hMm - 0.1) / (10 - 0.1)) * 200;
-        discG.setAttribute("transform", `translate(0 ${discY - 200})`);
-        handleG.setAttribute("transform", `translate(400 ${discY})`);
-        handleG.setAttribute("aria-valuenow", String(hMm));
-        handleG.setAttribute("aria-valuetext", `${hMm} mm`);
-
-        // loupe circular scale (0..99), highlight current CSR
-        loupeScaleG.replaceChildren();
-        const csr = derived.circularDivision || 0;
-        for (let k = -4; k <= 4; k++) {
-          const idx = ((csr + k) % 100 + 100) % 100;
-          const y = loupeCy - k * 11;
-          if (y < loupeCy - loupeR + 10 || y > loupeCy + loupeR - 12) continue;
-          const isMajor = (k === 0);
-          const tick = document.createElementNS(SVG_NS, "line");
-          const tickLen = isMajor ? 16 : 9;
-          tick.setAttribute("x1", String(loupeCx - tickLen)); tick.setAttribute("y1", String(y));
-          tick.setAttribute("x2", String(loupeCx + tickLen)); tick.setAttribute("y2", String(y));
-          tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", isMajor ? "1.6" : "0.8");
-          loupeScaleG.append(tick);
-          if (isMajor || k % 2 === 0) {
-            const lbl = document.createElementNS(SVG_NS, "text");
-            lbl.setAttribute("x", String(loupeCx + 22)); lbl.setAttribute("y", String(y + 3));
-            lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
-            lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "start");
-            lbl.textContent = String(idx);
-            loupeScaleG.append(lbl);
-          }
-        }
-        loupeReadout.textContent = `h = ${hMm} mm  •  PSR = ${Math.floor(derived.pitchScaleMm)}  CSR = ${csr}`;
-        loupeG.setAttribute("data-loupe-value", derived.radiusMm.toFixed(2));
-      }
-
-      // pointer events
-      let dragging = false;
-      function onPointerDown(e) {
-        dragging = true;
-        handleG.style.cursor = "grabbing";
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (e2) {}
-        e.preventDefault();
-      }
-      function onPointerMove(e) {
-        if (!dragging) return;
-        const rect = boardSvg.getBoundingClientRect();
-        const svgY = (e.clientY - rect.top) * (560 / (rect.height || 560));
-        // map discY range 160..360 to height 10..0.1
-        const frac = 1 - (svgY - 160) / 200;
-        const newH = 0.1 + frac * (10 - 0.1);
-        setHeight(newH);
-        const state = api.getState();
-        updateBench(state);
-      }
-      function onPointerUp(e) {
-        dragging = false;
-        handleG.style.cursor = "grab";
-        try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (e2) {}
-      }
-      listen(handleG, "pointerdown", onPointerDown);
-      listen(handleG, "pointermove", onPointerMove);
-      listen(handleG, "pointerup", onPointerUp);
-      listen(handleG, "pointercancel", onPointerUp);
-
-      const keyHandler = (e) => {
-        let delta = 0;
-        if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = 0.1;
-        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -0.1;
-        if (delta !== 0) {
-          e.preventDefault();
-          setHeight(currentHeight + delta);
-          const state = api.getState();
-          updateBench(state);
-          api.playSound("click");
-        }
-      };
-      listen(handleG, "keydown", keyHandler);
-
-      // canvas
-      let canvasLifecycle = null;
+      // HiDPI Canvas 2D overlay (z-index: 2, pointer-events: none)
       const canvas = document.createElement("canvas");
       canvas.style.position = "absolute";
       canvas.style.inset = "0";
@@ -465,9 +325,191 @@ export function mount(container, api) {
       canvas.style.height = "100%";
       canvas.style.zIndex = "2";
       canvas.style.pointerEvents = "none";
-      boardWrap.append(boardSvg, canvas);
 
-      canvasLifecycle = withCanvasLifecycle(canvas, (cvs, cssW, cssH, elapsed) => {
+      boardWrap.append(boardSvg, canvas);
+      boardHost.append(boardWrap);
+      host.append(boardHost);
+
+      let currentHeight = Number(initial.height ?? 5);
+      let currentLegSpacing = Number(initial.legSpacing ?? 50);
+      let dragging = false;
+
+      function clampHeight(v) {
+        const n = Number(v);
+        const safe = Number.isFinite(n) ? Math.max(0.1, Math.min(10, n)) : 5;
+        return Math.round(safe * 10) / 10;
+      }
+
+      function setHeight(next) {
+        const h = clampHeight(next);
+        currentHeight = h;
+        api.dispatch({ type: "set", key: "height", value: h });
+      }
+
+      function updateBench(state) {
+        const derived = evaluate(state);
+        const hMm = derived.heightMm;
+        const lMm = derived.legSpacingMm;
+        currentHeight = hMm;
+        currentLegSpacing = lMm;
+
+        // Telemetry labels
+        infoLabel.textContent = `l = ${lMm.toFixed(0)} mm  •  h = ${hMm.toFixed(2)} mm`;
+        radiusLabel.textContent = `R = ${derived.radiusMm.toFixed(2)} mm`;
+        const psr = Math.floor(derived.pitchScaleMm ?? hMm);
+        const csr = derived.circularDivision ?? 0;
+        scaleLabel.textContent = `PSR = ${psr} mm  •  CSR = ${csr} div  •  Δ = ${derived.legTriangleAreaMm2.toFixed(1)} mm²`;
+
+        // Fault badge
+        const faults = derived.faults || [];
+        faultBadge.textContent = faults.length
+          ? faults.map((f) => f.code.toUpperCase().replaceAll("_", " ")).join(" • ")
+          : "";
+
+        // Tilt rig subtly on uneven base fault
+        const tiltDeg = faults.some((f) => f.code === "uneven_leg_base_plane") ? 6 : 0;
+        rigG.setAttribute("transform", tiltDeg ? `rotate(${tiltDeg} 430 350)` : "rotate(0 430 350)");
+
+        // Tripod legs match legSpacing l
+        const halfSpan = Math.max(40, Math.min(110, lMm * 1.45));
+        const legLeftX = 430 - halfSpan;
+        const legRightX = 430 + halfSpan;
+        const frameLeft = legLeftX - 18;
+        const frameWidth = halfSpan * 2 + 36;
+        frameBar.setAttribute("x", String(frameLeft));
+        frameBar.setAttribute("width", String(frameWidth));
+        legLeft.setAttribute("x1", String(legLeftX));
+        legLeft.setAttribute("y1", "322");
+        legLeft.setAttribute("x2", String(legLeftX));
+        legLeft.setAttribute("y2", "448");
+        legRight.setAttribute("x1", String(legRightX));
+        legRight.setAttribute("y1", "322");
+        legRight.setAttribute("x2", String(legRightX));
+        legRight.setAttribute("y2", "448");
+        legMid.setAttribute("x1", "430");
+        legMid.setAttribute("y1", "322");
+        legMid.setAttribute("x2", "430");
+        legMid.setAttribute("y2", "418");
+
+        // Glass dome arc curvature subtly reflects h
+        const apexY = Math.max(350, Math.min(435, 430 - hMm * 6.5));
+        glassFill.setAttribute("d", `M 220 470 Q 430 ${apexY.toFixed(1)} 640 470 Z`);
+
+        // Leg spacing bracket
+        bracketLine.setAttribute("x1", String(legLeftX));
+        bracketLine.setAttribute("y1", "462");
+        bracketLine.setAttribute("x2", String(legRightX));
+        bracketLine.setAttribute("y2", "462");
+        bracketText.setAttribute("x", "430");
+        bracketText.setAttribute("y", "494");
+        bracketText.textContent = `l = ${lMm.toFixed(0)} mm`;
+
+        // Disc & screw vertical position in lockstep with h (0.1..10 -> discY 304..129)
+        const discY = 304 - ((hMm - 0.1) / 9.9) * 175;
+        discG.setAttribute("transform", `translate(0 ${discY.toFixed(1)})`);
+        const tipY = Math.min(416, discY + 128);
+        screwShaft.setAttribute("y", String((discY - 26).toFixed(1)));
+        screwShaft.setAttribute("height", String(Math.max(60, tipY - (discY - 26) - 12).toFixed(1)));
+        screwTip.setAttribute("points", `424,${(tipY - 12).toFixed(1)} 436,${(tipY - 12).toFixed(1)} 430,${tipY.toFixed(1)}`);
+
+        // Sagitta bracket beside screw
+        sagLine.setAttribute("x1", "356");
+        sagLine.setAttribute("y1", String((apexY + 25).toFixed(1)));
+        sagLine.setAttribute("x2", "356");
+        sagLine.setAttribute("y2", String((discY + 12).toFixed(1)));
+        sagText.setAttribute("x", "348");
+        sagText.setAttribute("y", String(((apexY + 25 + discY + 12) / 2 + 4).toFixed(1)));
+        sagText.textContent = `h = ${hMm.toFixed(1)} mm`;
+
+        // Interactive handle moves in lockstep with circular disc
+        handleG.setAttribute("transform", `translate(430 ${discY.toFixed(1)})`);
+        handleG.setAttribute("aria-valuenow", String(hMm));
+        handleG.setAttribute("aria-valuetext", `${hMm.toFixed(1)} mm`);
+
+        // Top-view equilateral triangle leg-impression inset
+        const insetCx = 130;
+        const insetCy = 176;
+        const insetSide = Math.max(36, Math.min(92, lMm * 1.1));
+        const insetR = insetSide / Math.sqrt(3);
+        const pts = [];
+        for (let i = 0; i < 3; i++) {
+          const ang = ((i * 120 - 90) * Math.PI) / 180;
+          const px = insetCx + insetR * Math.cos(ang);
+          const py = insetCy + insetR * Math.sin(ang);
+          pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+          insetDots[i].setAttribute("cx", px.toFixed(1));
+          insetDots[i].setAttribute("cy", py.toFixed(1));
+          insetVertLabels[i].setAttribute("x", px.toFixed(1));
+          insetVertLabels[i].setAttribute("y", (py + (i === 0 ? -9 : 16)).toFixed(1));
+        }
+        insetPoly.setAttribute("points", pts.join(" "));
+        insetSideText.textContent = `side l = ${lMm.toFixed(0)} mm`;
+        insetAreaText.textContent = `area = ${derived.legTriangleAreaMm2.toFixed(0)} mm²`;
+
+        // Magnified circular-scale loupe (0..99, LC = 0.01 mm)
+        loupeScaleG.replaceChildren();
+        for (let k = -5; k <= 5; k++) {
+          const idx = ((csr + k) % 100 + 100) % 100;
+          const y = loupeCy - k * 12;
+          if (y < loupeCy - loupeR + 14 || y > loupeCy + loupeR - 28) continue;
+          const isCenter = k === 0;
+          const tickHalf = isCenter ? 16 : 9;
+          loupeScaleG.append(svgEl("line", {
+            x1: String(loupeCx - tickHalf), y1: String(y),
+            x2: String(loupeCx + tickHalf), y2: String(y),
+            stroke: "var(--inst-ink)", "stroke-width": isCenter ? "1.6" : "0.8"
+          }));
+          if (isCenter || k % 2 === 0) {
+            loupeScaleG.append(svgEl("text", {
+              x: String(loupeCx + 22), y: String(y + 3),
+              fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "start"
+            }, String(idx)));
+          }
+        }
+        loupeReadout.textContent = `h=${hMm.toFixed(2)} · PSR=${psr} · CSR=${csr}`;
+        loupeG.setAttribute("data-loupe-value", derived.radiusMm.toFixed(2));
+      }
+
+      // Pointer drag handlers with dragging guard & e.currentTarget capture/release
+      function onPointerDown(e) {
+        dragging = true;
+        handleG.style.cursor = "grabbing";
+        try { e.currentTarget?.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+        e.preventDefault?.();
+      }
+      function onPointerMove(e) {
+        if (!dragging) return;
+        const rect = boardSvg.getBoundingClientRect();
+        const svgY = (e.clientY - rect.top) * (560 / (rect.height || 560));
+        const frac = (304 - svgY) / 175;
+        setHeight(0.1 + frac * 9.9);
+        updateBench(api.getState());
+      }
+      function onPointerUp(e) {
+        dragging = false;
+        handleG.style.cursor = "grab";
+        try { e.currentTarget?.releasePointerCapture?.(e.pointerId); } catch { /* ignore */ }
+      }
+      listen(handleG, "pointerdown", onPointerDown);
+      listen(handleG, "pointermove", onPointerMove);
+      listen(handleG, "pointerup", onPointerUp);
+      listen(handleG, "pointercancel", onPointerUp);
+
+      function onKeyDown(e) {
+        let delta = 0;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = 0.1;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -0.1;
+        if (delta !== 0) {
+          e.preventDefault?.();
+          setHeight(currentHeight + delta);
+          updateBench(api.getState());
+          api.playSound?.("click");
+        }
+      }
+      listen(handleG, "keydown", onKeyDown);
+
+      // HiDPI Canvas animation loop
+      const canvasLifecycle = withCanvasLifecycle(canvas, (cvs, cssW, cssH, elapsed) => {
         const surface = prepareCanvasFrame(cvs, cssW, cssH);
         const { ctx } = surface;
         const scale = Math.min(cssW / 960, cssH / 560);
@@ -480,64 +522,74 @@ export function mount(container, api) {
         const state = api.getState();
         const derived = evaluate(state);
         const t = (elapsed || 0) / 1000;
+        const hMm = derived.heightMm;
+        const discY = 304 - ((hMm - 0.1) / 9.9) * 175;
+        const tipY = Math.min(416, discY + 128);
+        const apexY = Math.max(350, Math.min(435, 430 - hMm * 6.5));
 
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, 0, 960, 520);
         ctx.clip();
 
-        // subtle curvature arc shimmer
+        // Subtle curved wavefront shimmer along spherical glass cap
         ctx.save();
         ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
         ctx.globalAlpha = 0.35;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(200, 470);
-        ctx.quadraticCurveTo(400, 300 + Math.sin(t * 2) * 3, 600, 470);
+        ctx.moveTo(224, 468);
+        ctx.quadraticCurveTo(430, apexY + Math.sin(t * 2.5) * 4, 636, 468);
         ctx.stroke();
         ctx.restore();
 
-        // screw-contact shimmer ring
+        // Animated screw-tip contact shimmer ring
         ctx.save();
-        ctx.strokeStyle = getCssVar("--inst-brass", "");
-        ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4);
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = getCssVar("--accent-primary", "");
+        ctx.globalAlpha = 0.45 + 0.2 * Math.sin(t * 4);
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(400, 300, 12 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
+        const ringR = 10 + Math.sin(t * 3) * 3;
+        ctx.moveTo(430 + ringR, tipY);
+        ctx.lineTo(430 + ringR * 0.5, tipY + ringR * 0.3);
+        ctx.arc(430, tipY, ringR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
-        // red tilt warning when uneven base
-        if (derived.faults && derived.faults.some((f) => f.code === "uneven_leg_base_plane")) {
+        // Fault: uneven_leg_base_plane tilt cue
+        if (derived.faults.some((f) => f.code === "uneven_leg_base_plane")) {
           ctx.save();
           ctx.strokeStyle = getCssVar("--accent-fault", "");
-          ctx.globalAlpha = 0.85;
+          ctx.globalAlpha = 0.9;
           ctx.lineWidth = 2;
-          ctx.setLineDash([4, 3]);
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
-          ctx.moveTo(260, 350);
-          ctx.lineTo(540, 370);
+          ctx.moveTo(300, 316);
+          ctx.lineTo(560, 344);
           ctx.stroke();
           ctx.setLineDash([]);
-          // warning label rect
           ctx.fillStyle = getCssVar("--accent-fault", "");
-          ctx.globalAlpha = 0.25;
-          ctx.fillRect(300, 330, 200, 24);
+          ctx.globalAlpha = 0.2;
+          ctx.fillRect(320, 306, 220, 26);
           ctx.restore();
         }
 
-        // amber backlash play arrow
-        if (derived.faults && derived.faults.some((f) => f.code === "backlash_screw_play")) {
+        // Fault: backlash_screw_play amber reverse-play arrow
+        if (derived.faults.some((f) => f.code === "backlash_screw_play")) {
           ctx.save();
           ctx.strokeStyle = getCssVar("--accent-amber", "");
           ctx.globalAlpha = 0.9;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(400, 180);
-          ctx.lineTo(430, 180);
-          ctx.lineTo(422, 172);
-          ctx.moveTo(430, 180);
-          ctx.lineTo(422, 188);
+          ctx.moveTo(392, discY - 34);
+          ctx.lineTo(468, discY - 34);
+          ctx.lineTo(458, discY - 42);
+          ctx.moveTo(468, discY - 34);
+          ctx.lineTo(458, discY - 26);
+          ctx.moveTo(392, discY - 34);
+          ctx.lineTo(402, discY - 42);
+          ctx.moveTo(392, discY - 34);
+          ctx.lineTo(402, discY - 26);
           ctx.stroke();
           ctx.restore();
         }
@@ -546,35 +598,28 @@ export function mount(container, api) {
         ctx.restore();
       }, { animate: true });
 
-      const ro = observeCanvasResize(canvas, (w, h2) => {
-        if (canvasLifecycle && typeof canvasLifecycle.resize === "function") canvasLifecycle.resize();
+      const roCleanup = observeCanvasResize(canvas, () => {
+        canvasLifecycle.resize?.();
       });
       canvasLifecycle.start();
 
-      const initialState = api.getState();
-      updateBench(initialState);
-
-      const render = (state) => {
-        updateBench(state);
-        if (canvasLifecycle && typeof canvasLifecycle.render === "function") canvasLifecycle.render();
-      };
-
-      const destroy = () => {
-        listeners.forEach((fn) => { try { fn(); } catch (e) {} });
-        listeners.splice(0);
-        try {
-          if (typeof ro === "function") ro();
-          else if (ro && typeof ro.disconnect === "function") ro.disconnect();
-        } catch (e) {}
-        try { if (canvasLifecycle && typeof canvasLifecycle.destroy === "function") canvasLifecycle.destroy(); } catch (e) {}
-      };
+      updateBench(api.getState());
 
       return {
         items: [],
-        render,
-        destroy,
-        _canvasLifecycle: canvasLifecycle,
-        _ro: ro
+        render(state) {
+          updateBench(state);
+          canvasLifecycle.render?.();
+        },
+        destroy() {
+          listeners.forEach((fn) => fn());
+          listeners.splice(0);
+          try {
+            if (typeof roCleanup === "function") roCleanup();
+            else if (roCleanup && typeof roCleanup.disconnect === "function") roCleanup.disconnect();
+          } catch { /* ignore */ }
+          try { canvasLifecycle.destroy?.(); } catch { /* ignore */ }
+        }
       };
     }
   });
