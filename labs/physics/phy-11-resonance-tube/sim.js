@@ -1,5 +1,5 @@
 // Pure deterministic simulation for the Class 11 resonance tube lab.
-import { clampNumber, finiteNumber } from "../../../instruments/instrument_math.js";
+import { clampNumber } from "../../../instruments/instrument_math.js";
 
 export const CONSTANTS = Object.freeze({
   CM_PER_M: Object.freeze({

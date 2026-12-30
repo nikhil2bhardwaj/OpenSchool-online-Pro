@@ -280,6 +280,25 @@ test("view: 960x560 SVG, loupe r >= 110 updating on interaction, and faultBadge 
 
   const texts = svg.querySelectorAll("text");
   assert.ok(texts.some((t) => t.getAttribute("y") === "542"), "faultBadge at y=542 missing");
+  // Verify top-down 0..120 cm ruler matches water meniscus 1:1 (increasing l2 lowers meniscus)
+  assert.ok(texts.some((t) => t.textContent === "120"), "top-down 0..120 cm ruler missing 120 label");
+  const rects = svg.querySelectorAll("rect");
+  const lines = svg.querySelectorAll("line");
+  state.l1Cm = 16.5;
+  state.l2Cm = 51.0;
+  inst.render(state, {});
+  const y51 = 100 + (51.0 / 120) * (470 - 100);
+  const y165 = 100 + (16.5 / 120) * (470 - 100);
+  const water51 = rects.find((r) => Math.abs(Number(r.getAttribute("y")) - y51) < 0.25);
+  assert.ok(water51, `waterRect at l2=51.0 should sit at top-down y=${y51.toFixed(1)}`);
+  const l1Dashed = lines.find((l) => Math.abs(Number(l.getAttribute("y1")) - y165) < 0.25 && l.getAttribute("stroke-dasharray"));
+  assert.ok(l1Dashed, `l1 dashed line should sit at top-down y=${y165.toFixed(1)}`);
+  assert.ok(Number(l1Dashed.getAttribute("y1")) < Number(water51.getAttribute("y")), "l1 must sit strictly above water meniscus");
+  state.l2Cm = 68.0;
+  inst.render(state, {});
+  const y68 = 100 + (68.0 / 120) * (470 - 100);
+  assert.ok(Math.abs(Number(water51.getAttribute("y")) - y68) < 0.25, `waterRect at l2=68.0 should move downward to y=${y68.toFixed(1)}`);
+  assert.ok(y68 > y51, "increasing l2 must move water meniscus downward");
   inst.destroy();
 });
 

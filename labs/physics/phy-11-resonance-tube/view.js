@@ -119,15 +119,15 @@ export function mount(container, api) {
         fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": "1.5"
       }));
 
-      // Cream metre scale strip right beside tube (0..100 cm)
+      // Cream metre scale strip right beside tube (0..120 cm, top-down air column)
       const scaleLeft = 366;
       const scaleRight = 412;
       boardSvg.append(svgEl("rect", {
         x: String(scaleLeft), y: String(tubeTop), width: String(scaleRight - scaleLeft), height: String(tubeBottom - tubeTop), rx: "4",
         fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       }));
-      for (let cm = 0; cm <= 100; cm += 2) {
-        const y = tubeBottom - (cm / 100) * (tubeBottom - tubeTop);
+      for (let cm = 0; cm <= 120; cm += 2) {
+        const y = tubeTop + (cm / 120) * (tubeBottom - tubeTop);
         const major = cm % 20 === 0;
         boardSvg.append(svgEl("line", {
           x1: String(scaleLeft), y1: y.toFixed(1),
@@ -295,7 +295,7 @@ export function mount(container, api) {
       let dragging = false;
 
       function cmToY(cm) {
-        return tubeBottom - (cm / 120) * (tubeBottom - tubeTop);
+        return tubeTop + (cm / 120) * (tubeBottom - tubeTop);
       }
 
       function clampL2(v) {
@@ -356,11 +356,11 @@ export function mount(container, api) {
         const forkY = touching ? 86 : 40;
         forkG.setAttribute("transform", `translate(0 ${forkY - 40})`);
 
-        // Loupe magnified water meniscus vs scale (l2 ± 4 cm)
+        // Loupe magnified water meniscus vs top-down scale (l2 ± 4 cm, increasing downward)
         loupeScaleG.replaceChildren();
         for (let i = -8; i <= 8; i++) {
           const cm = l2 + i * 0.5;
-          const y = loupeCy - i * 12;
+          const y = loupeCy + i * 12;
           if (y < loupeCy - loupeR + 12 || y > loupeCy + loupeR - 24) continue;
           const isCenter = i === 0;
           const tickHalf = isCenter ? 18 : (i % 2 === 0 ? 12 : 7);
@@ -393,7 +393,7 @@ export function mount(container, api) {
         if (!dragging) return;
         const rect = boardSvg.getBoundingClientRect();
         const svgY = (e.clientY - rect.top) * (560 / (rect.height || 560));
-        const frac = (tubeBottom - svgY) / (tubeBottom - tubeTop);
+        const frac = (svgY - tubeTop) / (tubeBottom - tubeTop);
         setL2(frac * 120);
         updateBench(api.getState());
       }
