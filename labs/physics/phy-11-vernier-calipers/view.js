@@ -107,7 +107,7 @@ export function mount(container, api) {
 
       // Fixed main scale strip (cream face)
       const mainStrip = svgEl("rect", {
-        x: "100", y: "180", width: "600", height: "60", rx: "6",
+        x: "100", y: "180", width: "610", height: "60", rx: "6",
         fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       });
       boardSvg.append(mainStrip);
@@ -147,7 +147,7 @@ export function mount(container, api) {
       const movableG = svgEl("g", {});
       // vernier strip
       movableG.append(svgEl("rect", {
-        x: "0", y: "240", width: "120", height: "40", rx: "4",
+        x: "0", y: "240", width: "120", height: "48", rx: "4",
         fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       }));
       // vernier ticks (0..49)
@@ -160,7 +160,7 @@ export function mount(container, api) {
       movableG.append(vernierTickGroup);
       // jaw block
       movableG.append(svgEl("rect", {
-        x: "-30", y: "205", width: "40", height: "100", rx: "4",
+        x: "-40", y: "245", width: "40", height: "85", rx: "4",
         fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
       }));
       boardSvg.append(movableG);
@@ -237,7 +237,7 @@ export function mount(container, api) {
       // vertical red crosshair (vernier coincidence)
       const crosshair = svgEl("line", {
         x1: String(loupeCx), y1: String(loupeCy - loupeR + 12),
-        x2: String(loupeCx), y2: String(loupeCy + loupeR - 26),
+        x2: String(loupeCx), y2: String(loupeCy + loupeR - 42),
         stroke: "var(--accent-fault)", "stroke-width": "1.3"
       });
       loupeG.append(crosshair);
@@ -297,12 +297,12 @@ export function mount(container, api) {
           const major = i % 5 === 0;
           vernierTickGroup.append(svgEl("line", {
             x1: String(x), y1: "240",
-            x2: String(x), y2: major ? "270" : "255",
+            x2: String(x), y2: major ? "278" : "255",
             stroke: "var(--inst-ink)", "stroke-width": major ? "1.4" : "0.8"
           }));
           if (major) {
             vernierTickGroup.append(svgEl("text", {
-              x: String(x), y: "282",
+              x: String(x), y: "277",
               fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
             }, String(i)));
           }
@@ -315,7 +315,7 @@ export function mount(container, api) {
         }
 
         // handle transform within movable group: place at strip center-ish
-        handleG.setAttribute("transform", `translate(147 150)`);
+        handleG.setAttribute("transform", `translate(-20 287)`);
         handleG.setAttribute("aria-valuenow", String(derived.msrCm));
         handleG.setAttribute("aria-valuetext", `${derived.msrCm.toFixed(1)} cm`);
 
@@ -337,7 +337,7 @@ export function mount(container, api) {
           fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": "1.5"
         }));
         beakerG.append(svgEl("text", {
-          x: "880", y: String(470 + 14),
+          x: "880", y: String(by - 10),
           fill: "var(--text-muted)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
         }, `d=${dCm.toFixed(2)}cm h=${hCm.toFixed(1)}cm`));
 
@@ -354,35 +354,40 @@ export function mount(container, api) {
 
         // Loupe magnified coincidence
         loupeScaleG.replaceChildren();
-        const vsr = derived.vsrDiv;
-        // main scale ticks above center (each 0.1 cm = 6px -> magnified ~? loupe shows few main divisions)
-        for (let k = -5; k <= 5; k++) {
-          const idx = vsr + k;
-          const y = loupeCy - 30 - (k * 0); // horizontal ticks? We need horizontal lines at different y? Let's do vertical crosshair + horizontal tick lines.
-        }
-        // Draw main-scale reference lines (horizontal) above center
+        // seam line
+        loupeScaleG.append(svgEl("line", {
+          x1: String(loupeCx - 52), y1: String(loupeCy),
+          x2: String(loupeCx + 52), y2: String(loupeCy),
+          stroke: "var(--inst-bezel)", "stroke-width": "1"
+        }));
+        // main-scale ticks above seam (drop down to seam)
         for (let k = -4; k <= 4; k++) {
-          const y = loupeCy - 40 + k * 8;
-          if (y < loupeCy - loupeR + 14 || y > loupeCy + loupeR - 28) continue;
+          const x = loupeCx + k * 12;
+          const coincident = k === 0;
           loupeScaleG.append(svgEl("line", {
-            x1: String(loupeCx - 40), y1: String(y),
-            x2: String(loupeCx + 40), y2: String(y),
-            stroke: "var(--inst-ink)", "stroke-width": "0.8", "stroke-dasharray": "3 2"
+            x1: String(x), y1: String(loupeCy - 32),
+            x2: String(x), y2: String(loupeCy),
+            stroke: coincident ? "var(--accent-fault)" : "var(--inst-ink)",
+            "stroke-width": coincident ? "2" : "1.2"
           }));
         }
-        // vernier ticks (vertical-ish short lines) below center, shifted by coincidence
-        const coincOffset = (vsr * (6 - 5.88)) ; // small
-        for (let i = 0; i <= 9; i++) {
-          const x = loupeCx - 45 + i * 10;
-          const yTop = loupeCy + 10;
-          const yBot = loupeCy + 30;
+        // vernier ticks below seam (rise up to seam)
+        for (let i = 0; i <= 8; i++) {
+          const x = loupeCx + (i - 4) * 10;
+          const coincident = i === 4;
           loupeScaleG.append(svgEl("line", {
-            x1: String(x), y1: String(yTop),
-            x2: String(x), y2: String(yBot),
-            stroke: "var(--inst-brass)", "stroke-width": "1.2"
+            x1: String(x), y1: String(loupeCy),
+            x2: String(x), y2: String(loupeCy + 22),
+            stroke: coincident ? "var(--accent-fault)" : "var(--inst-brass)",
+            "stroke-width": coincident ? "2" : "1.0"
           }));
         }
-        loupeReadout.textContent = `MSR=${derived.msrCm.toFixed(1)}  VSR=${derived.vsrDiv}  d=${derived.correctedDiameterCm.toFixed(3)}  V=${derived.volumeCm3.toFixed(2)}`;
+        // 2-line readout centered inside bottom circle
+        loupeReadout.setAttribute("y", String(loupeCy + loupeR - 36));
+        while (loupeReadout.firstChild) loupeReadout.removeChild(loupeReadout.firstChild);
+        const t1 = svgEl("tspan", { x: String(loupeCx), dy: "0" }, `MSR ${derived.msrCm.toFixed(1)} · VSR ${derived.vsrDiv}`);
+        const t2 = svgEl("tspan", { x: String(loupeCx), dy: "14" }, `d ${derived.correctedDiameterCm.toFixed(3)} · V ${derived.volumeCm3.toFixed(2)}`);
+        loupeReadout.append(t1, t2);
         loupeG.setAttribute("data-loupe-value", derived.correctedDiameterCm.toFixed(3));
       }
 
@@ -457,7 +462,18 @@ export function mount(container, api) {
         ctx.stroke();
         ctx.restore();
 
-        // liquid sheen in beaker (none specific) - subtle
+        // liquid sheen in beaker (clipped to beaker interior)
+        const _dCm = derived.correctedDiameterCm > 0 ? derived.correctedDiameterCm : 2.5;
+        const _hCm = derived.beakerHeightCm;
+        const _pxPerCm = 8;
+        const _beakerW = Math.max(40, _dCm * _pxPerCm);
+        const _beakerH = Math.max(40, _hCm * _pxPerCm);
+        const _bx = 880 - _beakerW / 2;
+        const _by = 470 - _beakerH;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(_bx, _by, _beakerW, _beakerH);
+        ctx.clip();
         ctx.save();
         ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
         ctx.globalAlpha = 0.25;
@@ -466,6 +482,7 @@ export function mount(container, api) {
         ctx.moveTo(850, 440 + Math.sin(t * 2) * 3);
         ctx.quadraticCurveTo(880, 430 + Math.sin(t * 2.5) * 4, 910, 440 + Math.sin(t * 2) * 3);
         ctx.stroke();
+        ctx.restore();
         ctx.restore();
 
         // Fault overlays
