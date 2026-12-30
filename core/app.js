@@ -263,24 +263,15 @@ async function bootLab(host, meta, params) {
     stages: STAGES,
     activeStage: initialStage,
     onStageChange: (stage) => { if (shell) handleStage(stage.id); },
-    status: "Saved locally"
+    status: "Saved locally",
+    homeHref: "./index.html",
+    muted: !savedAudioEnabled,
+    onMuteToggle: (nextMuted) => {
+      savedAudioEnabled = !nextMuted;
+      audio.setEnabled(savedAudioEnabled);
+      store.saveSettings({ audioEnabled: savedAudioEnabled }).catch(() => {});
+    }
   });
-
-  const audioToggle = h("button", {
-    type: "button",
-    class: "audio-toggle",
-    "data-qa": "audio-toggle",
-    "aria-pressed": savedAudioEnabled ? "false" : "true",
-    text: savedAudioEnabled ? "Sound: On" : "Sound: Muted"
-  });
-  audioToggle.addEventListener("click", () => {
-    savedAudioEnabled = !savedAudioEnabled;
-    audio.setEnabled(savedAudioEnabled);
-    audioToggle.setAttribute("aria-pressed", savedAudioEnabled ? "false" : "true");
-    audioToggle.textContent = savedAudioEnabled ? "Sound: On" : "Sound: Muted";
-    store.saveSettings({ audioEnabled: savedAudioEnabled }).catch(() => {});
-  });
-  shell.element.querySelector(".app-header")?.append(audioToggle);
 
   /* ---------------- Panels ---------------- */
   const panels = {

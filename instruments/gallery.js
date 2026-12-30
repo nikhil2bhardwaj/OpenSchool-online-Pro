@@ -616,7 +616,8 @@ const shell = mountShell(document.getElementById("gallery"), {
   eyebrow: "OpenSchool-online / Shared apparatus",
   stages: [{ id: "bench", label: "Instrument Bench" }, { id: "record", label: "Practical Record" }],
   activeStage: "bench",
-  status: "Offline-ready · local only"
+  status: "Offline-ready · local only",
+  homeHref: "../index.html"
 });
 // The gallery uses its own index and cards; hidden navigation must not intercept QA selectors.
 shell.nav.remove();

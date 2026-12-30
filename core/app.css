@@ -12,19 +12,23 @@
 .stage-nav button { flex: none; white-space: nowrap; }
 .stage-nav::after {
   content: "";
-  position: absolute;
-  right: 0; top: 0; bottom: 0; width: 30px;
-  background: linear-gradient(to left, var(--bg-bench), transparent);
+  position: sticky;
+  right: 0; top: 0; bottom: 0;
+  flex: none;
+  width: 28px;
+  margin-left: -28px;
+  background: linear-gradient(to left, var(--bg-app), transparent);
   pointer-events: none;
 }
 
 .toast {
   position: fixed;
-  left: 18px;
-  bottom: 18px;
-  right: auto;
+  top: 16px;
+  right: 16px;
+  left: auto;
+  bottom: auto;
   z-index: 80;
-  max-width: min(380px, calc(100vw - 24px));
+  max-width: min(380px, calc(100vw - 32px));
   padding: 11px 15px;
   border: 1px solid var(--accent-success);
   border-radius: 10px;
@@ -32,6 +36,7 @@
   color: var(--text-primary);
   font: 13px/1.45 var(--font-sans);
   box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+  overflow-wrap: anywhere;
 }
 .toast.error {
   border-color: var(--accent-fault);
@@ -241,7 +246,12 @@
 
 /* ---------- Stage 4: Practical Record & Grapher ---------- */
 .record-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
-.record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.record-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.student-name-input { min-width: 170px; max-width: 240px; }
+.tutor-settings { padding: 14px 18px; }
+.tutor-settings summary { cursor: pointer; font: 600 13px var(--font-sans); color: var(--text-secondary); }
+.tutor-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; align-items: end; }
+.tutor-settings-grid label { display: grid; gap: 4px; font: 600 11px var(--font-mono); color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
@@ -381,7 +391,7 @@ table.obs-table button.delete-trial {
   margin-top: 4px;
   border-radius: 8px;
   background: var(--accent-primary);
-  color: #0B0F14;
+  color: var(--bg-app);
   font-weight: 700;
   text-decoration: none;
 }
@@ -406,5 +416,6 @@ table.obs-table button.delete-trial {
   .viva-buttons button { min-height: 40px; }
   .record-actions { width: 100%; }
   .record-actions button { flex: 1 1 140px; }
-  .toast { left: 12px; bottom: 12px; right: auto; max-width: none; }
+  .student-name-input { max-width: none; width: 100%; }
+  .toast { left: 12px; right: 12px; top: 12px; bottom: auto; max-width: calc(100vw - 24px); }
 }

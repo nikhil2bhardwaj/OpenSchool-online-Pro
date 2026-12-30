@@ -8,6 +8,7 @@ import { linearRegression, niceDomain, detectOutliers, mountGrapher } from "../c
 import { installPrintStyles, exportPracticalRecord, exportBatchPracticalRecords } from "../core/pdf_record.js";
 import { createTutorBridge, offlineViva, evaluateAnswer, isOllamaEndpoint } from "../core/tutor_bridge.js";
 import * as audioMod from "../core/audio.js";
+import { mountShell } from "../core/shell.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -158,6 +159,170 @@ test("tutor bridge enforces AbortController timeout and falls back offline", asy
   assert.equal(res.mode, "offline-fallback");
   assert.match(res.answer, /I = 0\.4/);
   assert.doesNotMatch(res.answer, /[{}\"]/);
+});
+
+test("mountShell provides home link, online indicator, mute/fullscreen toggles, tablist keyboard nav, and cleanup", () => {
+  const prevDocument = globalThis.document;
+  const prevAddListener = globalThis.addEventListener;
+  const prevRemoveListener = globalThis.removeEventListener;
+  const prevNavigator = globalThis.navigator;
+
+  const makeEl = (tag) => {
+    const attrs = new Map();
+    const classes = new Set();
+    const listeners = new Map();
+    const children = [];
+    const node = {
+      tagName: tag.toUpperCase(),
+      children,
+      dataset: {},
+      textContent: "",
+      href: "",
+      type: "",
+      focused: false,
+      classList: {
+        add: (...c) => c.forEach((k) => classes.add(k)),
+        remove: (...c) => c.forEach((k) => classes.delete(k)),
+        toggle: (k, force) => {
+          const next = force === undefined ? !classes.has(k) : Boolean(force);
+          if (next) classes.add(k); else classes.delete(k);
+        },
+        contains: (k) => classes.has(k)
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      append: (...n) => children.push(...n),
+      addEventListener: (t, fn) => {
+        if (!listeners.has(t)) listeners.set(t, []);
+        listeners.get(t).push(fn);
+      },
+      removeEventListener: (t, fn) => {
+        if (listeners.has(t)) listeners.set(t, listeners.get(t).filter((h) => h !== fn));
+      },
+      dispatch: (t, ev = {}) => {
+        const event = { type: t, preventDefault() {}, ...ev };
+        for (const fn of listeners.get(t) || []) fn(event);
+      },
+      focus() { node.focused = true; },
+      requestFullscreen: () => Promise.resolve(),
+      remove() {},
+      queryAll(pred, out = []) {
+        if (pred(node)) out.push(node);
+        for (const c of children) c.queryAll(pred, out);
+        return out;
+      }
+    };
+    Object.defineProperty(node, "className", {
+      get: () => [...classes].join(" "),
+      set: (v) => { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach((k) => classes.add(k)); }
+    });
+    return node;
+  };
+
+  const winListeners = new Map();
+  const docListeners = new Map();
+  let mockOnline = true;
+
+  globalThis.document = {
+    createElement: makeEl,
+    fullscreenElement: null,
+    documentElement: { requestFullscreen: () => Promise.resolve() },
+    addEventListener: (t, fn) => {
+      if (!docListeners.has(t)) docListeners.set(t, new Set());
+      docListeners.get(t).add(fn);
+    },
+    removeEventListener: (t, fn) => docListeners.get(t)?.delete(fn)
+  };
+  globalThis.addEventListener = (t, fn) => {
+    if (!winListeners.has(t)) winListeners.set(t, new Set());
+    winListeners.get(t).add(fn);
+  };
+  globalThis.removeEventListener = (t, fn) => winListeners.get(t)?.delete(fn);
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { get onLine() { return mockOnline; } }
+  });
+
+  try {
+    const host = makeEl("div");
+    let stageChanges = [];
+    let mutedState = false;
+    const shell = mountShell(host, {
+      title: "Test Lab",
+      stages: [
+        { id: "primer", label: "1" },
+        { id: "bench", label: "2" },
+        { id: "viva", label: "3" }
+      ],
+      activeStage: "bench",
+      homeHref: "./index.html",
+      muted: false,
+      onMuteToggle: (m) => { mutedState = m; },
+      onStageChange: (s) => stageChanges.push(s.id)
+    });
+
+    // Home link, online pill, mute, fullscreen
+    const home = shell.actions.queryAll((n) => n.getAttribute("data-qa") === "shell-home")[0];
+    assert.equal(home.href, "./index.html");
+
+    const onlinePill = shell.actions.queryAll((n) => n.getAttribute("data-qa") === "shell-online")[0];
+    assert.equal(onlinePill.textContent, "Online · Cached");
+    mockOnline = false;
+    for (const fn of winListeners.get("offline") || []) fn();
+    assert.equal(onlinePill.textContent, "Offline Mode");
+    assert.equal(onlinePill.classList.contains("is-offline"), true);
+
+    const muteBtn = shell.actions.queryAll((n) => n.getAttribute("data-qa") === "shell-mute")[0];
+    assert.equal(muteBtn.getAttribute("aria-pressed"), "false");
+    muteBtn.dispatch("click");
+    assert.equal(mutedState, true);
+    assert.equal(muteBtn.getAttribute("aria-pressed"), "true");
+
+    const fsBtn = shell.actions.queryAll((n) => n.getAttribute("data-qa") === "shell-fullscreen")[0];
+    assert.ok(fsBtn);
+
+    // Tablist ARIA & keyboard navigation
+    assert.equal(shell.nav.getAttribute("role"), "tablist");
+    const tabs = shell.nav.children;
+    assert.equal(tabs[1].getAttribute("aria-selected"), "true");
+    assert.equal(tabs[1].getAttribute("aria-current"), "step");
+    assert.equal(tabs[1].getAttribute("tabindex"), "0");
+    assert.equal(tabs[0].getAttribute("tabindex"), "-1");
+
+    shell.nav.dispatch("keydown", { key: "ArrowRight" });
+    assert.equal(stageChanges.at(-1), "viva");
+    assert.equal(tabs[2].focused, true);
+
+    shell.nav.dispatch("keydown", { key: "ArrowRight" });
+    assert.equal(stageChanges.at(-1), "primer");
+
+    shell.nav.dispatch("keydown", { key: "End" });
+    assert.equal(stageChanges.at(-1), "viva");
+
+    shell.nav.dispatch("keydown", { key: "Home" });
+    assert.equal(stageChanges.at(-1), "primer");
+
+    shell.destroy();
+    assert.equal(winListeners.get("online")?.size || 0, 0);
+    assert.equal(winListeners.get("offline")?.size || 0, 0);
+    assert.equal(docListeners.get("fullscreenchange")?.size || 0, 0);
+
+    // CSS hygiene checks
+    const tokensCss = fs.readFileSync(path.join(REPO_ROOT, "core", "tokens.css"), "utf8");
+    const appCss = fs.readFileSync(path.join(REPO_ROOT, "core", "app.css"), "utf8");
+    const galleryCss = fs.readFileSync(path.join(REPO_ROOT, "core", "gallery.css"), "utf8");
+    assert.doesNotMatch(tokensCss, /\.gallery-header|\.instrument-card/);
+    assert.match(galleryCss, /\.gallery-header/);
+    assert.equal((tokensCss.match(/#0B0F14/gi) || []).length, 1, "only :root --bg-app should use #0B0F14");
+    assert.doesNotMatch(appCss, /#0B0F14/i);
+    assert.match(appCss, /\.stage-nav::after\s*\{[^}]*var\(--bg-app\)/);
+    assert.doesNotMatch(appCss, /\.toast\s*\{[^}]*max-width:\s*none/);
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.addEventListener = prevAddListener;
+    globalThis.removeEventListener = prevRemoveListener;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: prevNavigator });
+  }
 });
 
 test("tutor bridge uses Ollama /api/chat and non-streaming payload", async () => {
@@ -502,12 +667,12 @@ test("sw.js serves static assets cache-first, precaches manifest/icons, and prun
     assert.ok(cacheStore.has(required), `CORE_PRECACHE should include ${required}`);
   }
 
-  // Activate prunes old cache v4 while keeping v5
+  // Activate prunes old cache v4 while keeping current cache v6
   let activatePromise;
   listeners.get("activate")({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(cacheNames.has("openschool-runtime-v4"), false);
-  assert.equal(cacheNames.has("openschool-runtime-v5"), true);
+  assert.equal(cacheNames.has("openschool-runtime-v6"), true);
 
   // Cache-first returns cached response immediately without waiting on hung fetch
   let respondedWith;

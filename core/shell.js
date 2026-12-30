@@ -5,61 +5,201 @@ export function mountShell(container, options = {}) {
     stages = [],
     activeStage: initialStage = stages[0]?.id || "",
     onStageChange = () => {},
-    status = "Local workspace"
+    status = "Local workspace",
+    homeHref = "./index.html",
+    homeLabel = "← All Labs",
+    muted = false,
+    onMuteToggle = null
   } = options;
+
   let activeStage = initialStage;
+  let isMuted = Boolean(muted);
+
   const root = document.createElement("div");
   root.className = "app-shell";
+
   const header = document.createElement("header");
   header.className = "app-header";
+
   const heading = document.createElement("div");
   heading.className = "app-heading";
+
   const eyebrowNode = document.createElement("p");
   eyebrowNode.className = "eyebrow";
   eyebrowNode.textContent = eyebrow;
+
   const titleNode = document.createElement("h1");
   titleNode.textContent = title;
   heading.append(eyebrowNode, titleNode);
+
+  const actions = document.createElement("div");
+  actions.className = "app-header-actions";
+
+  let homeLink = null;
+  if (homeHref) {
+    homeLink = document.createElement("a");
+    homeLink.className = "shell-home-link";
+    homeLink.href = homeHref;
+    homeLink.setAttribute("data-qa", "shell-home");
+    homeLink.textContent = homeLabel;
+    actions.append(homeLink);
+  }
+
+  const onlineNode = document.createElement("span");
+  onlineNode.className = "status-pill online-pill";
+  onlineNode.setAttribute("role", "status");
+  onlineNode.setAttribute("aria-live", "polite");
+  onlineNode.setAttribute("data-qa", "shell-online");
+  const updateOnlineIndicator = () => {
+    const online = typeof navigator === "undefined" || navigator.onLine !== false;
+    onlineNode.textContent = online ? "Online · Cached" : "Offline Mode";
+    onlineNode.classList.toggle("is-offline", !online);
+  };
+  updateOnlineIndicator();
+  actions.append(onlineNode);
+
+  let muteButton = null;
+  const syncMuteButton = () => {
+    if (!muteButton) return;
+    muteButton.setAttribute("aria-pressed", isMuted ? "true" : "false");
+    muteButton.textContent = isMuted ? "Sound: Off" : "Sound: On";
+  };
+  if (typeof onMuteToggle === "function") {
+    muteButton = document.createElement("button");
+    muteButton.type = "button";
+    muteButton.className = "shell-action-btn";
+    muteButton.setAttribute("data-qa", "shell-mute");
+    syncMuteButton();
+    muteButton.addEventListener("click", () => {
+      isMuted = !isMuted;
+      syncMuteButton();
+      onMuteToggle(isMuted);
+    });
+    actions.append(muteButton);
+  }
+
+  let fullscreenButton = null;
+  const canFullscreen = typeof document !== "undefined"
+    && (typeof root.requestFullscreen === "function" || typeof document.documentElement?.requestFullscreen === "function");
+  const syncFullscreenButton = () => {
+    if (!fullscreenButton) return;
+    const isFull = Boolean(typeof document !== "undefined" && document.fullscreenElement);
+    fullscreenButton.setAttribute("aria-pressed", isFull ? "true" : "false");
+    fullscreenButton.textContent = isFull ? "Exit Full" : "Fullscreen";
+  };
+  if (canFullscreen) {
+    fullscreenButton = document.createElement("button");
+    fullscreenButton.type = "button";
+    fullscreenButton.className = "shell-action-btn";
+    fullscreenButton.setAttribute("data-qa", "shell-fullscreen");
+    syncFullscreenButton();
+    fullscreenButton.addEventListener("click", () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      } else {
+        root.requestFullscreen?.().catch(() => {});
+      }
+    });
+    actions.append(fullscreenButton);
+  }
+
   const statusNode = document.createElement("span");
   statusNode.className = "status-pill";
   statusNode.textContent = status;
-  header.append(heading, statusNode);
+  actions.append(statusNode);
+
+  header.append(heading, actions);
+
   const nav = document.createElement("nav");
   nav.className = "stage-nav";
+  nav.setAttribute("role", "tablist");
   nav.setAttribute("aria-label", "Lab stages");
+
   const main = document.createElement("main");
   main.className = "app-main";
   root.append(header, nav, main);
   container.append(root);
 
-  function setStage(id) {
+  const tabButtons = [];
+
+  function setStage(id, { focusTab = false } = {}) {
     const stage = stages.find((item) => item.id === id);
     if (!stage) return;
     activeStage = id;
-    nav.querySelectorAll("button").forEach((button) => {
+    for (const button of tabButtons) {
       const active = button.dataset.stage === id;
       button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
       button.setAttribute("aria-current", active ? "step" : "false");
-    });
+      button.setAttribute("tabindex", active ? "0" : "-1");
+      if (active && focusTab) button.focus?.();
+    }
     onStageChange(stage);
   }
 
   for (const stage of stages) {
     const button = document.createElement("button");
     button.type = "button";
+    button.setAttribute("role", "tab");
     button.dataset.stage = stage.id;
     button.textContent = stage.label;
     button.addEventListener("click", () => setStage(stage.id));
     nav.append(button);
+    tabButtons.push(button);
   }
+
+  const onNavKeyDown = (event) => {
+    if (!tabButtons.length) return;
+    const currentIndex = tabButtons.findIndex((b) => b.dataset.stage === activeStage);
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabButtons.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabButtons.length - 1;
+    if (nextIndex >= 0) {
+      event.preventDefault();
+      setStage(tabButtons[nextIndex].dataset.stage, { focusTab: true });
+    }
+  };
+  nav.addEventListener("keydown", onNavKeyDown);
+
+  const hasWindowListeners = typeof globalThis.addEventListener === "function" && typeof globalThis.removeEventListener === "function";
+  if (hasWindowListeners) {
+    globalThis.addEventListener("online", updateOnlineIndicator);
+    globalThis.addEventListener("offline", updateOnlineIndicator);
+  }
+  const hasDocFsListener = typeof document !== "undefined"
+    && typeof document.addEventListener === "function"
+    && typeof document.removeEventListener === "function";
+  if (hasDocFsListener && fullscreenButton) {
+    document.addEventListener("fullscreenchange", syncFullscreenButton);
+  }
+
   setStage(activeStage);
+
   return {
     element: root,
+    header,
+    actions,
     main,
     nav,
     setStage,
+    setMuted(value) {
+      isMuted = Boolean(value);
+      syncMuteButton();
+    },
     setTitle(value) { titleNode.textContent = value; },
     setStatus(value) { statusNode.textContent = value; },
-    destroy() { root.remove(); }
+    destroy() {
+      nav.removeEventListener("keydown", onNavKeyDown);
+      if (hasWindowListeners) {
+        globalThis.removeEventListener("online", updateOnlineIndicator);
+        globalThis.removeEventListener("offline", updateOnlineIndicator);
+      }
+      if (hasDocFsListener && fullscreenButton) {
+        document.removeEventListener("fullscreenchange", syncFullscreenButton);
+      }
+      root.remove();
+    }
   };
 }
