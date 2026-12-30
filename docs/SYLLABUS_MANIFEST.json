@@ -372,7 +372,8 @@
       ],
       "fault_modes": [
         "missed_first_harmonic",
-        "tuning_fork_touching_tube_rim"
+        "tuning_fork_touching_tube_rim",
+        "invalid_resonance_lengths"
       ]
     },
     {

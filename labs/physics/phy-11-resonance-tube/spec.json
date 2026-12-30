@@ -10,11 +10,11 @@
     "ResonanceTube"
   ],
   "constants": {
-    "PI": {
-      "value": 3.141592653589793,
-      "unit": "1",
-      "symbol": "pi",
-      "description": "Mathematical constant pi."
+    "CM_PER_M": {
+      "value": 100,
+      "unit": "cm/m",
+      "symbol": "100",
+      "description": "Centimetres per metre for SI length conversion."
     }
   },
   "parameters": [
@@ -104,6 +104,28 @@
       ]
     }
   ],
+  "worked_examples": [
+    {
+      "title": "Speed of sound with 512 Hz fork",
+      "given": "nu = 512 Hz, l1 = 16.5 cm, l2 = 51.0 cm.",
+      "steps": [
+        "v = 2 * nu * (l2 - l1) = 2 * 512 * (51.0 - 16.5) cm/s = 1024 * 34.5 = 35328 cm/s.",
+        "Convert: v = 35328 / 100 = 353.28 ≈ 353.3 m/s.",
+        "e = (l2 - 3 * l1) / 2 = (51.0 - 3 * 16.5) / 2 = (51.0 - 49.5) / 2 = 0.75 cm."
+      ],
+      "final_answer": "v = 353.3 m/s, e = 0.75 cm"
+    },
+    {
+      "title": "Speed of sound with 384 Hz fork",
+      "given": "nu = 384 Hz, l1 = 22.0 cm, l2 = 68.0 cm.",
+      "steps": [
+        "v = 2 * nu * (l2 - l1) = 2 * 384 * (68.0 - 22.0) cm/s = 768 * 46.0 = 35328 cm/s.",
+        "Convert: v = 35328 / 100 = 353.28 ≈ 353.3 m/s.",
+        "e = (l2 - 3 * l1) / 2 = (68.0 - 3 * 22.0) / 2 = (68.0 - 66.0) / 2 = 1.00 cm."
+      ],
+      "final_answer": "v = 353.3 m/s, e = 1.00 cm"
+    }
+  ],
   "faults": [
     {
       "code": "missed_first_harmonic",
@@ -116,6 +138,12 @@
       "trigger_description": "The tuning fork touches the tube rim.",
       "severity": "warning",
       "diagnostic_hint": "Hold the fork just above the tube opening."
+    },
+    {
+      "code": "invalid_resonance_lengths",
+      "trigger_description": "The second resonance length does not exceed the first.",
+      "severity": "warning",
+      "diagnostic_hint": "Record l2 greater than l1 for two distinct resonance positions."
     }
   ],
   "observation_table": {
