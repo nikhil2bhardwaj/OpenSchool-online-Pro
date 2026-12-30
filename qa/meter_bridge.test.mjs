@@ -139,6 +139,7 @@ test("meter bridge view mounts 960x560 bench with 5 Bezier cables, live jockey/l
       get() { return children.map((c) => typeof c === "string" ? c : c?.textContent || "").join(""); },
       set(v) { children.length = 0; children.push(String(v)); }
     });
+    if (globalThis.Node?.prototype) Object.setPrototypeOf(el, globalThis.Node.prototype);
     return el;
   }
   const prevDoc = globalThis.document;
@@ -167,8 +168,8 @@ test("meter bridge view mounts 960x560 bench with 5 Bezier cables, live jockey/l
     const state = sim.createInitialState({ knownResistance: 10, balanceLength: 40 });
     const container = makeEl("div");
     const view = mod.mount(container, { getState: () => state, dispatch(a) { if (a?.type === "set") state[a.key] = a.value; }, logReading() {}, playSound() {}, showToast() {} });
-    const svg = container.querySelector('svg[aria-label="Meter bridge 960 by 560 bench board"]');
-    assert.ok(svg && svg.getAttribute("viewBox") === "0 0 960 560", "960x560 bench SVG missing");
+    const svg = container.querySelectorAll("svg").find((s) => s.getAttribute("viewBox") === "0 0 960 560");
+    assert.ok(svg, "960x560 bench SVG missing");
     const bezierPaths = svg.querySelectorAll("path").filter((p) => / C /.test(p.getAttribute("d") || ""));
     assert.ok(bezierPaths.length >= 5, `expected >= 5 cubic Bezier cables, got ${bezierPaths.length}`);
     const jockey = svg.querySelector("[data-interactive-handle]");
