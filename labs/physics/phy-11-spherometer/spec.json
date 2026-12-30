@@ -10,6 +10,24 @@
     "Spherometer"
   ],
   "constants": {
+    "SPHEROMETER_PITCH_MM": {
+      "value": 1.0,
+      "unit": "mm",
+      "symbol": "p",
+      "description": "Axial advance of the central screw per full turn."
+    },
+    "SPHEROMETER_CIRCULAR_DIVISIONS": {
+      "value": 100,
+      "unit": "div",
+      "symbol": "N",
+      "description": "Circular scale divisions on the spherometer thimble."
+    },
+    "SPHEROMETER_LEAST_COUNT_MM": {
+      "value": 0.01,
+      "unit": "mm",
+      "symbol": "LC",
+      "description": "Least count = pitch / circular divisions = 0.01 mm."
+    },
     "SPHEROMETER_MIN_LEG_SPACING_MM": {
       "value": 20,
       "unit": "mm",
@@ -70,6 +88,25 @@
       "max": 1,
       "step": 1,
       "default": 1
+    },
+    {
+      "key": "flatGlassZeroMm",
+      "label": "Flat-glass zero error",
+      "unit": "mm",
+      "min": -1,
+      "max": 1,
+      "step": 0.01,
+      "default": 0,
+      "least_count": 0.01
+    },
+    {
+      "key": "flatGlassZeroApplied",
+      "label": "Apply flat-glass zero",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
     }
   ],
   "outputs": [
@@ -138,6 +175,39 @@
     "fit_type": "scatter",
     "slope_meaning": "Radius decreases as sagitta increases for a fixed leg spacing."
   },
+  "worked_examples": [
+    {
+      "title": "Example 1: radius of curvature for l = 50 mm, h = 5.0 mm",
+      "given": {
+        "l": "50 mm",
+        "h": "5.0 mm"
+      },
+      "steps": [
+        "R = l^2/(6h) + h/2 = 50^2/(6 x 5.0) + 5.0/2.",
+        "R = 2500/30 + 2.5 = 83.333 + 2.5 = 85.833 mm.",
+        "Rounded to two decimals: R = 85.83 mm."
+      ],
+      "final_answer": 85.83,
+      "unit": "mm"
+    },
+    {
+      "title": "Example 2: radius of curvature for l = 40 mm, h = 2.0 mm",
+      "given": {
+        "l": "40 mm",
+        "h": "2.0 mm",
+        "PSR": "2",
+        "CSR": "0"
+      },
+      "steps": [
+        "LC = 1.0 mm / 100 = 0.01 mm; PSR = 2 full turns, CSR = 0 divisions, so h = 2.00 mm.",
+        "R = l^2/(6h) + h/2 = 40^2/(6 x 2.0) + 2.0/2.",
+        "R = 1600/12 + 1.0 = 133.333 + 1.0 = 134.333 mm.",
+        "Rounded to two decimals: R = 134.33 mm."
+      ],
+      "final_answer": 134.33,
+      "unit": "mm"
+    }
+  ],
   "qa_script_actions": {
     "active_state": [
       {
@@ -185,6 +255,10 @@
       {
         "type": "click",
         "selector": "[data-control=\"backlash\"]"
+      },
+      {
+        "type": "click",
+        "selector": "[data-control=\"backlashCompensated\"]"
       },
       {
         "type": "wait",

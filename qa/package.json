@@ -6,7 +6,7 @@
   "scripts": {
     "check:imports": "node check_imports.mjs",
     "check:contracts": "node validate_lab.mjs --all",
-    "test:core": "node --test core.test.mjs instrument_math.test.mjs tests/validate_lab.test.mjs mechanics_instruments.test.mjs s1_03_regressions.test.mjs physics_primers.test.mjs meter_bridge.test.mjs kmno4_titration.test.mjs onion_mitosis.test.mjs stokes_viscosity.test.mjs surface_tension.test.mjs archimedes_buoyancy.test.mjs friction_inclined.test.mjs hookes_law_spring.test.mjs screw_gauge.test.mjs simple_pendulum.test.mjs",    "test:sims": "node --test ../labs/biology/*/sim.test.mjs ../labs/chemistry/*/sim.test.mjs ../labs/physics/*/sim.test.mjs",
+    "test:core": "node --test core.test.mjs instrument_math.test.mjs tests/validate_lab.test.mjs mechanics_instruments.test.mjs s1_03_regressions.test.mjs physics_primers.test.mjs meter_bridge.test.mjs kmno4_titration.test.mjs onion_mitosis.test.mjs stokes_viscosity.test.mjs surface_tension.test.mjs archimedes_buoyancy.test.mjs friction_inclined.test.mjs hookes_law_spring.test.mjs screw_gauge.test.mjs simple_pendulum.test.mjs spherometer.test.mjs",    "test:sims": "node --test ../labs/biology/*/sim.test.mjs ../labs/chemistry/*/sim.test.mjs ../labs/physics/*/sim.test.mjs",
     "smoke": "node smoke_playwright.mjs",
     "check:upgrade": "node check_upgrade_standard.mjs",
     "check:vision": "node validate_vision_report.mjs --all",
