@@ -117,6 +117,12 @@ export function mount(container, api) {
       boardSvg.append(basePlate);
 
       // screw gauge frame: anvil (left) + barrel (center) + thimble (right)
+      const THIMBLE_BASE_X = 480;
+      const RATCHET_BASE_X = 600;
+      const HANDLE_BASE_X = 560;
+      const ANVIL_RIGHT_X = 180;
+      const PITCH_DX_PER_DIV = 3;
+
       const anvil = document.createElementNS(SVG_NS, "rect");
       anvil.setAttribute("x", "120"); anvil.setAttribute("y", "180");
       anvil.setAttribute("width", "60"); anvil.setAttribute("height", "120");
@@ -131,24 +137,10 @@ export function mount(container, api) {
       barrel.setAttribute("fill", "var(--inst-face)"); barrel.setAttribute("stroke", "var(--inst-bezel)"); barrel.setAttribute("stroke-width", "3");
       boardSvg.append(barrel);
 
-      const thimble = document.createElementNS(SVG_NS, "rect");
-      thimble.setAttribute("x", "540"); thimble.setAttribute("y", "130");
-      thimble.setAttribute("width", "120"); thimble.setAttribute("height", "220");
-      thimble.setAttribute("rx", "14");
-      thimble.setAttribute("fill", "var(--inst-face-dim)"); thimble.setAttribute("stroke", "var(--inst-bezel)"); thimble.setAttribute("stroke-width", "3");
-      boardSvg.append(thimble);
-
-      const ratchet = document.createElementNS(SVG_NS, "rect");
-      ratchet.setAttribute("x", "660"); ratchet.setAttribute("y", "170");
-      ratchet.setAttribute("width", "60"); ratchet.setAttribute("height", "140");
-      ratchet.setAttribute("rx", "10");
-      ratchet.setAttribute("fill", "var(--inst-brass)"); ratchet.setAttribute("stroke", "var(--inst-bezel)"); ratchet.setAttribute("stroke-width", "2");
-      boardSvg.append(ratchet);
-
-      // pitch scale ticks on barrel (0..20 PSR, ×0.5 mm each)
+      // pitch scale ticks + numerals on the cream barrel (0..20 PSR, ×0.5 mm each)
       const pitchGroup = document.createElementNS(SVG_NS, "g");
       for (let i = 0; i <= 20; i++) {
-        const x = 200 + i * 16;
+        const x = 200 + i * 12;
         const major = i % 2 === 0;
         const tick = document.createElementNS(SVG_NS, "line");
         tick.setAttribute("x1", String(x)); tick.setAttribute("y1", "150");
@@ -157,7 +149,7 @@ export function mount(container, api) {
         pitchGroup.append(tick);
         if (major) {
           const lbl = document.createElementNS(SVG_NS, "text");
-          lbl.setAttribute("x", String(x)); lbl.setAttribute("y", "145");
+          lbl.setAttribute("x", String(x)); lbl.setAttribute("y", "194");
           lbl.setAttribute("fill", "var(--inst-ink)"); lbl.setAttribute("font-size", "9");
           lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
           lbl.textContent = String(i);
@@ -166,34 +158,48 @@ export function mount(container, api) {
       }
       boardSvg.append(pitchGroup);
 
+      // datum line (red reference) across barrel to thimble face
+      const datum = document.createElementNS(SVG_NS, "line");
+      datum.setAttribute("x1", "180"); datum.setAttribute("y1", "240");
+      datum.setAttribute("x2", String(THIMBLE_BASE_X)); datum.setAttribute("y2", "240");
+      datum.setAttribute("stroke", "var(--accent-fault)"); datum.setAttribute("stroke-width", "1.5");
+      datum.setAttribute("stroke-dasharray", "6 4");
+      boardSvg.append(datum);
+
+      // specimen (wire) across the anvil, width tracks pitchReading
+      const specimen = document.createElementNS(SVG_NS, "rect");
+      specimen.setAttribute("x", "110"); specimen.setAttribute("y", "225");
+      specimen.setAttribute("width", "70"); specimen.setAttribute("height", "30");
+      specimen.setAttribute("rx", "4");
+      specimen.setAttribute("fill", "var(--inst-copper)"); specimen.setAttribute("stroke", "var(--inst-bezel)"); specimen.setAttribute("stroke-width", "2");
+      boardSvg.append(specimen);
+
+      const thimble = document.createElementNS(SVG_NS, "rect");
+      thimble.setAttribute("x", String(THIMBLE_BASE_X)); thimble.setAttribute("y", "130");
+      thimble.setAttribute("width", "120"); thimble.setAttribute("height", "220");
+      thimble.setAttribute("rx", "14");
+      thimble.setAttribute("fill", "var(--inst-face-dim)"); thimble.setAttribute("stroke", "var(--inst-bezel)"); thimble.setAttribute("stroke-width", "3");
+      boardSvg.append(thimble);
+
+      const ratchet = document.createElementNS(SVG_NS, "rect");
+      ratchet.setAttribute("x", String(RATCHET_BASE_X)); ratchet.setAttribute("y", "170");
+      ratchet.setAttribute("width", "60"); ratchet.setAttribute("height", "140");
+      ratchet.setAttribute("rx", "10");
+      ratchet.setAttribute("fill", "var(--inst-brass)"); ratchet.setAttribute("stroke", "var(--inst-bezel)"); ratchet.setAttribute("stroke-width", "2");
+      boardSvg.append(ratchet);
+
       // circular scale ticks on thimble (0..49)
       const circGroup = document.createElementNS(SVG_NS, "g");
       for (let i = 0; i < 50; i++) {
         const y = 145 + i * 4;
         const major = i % 5 === 0;
         const tick = document.createElementNS(SVG_NS, "line");
-        tick.setAttribute("x1", "540"); tick.setAttribute("y1", String(y));
-        tick.setAttribute("x2", String(major ? 570 : 555)); tick.setAttribute("y2", String(y));
+        tick.setAttribute("x1", String(THIMBLE_BASE_X)); tick.setAttribute("y1", String(y));
+        tick.setAttribute("x2", String(THIMBLE_BASE_X + (major ? 30 : 15))); tick.setAttribute("y2", String(y));
         tick.setAttribute("stroke", "var(--inst-ink)"); tick.setAttribute("stroke-width", major ? "1.2" : "0.7");
         circGroup.append(tick);
       }
       boardSvg.append(circGroup);
-
-      // datum line (red reference)
-      const datum = document.createElementNS(SVG_NS, "line");
-      datum.setAttribute("x1", "180"); datum.setAttribute("y1", "240");
-      datum.setAttribute("x2", "540"); datum.setAttribute("y2", "240");
-      datum.setAttribute("stroke", "var(--accent-fault)"); datum.setAttribute("stroke-width", "1.5");
-      datum.setAttribute("stroke-dasharray", "6 4");
-      boardSvg.append(datum);
-
-      // specimen (wire) between anvil and spindle
-      const specimen = document.createElementNS(SVG_NS, "rect");
-      specimen.setAttribute("x", "100"); specimen.setAttribute("y", "225");
-      specimen.setAttribute("width", "90"); specimen.setAttribute("height", "30");
-      specimen.setAttribute("rx", "4");
-      specimen.setAttribute("fill", "var(--inst-copper)"); specimen.setAttribute("stroke", "var(--inst-bezel)"); specimen.setAttribute("stroke-width", "2");
-      boardSvg.append(specimen);
 
       // labels (left of loupe rim 705)
       const obsLabel = document.createElementNS(SVG_NS, "text");
@@ -281,7 +287,7 @@ export function mount(container, api) {
 
       const hairline = document.createElementNS(SVG_NS, "line");
       hairline.setAttribute("x1", String(loupeCx - loupeR + 6)); hairline.setAttribute("y1", String(loupeCy));
-      hairline.setAttribute("x2", String(loupeCx + loupeR - 28)); hairline.setAttribute("y2", String(loupeCy));
+      hairline.setAttribute("x2", String(loupeCx + 18)); hairline.setAttribute("y2", String(loupeCy));
       hairline.setAttribute("stroke", "var(--accent-fault)"); hairline.setAttribute("stroke-width", "1");
       loupeG.append(hairline);
 
@@ -336,23 +342,26 @@ export function mount(container, api) {
           faultBadge.textContent = "";
         }
 
-        // handle transform
+        // axial motion: thimble, ratchet, circular scale, handle and specimen track pitchReading
+        const pitch = state.pitchReading ?? 10;
+        const dx = (pitch - 10) * PITCH_DX_PER_DIV;
         const cy = 145 + (state.circularDivision || 0) * 4;
-        handleG.setAttribute("transform", `translate(620 ${cy})`);
+
+        thimble.setAttribute("x", String(THIMBLE_BASE_X + dx));
+        ratchet.setAttribute("x", String(RATCHET_BASE_X + dx));
+        circGroup.setAttribute("transform", `translate(${dx} 0)`);
+        thimbleSkirt.setAttribute("x1", String(THIMBLE_BASE_X + dx));
+        thimbleSkirt.setAttribute("y1", String(cy));
+        thimbleSkirt.setAttribute("x2", String(THIMBLE_BASE_X + 30 + dx));
+        thimbleSkirt.setAttribute("y2", String(cy));
+        const specimenW = 40 + pitch * 3;
+        specimen.setAttribute("width", String(specimenW));
+        specimen.setAttribute("x", String(ANVIL_RIGHT_X - specimenW));
+
+        // handle transform (lockstep with thimble + CSR)
+        handleG.setAttribute("transform", `translate(${HANDLE_BASE_X + dx} ${cy})`);
         handleG.setAttribute("aria-valuenow", String(state.circularDivision || 0));
         handleG.setAttribute("aria-valuetext", `${state.circularDivision || 0} div`);
-
-        // axial motion: thimble, ratchet, specimen gap track pitchReading
-        const pitch = state.pitchReading || 0;
-        const dx = (pitch - 10) * 8;
-        thimble.setAttribute("x", String(540 + dx));
-        ratchet.setAttribute("x", String(660 + dx));
-        thimbleSkirt.setAttribute("x1", String(540 + dx));
-        thimbleSkirt.setAttribute("y1", String(cy));
-        thimbleSkirt.setAttribute("x2", String(570 + dx));
-        thimbleSkirt.setAttribute("y2", String(cy));
-        const gap = Math.max(10, 90 - Math.abs(dx) * 0.5);
-        specimen.setAttribute("width", String(gap));
 
         // loupe cyclic window around csr
         loupeScaleG.replaceChildren();
@@ -451,6 +460,8 @@ export function mount(container, api) {
         const state = api.getState();
         const derived = evaluate(state);
         const t = (elapsed || 0) / 1000;
+        const pitchNow = state.pitchReading ?? 10;
+        const dxPitch = (pitchNow - 10) * PITCH_DX_PER_DIV;
 
         ctx.save();
         ctx.beginPath();
@@ -525,7 +536,7 @@ export function mount(container, api) {
           ctx.save();
           ctx.fillStyle = getCssVar("--accent-fault", "");
           ctx.globalAlpha = 0.35;
-          ctx.fillRect(660, 170, 60, 140);
+          ctx.fillRect(RATCHET_BASE_X + dxPitch, 170, 60, 140);
           ctx.restore();
         }
 
@@ -551,7 +562,10 @@ export function mount(container, api) {
       const destroy = () => {
         listeners.forEach((fn) => { try { fn(); } catch (e) {} });
         listeners.splice(0);
-        try { if (ro && typeof ro.disconnect === "function") ro.disconnect(); } catch (e) {}
+        try {
+          if (typeof ro === "function") ro();
+          else if (ro && typeof ro.disconnect === "function") ro.disconnect();
+        } catch (e) {}
         try { if (canvasLifecycle && typeof canvasLifecycle.destroy === "function") canvasLifecycle.destroy(); } catch (e) {}
       };
 
