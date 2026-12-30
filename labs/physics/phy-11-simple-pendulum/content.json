@@ -140,7 +140,7 @@
         "g underestimated",
         "systematic error"
       ],
-      "model_answer": "Using too small L underestimates g, because g = 4 pi^2 L/T^2 is proportional to L; omitting the bob radius is a systematic error.",
+      "model_answer": "Using only the string length {{latest.stringLengthCm}} cm instead of L = {{latest.effectiveLengthCm}} cm underestimates g, because g = 4 pi^2 L/T^2 is proportional to L (the computed g = {{latest.gCmS2}} cm/s^2 becomes too small); omitting the bob radius is a systematic error.",
       "difficulty": "board",
       "uses_student_readings": true
     }
