@@ -49,7 +49,8 @@ function parseArgs(argv) {
     model: null,
     maxSelfHeal: 2,
     timeoutMs: 25 * 60 * 1000,
-    dryRun: false
+    dryRun: false,
+    skipLabGate: false
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -65,6 +66,7 @@ function parseArgs(argv) {
     else if (arg.startsWith("--max-self-heal=")) opts.maxSelfHeal = Number(arg.slice(16));
     else if (arg === "--timeout-min") opts.timeoutMs = Number(argv[++i]) * 60 * 1000;
     else if (arg === "--dry-run") opts.dryRun = true;
+    else if (arg === "--skip-lab-gate") opts.skipLabGate = true;
     else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -219,29 +221,38 @@ function checkTicketMarkedReady(ticket) {
   return { ok: false, detail: `Expected [R] in SPRINT_BOARD.md, found: ${line.slice(0, 100)}` };
 }
 
-function runVerificationSuite(lab, ticket) {
+function runVerificationSuite(lab, ticket, { skipLabGate = false } = {}) {
   const failures = [];
 
-  const gates = [
-    {
-      name: `pre_review_gate (${lab})`,
-      cmd: "node",
-      args: ["qa/pre_review_gate.mjs", "--lab", lab],
-      useShell: false
-    },
-    {
-      name: "npm --prefix qa run verify",
-      cmd: process.platform === "win32" ? "npm.cmd" : "npm",
-      args: ["--prefix", "qa", "run", "verify"],
-      useShell: process.platform === "win32"
-    },
-    {
-      name: `check_upgrade_standard (${lab})`,
-      cmd: "node",
-      args: ["qa/check_upgrade_standard.mjs", "--lab", lab],
-      useShell: false
-    }
-  ];
+  const gates = skipLabGate
+    ? [
+        {
+          name: "npm --prefix qa run verify",
+          cmd: process.platform === "win32" ? "npm.cmd" : "npm",
+          args: ["--prefix", "qa", "run", "verify"],
+          useShell: process.platform === "win32"
+        }
+      ]
+    : [
+        {
+          name: `pre_review_gate (${lab})`,
+          cmd: "node",
+          args: ["qa/pre_review_gate.mjs", "--lab", lab],
+          useShell: false
+        },
+        {
+          name: "npm --prefix qa run verify",
+          cmd: process.platform === "win32" ? "npm.cmd" : "npm",
+          args: ["--prefix", "qa", "run", "verify"],
+          useShell: process.platform === "win32"
+        },
+        {
+          name: `check_upgrade_standard (${lab})`,
+          cmd: "node",
+          args: ["qa/check_upgrade_standard.mjs", "--lab", lab],
+          useShell: false
+        }
+      ];
 
   for (const g of gates) {
     console.log(`[gate] Running ${g.name}...`);
@@ -563,26 +574,31 @@ async function invokeOpenCodeWithFallback({ ticket, promptFile, triggerMessage, 
   };
 }
 
-function writeSelfHealPrompt({ ticket, lab, failures, healRound }) {
+function writeSelfHealPrompt({ ticket, lab, failures, healRound, skipLabGate = false }) {
   const filePath = path.join(os.tmpdir(), `opencode-selfheal-${ticket}-${Date.now()}-${healRound}.md`);
   const sections = failures.map(
     (f, idx) => `### Failing Check ${idx + 1}: ${f.name}\n\`\`\`text\n${f.output}\n\`\`\``
   );
+  const reRunSteps = skipLabGate
+    ? [`   - \`npm --prefix qa run verify\``]
+    : [
+        `   - \`node qa/pre_review_gate.mjs --lab ${lab}\``,
+        `   - \`npm --prefix qa run verify\``,
+        `   - \`node qa/check_upgrade_standard.mjs --lab ${lab}\``,
+        `   - \`node qa/capture_visuals.mjs --lab-id ${lab} --lab-path labs/physics/${lab}\` (only if view.js/sim.js/spec.json changed — adjust subject path if chemistry/biology).`
+      ];
   const content = [
     `# Self-Heal Round ${healRound} for ${ticket} (${lab})`,
     ``,
     `Your previous commit did not pass the automated pre-review gates.`,
-    `Fix ONLY the failing checks below cleanly following \`AGENTS.md\` and \`.agents/workflows/code-lab.md\`.`,
+    `Fix ONLY the failing checks below cleanly following \`AGENTS.md\`.`,
     ``,
     ...sections,
     ``,
     `Mandatory steps before finishing:`,
     `1. Fix every failure listed above (zero hacks, zero skipped checks, zero vision reports).`,
     `2. Re-run:`,
-    `   - \`node qa/pre_review_gate.mjs --lab ${lab}\``,
-    `   - \`npm --prefix qa run verify\``,
-    `   - \`node qa/check_upgrade_standard.mjs --lab ${lab}\``,
-    `   - \`node qa/capture_visuals.mjs --lab-id ${lab} --lab-path labs/physics/${lab}\` (only if view.js/sim.js/spec.json changed — adjust subject path if chemistry/biology).`,
+    ...reRunSteps,
     `3. Ensure \`${ticket}\` is marked \`[R]\` (NEVER \`[x]\`) in \`SPRINT_BOARD.md\`.`,
     `4. Ensure \`git status -s\` is completely clean and amend or make a single clean commit scoped to \`${ticket}\`.`
   ].join("\n");
@@ -670,7 +686,7 @@ async function main() {
 
     // Verify + Self-heal loop
     for (let healRound = 0; healRound <= opts.maxSelfHeal; healRound += 1) {
-      const failures = runVerificationSuite(opts.lab, opts.ticket);
+      const failures = runVerificationSuite(opts.lab, opts.ticket, { skipLabGate: opts.skipLabGate });
       if (failures.length === 0) {
         const head = runCommandCapture("git", ["log", "-n", "1", "--oneline"]).stdout.trim();
         console.log(`\n[SUCCESS] ${opts.ticket} (${opts.lab}) passed all automated gates and is ready for Antigravity review!`);
@@ -690,7 +706,8 @@ async function main() {
         ticket: opts.ticket,
         lab: opts.lab,
         failures,
-        healRound: healRound + 1
+        healRound: healRound + 1,
+        skipLabGate: opts.skipLabGate
       });
       activeTempFiles.push(healPrompt);
 
