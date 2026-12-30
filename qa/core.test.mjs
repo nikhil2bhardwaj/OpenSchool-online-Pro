@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { linearRegression, niceDomain } from "../core/grapher.js";
 import { createTutorBridge, offlineViva, evaluateAnswer } from "../core/tutor_bridge.js";
+import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
 test("linear regression recovers a known analytical line", () => {
   const result = linearRegression([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 5 }, { x: 3, y: 7 }]);
@@ -79,4 +80,196 @@ test("tutor bridge uses OpenAI-compatible completions and falls back offline", a
   const offline = await fallback.ask("What does the graph slope mean?");
   assert.equal(offline.mode, "offline-fallback");
   assert.match(offline.answer, /best-fit line/);
+});
+
+test("store validateBackup accepts valid backup and rejects malformed shapes, oversize, and __proto__", async () => {
+  await clearAllData();
+  const valid = {
+    format: "openschool-backup",
+    version: 1,
+    exportedAt: "2026-12-30T12:00:00.000Z",
+    progress: [
+      {
+        labId: "phy-12-meter-bridge",
+        stagesCompleted: [true, true, false, false, false],
+        lastOpened: "2026-12-30T11:55:00.000Z",
+        vivaScore: 87.5
+      }
+    ],
+    observations: [
+      {
+        labId: "phy-12-meter-bridge",
+        trials: [{ id: "t-1", values: { R_ohm: 10, l_cm: 40 }, loggedAt: "2026-12-30T11:58:00.000Z" }],
+        updatedAt: "2026-12-30T11:58:00.000Z"
+      }
+    ],
+    settings: {
+      key: "preferences",
+      audioEnabled: true,
+      parallaxEnabled: false,
+      aiEndpoint: "",
+      aiModel: ""
+    }
+  };
+  assert.doesNotThrow(() => validateBackup(valid));
+
+  // Invalid stagesCompleted length / type
+  assert.throws(
+    () => validateBackup({ ...valid, progress: [{ ...valid.progress[0], stagesCompleted: [true, false] }] }),
+    /stagesCompleted/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, progress: [{ ...valid.progress[0], stagesCompleted: [true, true, true, true, "yes"] }] }),
+    /stagesCompleted/
+  );
+
+  // Invalid vivaScore range / type
+  assert.throws(
+    () => validateBackup({ ...valid, progress: [{ ...valid.progress[0], vivaScore: 105 }] }),
+    /vivaScore/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, progress: [{ ...valid.progress[0], vivaScore: -1 }] }),
+    /vivaScore/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, progress: [{ ...valid.progress[0], vivaScore: "90" }] }),
+    /vivaScore/
+  );
+
+  // Invalid trials shape
+  assert.throws(
+    () => validateBackup({ ...valid, observations: [{ labId: "phy-12-meter-bridge", trials: "oops" }] }),
+    /trials/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, observations: [{ labId: "phy-12-meter-bridge", trials: [{ id: "t-1", values: [1, 2] }] }] }),
+    /trial\.values/
+  );
+
+  // Invalid settings shape & URL protocol
+  assert.throws(
+    () => validateBackup({ ...valid, settings: { audioEnabled: "yes" } }),
+    /audioEnabled/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, settings: { aiEndpoint: "javascript:alert(1)" } }),
+    /aiEndpoint/
+  );
+  assert.throws(
+    () => validateBackup({ ...valid, settings: { unknownField: true } }),
+    /unknownField/
+  );
+
+  // Oversize check via option and via actual payload size (> 5 MB)
+  assert.throws(() => validateBackup(valid, { byteSize: 6 * 1024 * 1024 }), /maximum allowed size/i);
+  const huge = {
+    ...valid,
+    observations: [
+      { labId: "phy-12-meter-bridge", trials: [{ id: "big", values: { pad: "x".repeat(5 * 1024 * 1024 + 64) } }] }
+    ]
+  };
+  assert.throws(() => validateBackup(huge), /maximum allowed size/i);
+
+  // Prototype pollution guard via JSON.parse(__proto__) and nested constructor/prototype keys
+  const polluted = JSON.parse(
+    '{"format":"openschool-backup","version":1,"progress":[],"observations":[],"settings":{"__proto__":{"polluted":true}}}'
+  );
+  assert.throws(() => validateBackup(polluted), /forbidden property "__proto__"/);
+  const nestedProto = JSON.parse(
+    '{"format":"openschool-backup","version":1,"progress":[],"observations":[{"labId":"phy-12-meter-bridge","trials":[{"id":"t1","values":{"constructor":{"x":1}}}]}]}'
+  );
+  assert.throws(() => validateBackup(nestedProto), /forbidden property "constructor"/);
+  assert.equal(({}).polluted, undefined);
+
+  // importData / exportData round-trip in memory fallback
+  const imported = await importData(valid);
+  assert.equal(imported.imported, 2);
+  const exported = await exportData();
+  assert.equal(exported.progress[0].vivaScore, 87.5);
+  assert.equal(exported.observations[0].trials.length, 1);
+});
+
+test("store resets databasePromise on db.onversionchange so next call reopens", async () => {
+  const prevIndexedDB = globalThis.indexedDB;
+  let openCalls = 0;
+  const closedDbs = [];
+
+  const makeMockDb = (id) => {
+    const storeMap = new Map();
+    const db = {
+      id,
+      closed: false,
+      onversionchange: null,
+      objectStoreNames: { contains: () => true },
+      createObjectStore() {},
+      close() {
+        db.closed = true;
+        closedDbs.push(id);
+      },
+      transaction() {
+        const tx = {
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          abort() {},
+          objectStore() {
+            return {
+              get(key) {
+                const req = { result: storeMap.get(key), error: null, onsuccess: null, onerror: null };
+                queueMicrotask(() => req.onsuccess?.());
+                return req;
+              },
+              put(val) {
+                storeMap.set(val.labId || val.key, val);
+                queueMicrotask(() => tx.oncomplete?.());
+              },
+              getAll() {
+                const req = { result: [...storeMap.values()], error: null, onsuccess: null, onerror: null };
+                queueMicrotask(() => req.onsuccess?.());
+                return req;
+              },
+              clear() {
+                storeMap.clear();
+                queueMicrotask(() => tx.oncomplete?.());
+              }
+            };
+          }
+        };
+        return tx;
+      }
+    };
+    return db;
+  };
+
+  const dbs = [];
+  globalThis.indexedDB = {
+    open() {
+      openCalls += 1;
+      const db = makeMockDb(openCalls);
+      dbs.push(db);
+      const req = { result: db, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+      queueMicrotask(() => req.onsuccess?.());
+      return req;
+    }
+  };
+
+  try {
+    await saveProgress("phy-12-meter-bridge", { stagesCompleted: [true, false, false, false, false] });
+    assert.equal(openCalls, 1);
+    assert.equal(typeof dbs[0].onversionchange, "function");
+
+    // Simulate another tab triggering IndexedDB schema upgrade
+    dbs[0].onversionchange();
+    assert.equal(dbs[0].closed, true);
+    assert.deepEqual(closedDbs, [1]);
+
+    // Next operation must reopen a fresh connection instead of reusing closed db #1
+    await saveProgress("phy-12-meter-bridge", { stagesCompleted: [true, true, false, false, false] });
+    assert.equal(openCalls, 2);
+  } finally {
+    // Reset module-level databasePromise so no mock DB leaks to subsequent tests
+    dbs.at(-1)?.onversionchange?.();
+    globalThis.indexedDB = prevIndexedDB;
+  }
 });

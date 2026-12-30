@@ -1,6 +1,22 @@
 const DB_NAME = "OpenSchoolDB";
 const DB_VERSION = 1;
 const STORES = ["progress", "observations", "settings"];
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_RECORDS_PER_STORE = 500;
+const MAX_TRIALS_PER_LAB = 1000;
+const MAX_TREE_DEPTH = 12;
+const LAB_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
+const ENDPOINT_PROTOCOL_RE = /^https?:\/\//i;
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ALLOWED_SETTINGS_KEYS = new Set([
+  "key",
+  "audioEnabled",
+  "parallaxEnabled",
+  "aiEndpoint",
+  "aiModel",
+  "studentName",
+  "apiKey"
+]);
 
 const memory = new Map();
 let databasePromise = null;
@@ -29,7 +45,7 @@ function transactionDone(transaction) {
 function openDatabase() {
   if (databasePromise) return databasePromise;
   if (!globalThis.indexedDB) return Promise.resolve(null);
-  databasePromise = new Promise((resolve, reject) => {
+  const promise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -39,15 +55,19 @@ function openDatabase() {
     };
     request.onsuccess = () => {
       const db = request.result;
-      db.onversionchange = () => db.close();
+      db.onversionchange = () => {
+        if (databasePromise === promise) databasePromise = null;
+        try { db.close(); } catch { /* already closed */ }
+      };
       resolve(db);
     };
     request.onerror = () => reject(request.error || new Error("Could not open OpenSchoolDB"));
     request.onblocked = () => reject(new Error("OpenSchoolDB upgrade is blocked by another tab"));
   }).catch((error) => {
-    databasePromise = null;
+    if (databasePromise === promise) databasePromise = null;
     throw error;
   });
+  databasePromise = promise;
   return databasePromise;
 }
 
@@ -227,20 +247,158 @@ export async function exportData() {
   };
 }
 
-function validateBackup(data) {
-  if (!data || data.format !== "openschool-backup" || data.version !== 1) {
+function isPlainObject(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function utf8ByteLength(text) {
+  if (typeof TextEncoder === "function") return new TextEncoder().encode(text).byteLength;
+  return text.length;
+}
+
+function assertSafeJsonTree(value, depth = 0, label = "backup") {
+  if (depth > MAX_TREE_DEPTH) {
+    throw new Error(`Invalid backup: nesting depth exceeds ${MAX_TREE_DEPTH} at ${label}`);
+  }
+  if (value === null || value === undefined) return;
+  const t = typeof value;
+  if (t === "boolean" || t === "string") return;
+  if (t === "number") {
+    if (!Number.isFinite(value)) throw new Error(`Invalid backup: non-finite number at ${label}`);
+    return;
+  }
+  if (t !== "object") {
+    throw new Error(`Invalid backup: unsupported value type (${t}) at ${label}`);
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      assertSafeJsonTree(value[i], depth + 1, `${label}[${i}]`);
+    }
+    return;
+  }
+  if (!isPlainObject(value)) {
+    throw new Error(`Invalid backup: non-plain object at ${label}`);
+  }
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (FORBIDDEN_KEYS.has(key)) {
+      throw new Error(`Invalid backup: forbidden property "${key}" at ${label}`);
+    }
+    assertSafeJsonTree(value[key], depth + 1, `${label}.${key}`);
+  }
+}
+
+function assertValidTimestamp(value, label) {
+  if (value === undefined || value === null) return;
+  if (typeof value !== "string" || value.length > 64) {
+    throw new Error(`Invalid ${label}: expected timestamp string`);
+  }
+}
+
+export function validateBackup(data, options = {}) {
+  if (!isPlainObject(data) || data.format !== "openschool-backup" || data.version !== 1) {
     throw new Error("Invalid .openschool.json backup");
   }
+
+  // Enforce raw file size ceiling when provided or via serialized JSON byte length
+  if (Number.isFinite(options.byteSize) && options.byteSize > MAX_BACKUP_BYTES) {
+    throw new Error(`Backup exceeds maximum allowed size (${MAX_BACKUP_BYTES / (1024 * 1024)} MB)`);
+  }
+  let serialized;
+  try {
+    serialized = JSON.stringify(data);
+  } catch {
+    throw new Error("Invalid backup: payload is not JSON-serializable");
+  }
+  if (typeof serialized !== "string" || utf8ByteLength(serialized) > MAX_BACKUP_BYTES) {
+    throw new Error(`Backup exceeds maximum allowed size (${MAX_BACKUP_BYTES / (1024 * 1024)} MB)`);
+  }
+
+  assertSafeJsonTree(data, 0, "backup");
+  assertValidTimestamp(data.exportedAt, "exportedAt");
+
   for (const key of ["progress", "observations"]) {
     if (!Array.isArray(data[key])) throw new Error(`Backup field ${key} must be an array`);
-    for (const item of data[key]) {
-      if (!item || typeof item.labId !== "string") throw new Error(`Invalid ${key} record`);
+    if (data[key].length > MAX_RECORDS_PER_STORE) {
+      throw new Error(`Backup field ${key} exceeds maximum of ${MAX_RECORDS_PER_STORE} records`);
+    }
+    for (let i = 0; i < data[key].length; i += 1) {
+      const item = data[key][i];
+      if (!isPlainObject(item) || typeof item.labId !== "string" || !LAB_ID_RE.test(item.labId)) {
+        throw new Error(`Invalid ${key} record at index ${i}`);
+      }
+      if (key === "progress") {
+        if (
+          !Array.isArray(item.stagesCompleted)
+          || item.stagesCompleted.length !== 5
+          || !item.stagesCompleted.every((flag) => typeof flag === "boolean")
+        ) {
+          throw new Error(`Invalid progress.stagesCompleted for "${item.labId}"`);
+        }
+        if (item.vivaScore !== undefined && item.vivaScore !== null) {
+          if (typeof item.vivaScore !== "number" || !Number.isFinite(item.vivaScore) || item.vivaScore < 0 || item.vivaScore > 100) {
+            throw new Error(`Invalid progress.vivaScore for "${item.labId}"`);
+          }
+        }
+        assertValidTimestamp(item.lastOpened, `progress.lastOpened for "${item.labId}"`);
+      } else {
+        if (!Array.isArray(item.trials) || item.trials.length > MAX_TRIALS_PER_LAB) {
+          throw new Error(`Invalid observations.trials for "${item.labId}"`);
+        }
+        for (let j = 0; j < item.trials.length; j += 1) {
+          const trial = item.trials[j];
+          if (!isPlainObject(trial)) {
+            throw new Error(`Invalid trial at index ${j} for "${item.labId}"`);
+          }
+          if (trial.id !== undefined && (typeof trial.id !== "string" || trial.id.length === 0 || trial.id.length > 128)) {
+            throw new Error(`Invalid trial.id at index ${j} for "${item.labId}"`);
+          }
+          assertValidTimestamp(trial.loggedAt, `trial.loggedAt at index ${j} for "${item.labId}"`);
+          if (trial.values !== undefined && !isPlainObject(trial.values)) {
+            throw new Error(`Invalid trial.values at index ${j} for "${item.labId}"`);
+          }
+        }
+        assertValidTimestamp(item.updatedAt, `observations.updatedAt for "${item.labId}"`);
+      }
+    }
+  }
+
+  if (data.settings !== undefined && data.settings !== null) {
+    if (!isPlainObject(data.settings)) {
+      throw new Error("Backup field settings must be a plain object");
+    }
+    for (const key of Object.getOwnPropertyNames(data.settings)) {
+      if (!ALLOWED_SETTINGS_KEYS.has(key)) {
+        throw new Error(`Invalid settings key "${key}"`);
+      }
+    }
+    if (data.settings.key !== undefined && data.settings.key !== "preferences") {
+      throw new Error("Invalid settings.key: expected \"preferences\"");
+    }
+    for (const boolKey of ["audioEnabled", "parallaxEnabled"]) {
+      if (data.settings[boolKey] !== undefined && typeof data.settings[boolKey] !== "boolean") {
+        throw new Error(`Invalid settings.${boolKey}: expected boolean`);
+      }
+    }
+    if (data.settings.aiEndpoint !== undefined) {
+      if (typeof data.settings.aiEndpoint !== "string" || data.settings.aiEndpoint.length > 512) {
+        throw new Error("Invalid settings.aiEndpoint: expected string <= 512 chars");
+      }
+      if (data.settings.aiEndpoint !== "" && !ENDPOINT_PROTOCOL_RE.test(data.settings.aiEndpoint)) {
+        throw new Error("Invalid settings.aiEndpoint: only http/https URLs are allowed");
+      }
+    }
+    for (const strKey of ["aiModel", "studentName", "apiKey"]) {
+      if (data.settings[strKey] !== undefined && (typeof data.settings[strKey] !== "string" || data.settings[strKey].length > 256)) {
+        throw new Error(`Invalid settings.${strKey}: expected string <= 256 chars`);
+      }
     }
   }
 }
 
-export async function importData(data) {
-  validateBackup(data);
+export async function importData(data, options = {}) {
+  validateBackup(data, options);
   return serializeMutation(async () => {
     const db = await openDatabase();
     if (!db) {

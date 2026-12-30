@@ -175,7 +175,7 @@
 
 ## Sprint 2 — Core Shell, Curriculum Explorer & Cache-First Offline PWA
 
-- [ ] `S2-01` `core/store.js`: reset `databasePromise = null` inside `db.onversionchange` (L42), harden `validateBackup()` (`stagesCompleted`, `trials`, `vivaScore`, `settings` shape, file size, `__proto__` guard).
+- [x] `S2-01` `core/store.js`: reset `databasePromise = null` inside `db.onversionchange` (L42), harden `validateBackup()` (`stagesCompleted`, `trials`, `vivaScore`, `settings` shape, file size, `__proto__` guard). — commit: `fix(S2-01)` | vision: n/a (non-UI core module; `verify` 331/331 core, 263/263 sims, 14/14 smoke)
 - [ ] `S2-02` `sw.js` & `manifest.webmanifest`: switch `sw.js` from network-first to **cache-first** for static assets (with stale-while-revalidate or version bump), precache `docs/SYLLABUS_MANIFEST.json` & `manifest.webmanifest`, register SW on `instruments/gallery.html`, create `manifest.webmanifest` + local PNG icons, wire `<link rel="manifest">`, `theme-color`, and icons in `index.html`.
 - [ ] `S2-03` `core/grapher.js`: remove unused `group` import, wire `xError`/`yError` with T-caps, add outlier detection/highlighting, add edge-clamped hover tooltips & collision-free point labels, ensure print-friendly dark regression fit `<path>`.
 - [ ] `S2-04` `core/pdf_record.js`: replace `visibility: hidden` with `display: none` on `body > :not(#practical-record-print)` (no blank trailing pages), replace fragile `:nth-child` selectors with classes, add `print-color-adjust: exact` on `th`, fix axis/grid/fit-line print contrast, add fallback cleanup if `afterprint` doesn't fire, add **batch Practical Record PDF export** across logged labs, replace hardcoded student name (`core/app.js:455`) with editable persisted field.
