@@ -417,7 +417,8 @@
         "angle_i = angle_r"
       ],
       "fault_modes": [
-        "direct_sound_leakage_without_baffle"
+        "direct_sound_leakage_without_baffle",
+        "off_reflection_angle_weak_signal"
       ]
     },
     {

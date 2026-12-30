@@ -6,16 +6,21 @@ export const CONSTANTS = Object.freeze({
   PROTRACTOR_LEAST_COUNT_DEG: Object.freeze({
     value: 1, unit: "deg", symbol: "LC",
     description: "Least count of the protractor used to measure the incidence and reflection angles."
+  }),
+  INTENSITY_SIGMA_DEG: Object.freeze({
+    value: 6, unit: "deg", symbol: "sigma",
+    description: "Angular spread (deg) used for the Gaussian acoustic intensity peak around r = i."
   })
 });
 
 const LC_DEG = CONSTANTS.PROTRACTOR_LEAST_COUNT_DEG.value;
+const SIGMA_DEG = CONSTANTS.INTENSITY_SIGMA_DEG.value;
 
 const NUMBER_BOUNDS = Object.freeze({
-  angleIncidenceDeg: Object.freeze({ min: 0, max: 90 }),
-  angleReflectionDeg: Object.freeze({ min: 0, max: 90 }),
-  bafflePresent: Object.freeze({ min: 0, max: 1, integer: true }),
-  directLeakage: Object.freeze({ min: 0, max: 1, integer: true })
+  angleIncidenceDeg: Object.freeze({ min: 0, max: 90, step: 1 }),
+  angleReflectionDeg: Object.freeze({ min: 0, max: 90, step: 1 }),
+  bafflePresent: Object.freeze({ min: 0, max: 1, step: 1, integer: true }),
+  directLeakage: Object.freeze({ min: 0, max: 1, step: 1, integer: true })
 });
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -31,6 +36,13 @@ function toFinite(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function snap(value, bounds, fallback) {
+  let v = clampNumber(value, bounds.min, bounds.max, fallback);
+  if (bounds.step) v = Math.round(v / bounds.step) * bounds.step;
+  if (bounds.integer) v = Math.round(v);
+  return roundTo(v, 4);
+}
+
 export function createInitialState(config = {}) {
   const base = {
     angleIncidenceDeg: 45,
@@ -38,7 +50,12 @@ export function createInitialState(config = {}) {
     bafflePresent: 1,
     directLeakage: 0
   };
-  return { ...base, ...(isObject(config) ? config : {}) };
+  const merged = { ...base, ...(isObject(config) ? config : {}) };
+  for (const key of Object.keys(NUMBER_BOUNDS)) {
+    const bounds = NUMBER_BOUNDS[key];
+    merged[key] = snap(merged[key], bounds, base[key]);
+  }
+  return merged;
 }
 
 export function step(state, action) {
@@ -50,15 +67,19 @@ export function step(state, action) {
     return createInitialState(isObject(action.config) ? action.config : {});
   }
   if (action.type === "resetFaults") {
-    return { ...current, bafflePresent: 1, directLeakage: 0 };
+    const next = { ...current, bafflePresent: 1, directLeakage: 0 };
+    const i = toFinite(next.angleIncidenceDeg, 45);
+    const r = toFinite(next.angleReflectionDeg, 45);
+    if (Math.abs(i - r) > 5) {
+      next.angleReflectionDeg = snap(i, NUMBER_BOUNDS.angleReflectionDeg, 45);
+    }
+    return next;
   }
   if (action.type === "set") {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
-      let nextValue = clampNumber(action.value, bounds.min, bounds.max, 0);
-      if (bounds.integer) nextValue = Math.round(nextValue);
-      nextValue = roundTo(nextValue, 4);
+      const nextValue = snap(action.value, bounds, current[key]);
       if (Object.is(nextValue, current[key])) return { ...current };
       return { ...current, [key]: nextValue };
     }
@@ -67,7 +88,9 @@ export function step(state, action) {
   if (action.type === "toggle") {
     const key = action.key;
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
-      return { ...current, [key]: current[key] ? 0 : 1 };
+      const bounds = NUMBER_BOUNDS[key];
+      const toggled = current[key] ? 0 : 1;
+      return { ...current, [key]: snap(toggled, bounds, current[key]) };
     }
     return { ...current };
   }
@@ -76,17 +99,22 @@ export function step(state, action) {
 
 export function evaluate(state) {
   const input = isObject(state) ? state : {};
-  const angleIncidenceDeg = clampNumber(input.angleIncidenceDeg, 0, 90, 45);
-  const angleReflectionDeg = clampNumber(input.angleReflectionDeg, 0, 90, 45);
-  const bafflePresent = Boolean(input.bafflePresent);
-  const directLeakage = Boolean(input.directLeakage);
+  const angleIncidenceDeg = snap(input.angleIncidenceDeg, NUMBER_BOUNDS.angleIncidenceDeg, 45);
+  const angleReflectionDeg = snap(input.angleReflectionDeg, NUMBER_BOUNDS.angleReflectionDeg, 45);
+  const bafflePresent = Boolean(snap(input.bafflePresent, NUMBER_BOUNDS.bafflePresent, 1));
+  const directLeakage = Boolean(snap(input.directLeakage, NUMBER_BOUNDS.directLeakage, 0));
 
-  // SI/display intermediates in degrees; difference is a nonnegative magnitude.
   const iDeg = toFinite(angleIncidenceDeg, 45);
   const rDeg = toFinite(angleReflectionDeg, 45);
   const angleDifferenceDeg = Math.abs(iDeg - rDeg);
-  // Protractor least-count resolution of the difference (0 or LC step).
   const angleDifferenceResolvedDeg = Math.round(angleDifferenceDeg / LC_DEG) * LC_DEG;
+
+  const sigmaDeg = SIGMA_DEG;
+  const relativeIntensityPct = 100 * Math.exp(-((angleDifferenceDeg ** 2) / (2 * sigmaDeg ** 2)));
+  const intensityPct = roundTo(relativeIntensityPct, 1);
+
+  const lawVerified = angleDifferenceDeg <= 2;
+  const angleMismatchWarning = angleDifferenceDeg > 5;
 
   const faults = [];
   if (!bafflePresent || directLeakage) {
@@ -95,6 +123,14 @@ export function evaluate(state) {
       severity: "warning",
       message: "Direct sound reaches the detector without the baffle.",
       hint: "Use the baffle to block the direct path."
+    });
+  }
+  if (angleMismatchWarning) {
+    faults.push({
+      code: "off_reflection_angle_weak_signal",
+      severity: "warning",
+      message: "Reflected angle differs from incidence angle; reflected signal is weak.",
+      hint: "Adjust the detector tube until r equals i for maximum loudness."
     });
   }
 
@@ -106,6 +142,9 @@ export function evaluate(state) {
     angleDifferenceDeg: roundTo(angleDifferenceDeg, 1),
     angleDifferenceResolvedDeg: roundTo(angleDifferenceResolvedDeg, 1),
     protractorLeastCountDeg: LC_DEG,
+    intensityPct,
+    lawVerified,
+    angleMismatchWarning,
     bafflePresent,
     directLeakage,
     faults,
@@ -120,12 +159,10 @@ export function evaluateFaults(state) {
 
 function observationRowFromDerived(d) {
   return {
-    // every spec observation_table column
     angleIncidenceDeg: d.angleIncidenceDeg,
     angleReflectionDeg: d.angleReflectionDeg,
     angleDifferenceDeg: d.angleDifferenceDeg,
-    // graph x_key/y_key are covered above (angleIncidenceDeg, angleReflectionDeg).
-    // protractor least-count metadata for downstream consumers.
+    intensityPct: d.intensityPct,
     angleDifferenceResolvedDeg: d.angleDifferenceResolvedDeg,
     protractorLeastCountDeg: d.protractorLeastCountDeg
   };
@@ -142,7 +179,6 @@ export function captureReading(state) {
 }
 
 function rowsFrom(input) {
-  // Persisted arrays of { values: row } hosts, or legacy raw rows.
   if (Array.isArray(input)) {
     return input
       .map((t) => (isObject(t) && isObject(t.values) ? t.values : t))
@@ -172,12 +208,12 @@ export function summarize(input = []) {
   const incidence = stats(rows, "angleIncidenceDeg");
   const reflection = stats(rows, "angleReflectionDeg");
   const difference = stats(rows, "angleDifferenceDeg");
+  const intensity = stats(rows, "intensityPct");
   if (!incidence && !reflection && !difference) return { items: [], values: {} };
 
   const values = { trials: rows.length };
   const items = [];
 
-  // Primary result: mean angle difference (law of reflection verified when ~0).
   if (difference) {
     values.angleDifferenceDeg = difference.mean;
     values.mean_angleDifferenceDeg = difference.mean;
@@ -185,9 +221,9 @@ export function summarize(input = []) {
     values.mean = difference.mean;
     values.range = difference.range;
     items.push({
-      label: "Mean angle difference Î”",
-      value: `${difference.mean.toFixed(1)}Â°`,
-      detail: `Range ${difference.range.toFixed(1)}Â° Â· ${difference.count} value${difference.count === 1 ? "" : "s"}`
+      label: "Mean angle difference ?",
+      value: `${difference.mean.toFixed(1)}°`,
+      detail: `Range ${difference.range.toFixed(1)}° · ${difference.count} value${difference.count === 1 ? "" : "s"}`
     });
   }
   if (incidence) {
@@ -196,8 +232,8 @@ export function summarize(input = []) {
     values.range_angleIncidenceDeg = incidence.range;
     items.push({
       label: "Mean angle of incidence i",
-      value: `${incidence.mean.toFixed(1)}Â°`,
-      detail: `Range ${incidence.range.toFixed(1)}Â° Â· ${incidence.count} value${incidence.count === 1 ? "" : "s"}`
+      value: `${incidence.mean.toFixed(1)}°`,
+      detail: `Range ${incidence.range.toFixed(1)}° · ${incidence.count} value${incidence.count === 1 ? "" : "s"}`
     });
   }
   if (reflection) {
@@ -206,8 +242,17 @@ export function summarize(input = []) {
     values.range_angleReflectionDeg = reflection.range;
     items.push({
       label: "Mean angle of reflection r",
-      value: `${reflection.mean.toFixed(1)}Â°`,
-      detail: `Range ${reflection.range.toFixed(1)}Â° Â· ${reflection.count} value${reflection.count === 1 ? "" : "s"}`
+      value: `${reflection.mean.toFixed(1)}°`,
+      detail: `Range ${reflection.range.toFixed(1)}° · ${reflection.count} value${reflection.count === 1 ? "" : "s"}`
+    });
+  }
+  if (intensity) {
+    values.intensityPct = intensity.mean;
+    values.mean_intensityPct = intensity.mean;
+    items.push({
+      label: "Mean relative intensity",
+      value: `${intensity.mean.toFixed(1)}%`,
+      detail: `Range ${intensity.range.toFixed(1)}% · ${intensity.count} value${intensity.count === 1 ? "" : "s"}`
     });
   }
   return { items, values };

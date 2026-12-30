@@ -63,6 +63,12 @@
       "label": "Angle difference",
       "unit": "deg",
       "precision": 1
+    },
+    {
+      "key": "intensityPct",
+      "label": "Relative acoustic intensity",
+      "unit": "%",
+      "precision": 1
     }
   ],
   "equations": [
@@ -83,6 +89,12 @@
       "trigger_description": "The baffle is absent or direct sound leakage is detected; either condition can allow direct sound to reach the detector.",
       "severity": "warning",
       "diagnostic_hint": "Use the baffle to block the direct path."
+    },
+    {
+      "code": "off_reflection_angle_weak_signal",
+      "trigger_description": "The reflected angle differs from the incidence angle by more than 5 degrees, so the reflected signal is weak.",
+      "severity": "warning",
+      "diagnostic_hint": "Adjust the detector tube until r equals i for maximum loudness."
     }
   ],
   "observation_table": {
@@ -104,6 +116,12 @@
         "key": "angleDifferenceDeg",
         "header": "Delta",
         "unit": "deg",
+        "derived": true
+      },
+      {
+        "key": "intensityPct",
+        "header": "Intensity",
+        "unit": "%",
         "derived": true
       }
     ]
@@ -170,5 +188,27 @@
         "ms": 400
       }
     ]
-  }
+  },
+  "worked_examples": [
+    {
+      "title": "Law verified at i = r = 30 deg",
+      "given": "i = 30 deg, r = 30 deg.",
+      "steps": [
+        "Angle difference Delta = |i - r| = |30 - 30| = 0 deg.",
+        "Relative acoustic intensity = 100 * exp(0) = 100%.",
+        "Law of reflection verified (Delta <= 2 deg)."
+      ],
+      "final_answer": "Delta = 0 deg, intensity = 100%"
+    },
+    {
+      "title": "Baffle blocks direct leakage at i = r = 50 deg",
+      "given": "i = 50 deg, r = 50 deg, baffle present.",
+      "steps": [
+        "Angle difference Delta = |50 - 50| = 0 deg.",
+        "Relative acoustic intensity = 100%.",
+        "Baffle blocks the direct path, so only reflected sound reaches the detector."
+      ],
+      "final_answer": "Delta = 0 deg, intensity = 100%, no leakage"
+    }
+  ]
 }

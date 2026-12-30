@@ -163,3 +163,29 @@ test("step set clamps and toggles work", () => {
   state = step(state, { type: "toggle", key: "directLeakage" });
   assert.equal(state.directLeakage, 1);
 });
+
+test("intensity peaks at r = i and weakens with mismatch", () => {
+  const d0 = evaluate(createInitialState({ angleIncidenceDeg: 45, angleReflectionDeg: 45 }));
+  assert.equal(d0.intensityPct, 100);
+  assert.equal(d0.lawVerified, true);
+  assert.equal(d0.angleMismatchWarning, false);
+  const d1 = evaluate(createInitialState({ angleIncidenceDeg: 0, angleReflectionDeg: 90 }));
+  assert.ok(d1.intensityPct < 1, "intensity should be near 0 at 90 deg mismatch");
+  assert.ok(d1.faults.some((f) => f.code === "off_reflection_angle_weak_signal"));
+});
+
+test("off-reflection fault triggers and clears via resetFaults", () => {
+  let state = createInitialState({ angleIncidenceDeg: 45, angleReflectionDeg: 10 });
+  assert.ok(evaluateFaults(state).some((f) => f.code === "off_reflection_angle_weak_signal"));
+  state = step(state, { type: "resetFaults" });
+  assert.ok(!evaluateFaults(state).some((f) => f.code === "off_reflection_angle_weak_signal"));
+  assert.equal(state.angleReflectionDeg, 45);
+});
+
+test("evaluate({}) is zero-fault and summarizes empty safely", () => {
+  const d = evaluate({});
+  assert.equal(d.faults.length, 0);
+  assert.equal(d.canLog, true);
+  assert.deepEqual(summarize(null), { items: [], values: {} });
+  assert.deepEqual(summarize([]), { items: [], values: {} });
+});
