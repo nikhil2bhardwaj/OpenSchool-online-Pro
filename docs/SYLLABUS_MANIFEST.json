@@ -113,7 +113,8 @@
         "galvanometer_pegged_one_side",
         "jockey_scraped_wire_heating",
         "loose_copper_strip_contact",
-        "reversed_emf_polarity"
+        "reversed_emf_polarity",
+        "key_open_no_current"
       ]
     },
     {
@@ -166,7 +167,9 @@
       "fault_modes": [
         "coarse_knob_crash_40x_slide_crack",
         "air_bubble_artifact_coverslip",
-        "overstained_acetocarmine_low_contrast"
+        "overstained_acetocarmine_low_contrast",
+        "understained_acetocarmine_pale_contrast",
+        "elongation_zone_non_dividing"
       ]
     },
     {
@@ -284,7 +287,8 @@
       ],
       "fault_modes": [
         "sudden_jerk_breaks_static_friction",
-        "non_horizontal_pulley_string"
+        "non_horizontal_pulley_string",
+        "non_parallel_pull"
       ]
     },
     {
@@ -306,7 +310,9 @@
       ],
       "fault_modes": [
         "exceeded_elastic_limit_permanent_set",
-        "parallax_mirror_scale_error"
+        "parallax_mirror_scale_error",
+        "invalid_zero_extension",
+        "permanent_set_residual"
       ]
     },
     {
