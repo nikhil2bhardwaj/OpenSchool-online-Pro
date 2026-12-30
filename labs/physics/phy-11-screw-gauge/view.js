@@ -1,7 +1,7 @@
 // Pure 2D SVG view for the Class 11 screw gauge lab.
 import { mountPhysicsLab } from "../../../instruments/physics/view.js";
 import { physicsPrimerDiagram } from "../../../instruments/physics/primers.js";
-import { evaluate, computeScrewGaugeReading } from "./sim.js";
+import { evaluate } from "./sim.js";
 import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../../core/canvas_utils.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -43,7 +43,6 @@ export function mount(container, api) {
     badge: "Measurement Bench",
     equation: "TR = (PSR × p) + (CSR × LC) − ZE; LC = 0.01 mm",
     evaluate,
-    hostTwoUp: true,
     controls: [
       { key: "pitchReading", label: "Pitch scale PSR", unit: "div", min: 0, max: 20, step: 1, defaultValue: 10, digits: 0 },
       { key: "circularDivision", label: "Circular scale CSR", unit: "div", min: 0, max: 49, step: 1, defaultValue: 32, digits: 0 },
@@ -100,6 +99,22 @@ export function mount(container, api) {
       sub.setAttribute("font-family", "var(--font-mono)"); sub.setAttribute("text-anchor", "middle");
       sub.textContent = "TR = (PSR × p) + (CSR × LC) − ZE  •  LC = 0.01 mm";
       boardSvg.append(sub);
+
+      // supporting stands resting on wood base (y=470)
+      for (const sx of [150, 360, 600]) {
+        const stand = document.createElementNS(SVG_NS, "rect");
+        stand.setAttribute("x", String(sx)); stand.setAttribute("y", "350");
+        stand.setAttribute("width", "16"); stand.setAttribute("height", "120");
+        stand.setAttribute("rx", "4");
+        stand.setAttribute("fill", "var(--inst-bezel)"); stand.setAttribute("stroke", "var(--inst-bezel-light)"); stand.setAttribute("stroke-width", "1");
+        boardSvg.append(stand);
+      }
+      const basePlate = document.createElementNS(SVG_NS, "rect");
+      basePlate.setAttribute("x", "100"); basePlate.setAttribute("y", "460");
+      basePlate.setAttribute("width", "760"); basePlate.setAttribute("height", "12");
+      basePlate.setAttribute("rx", "4");
+      basePlate.setAttribute("fill", "var(--inst-bezel)"); basePlate.setAttribute("stroke", "var(--inst-bezel-light)"); basePlate.setAttribute("stroke-width", "1");
+      boardSvg.append(basePlate);
 
       // screw gauge frame: anvil (left) + barrel (center) + thimble (right)
       const anvil = document.createElementNS(SVG_NS, "rect");
@@ -265,8 +280,8 @@ export function mount(container, api) {
       loupeG.append(loupeScaleG);
 
       const hairline = document.createElementNS(SVG_NS, "line");
-      hairline.setAttribute("x1", String(loupeCx)); hairline.setAttribute("y1", String(loupeCy - loupeR + 6));
-      hairline.setAttribute("x2", String(loupeCx)); hairline.setAttribute("y2", String(loupeCy + loupeR - 28));
+      hairline.setAttribute("x1", String(loupeCx - loupeR + 6)); hairline.setAttribute("y1", String(loupeCy));
+      hairline.setAttribute("x2", String(loupeCx + loupeR - 28)); hairline.setAttribute("y2", String(loupeCy));
       hairline.setAttribute("stroke", "var(--accent-fault)"); hairline.setAttribute("stroke-width", "1");
       loupeG.append(hairline);
 
@@ -327,11 +342,17 @@ export function mount(container, api) {
         handleG.setAttribute("aria-valuenow", String(state.circularDivision || 0));
         handleG.setAttribute("aria-valuetext", `${state.circularDivision || 0} div`);
 
-        // thimble skirt line
-        thimbleSkirt.setAttribute("x1", "540");
+        // axial motion: thimble, ratchet, specimen gap track pitchReading
+        const pitch = state.pitchReading || 0;
+        const dx = (pitch - 10) * 8;
+        thimble.setAttribute("x", String(540 + dx));
+        ratchet.setAttribute("x", String(660 + dx));
+        thimbleSkirt.setAttribute("x1", String(540 + dx));
         thimbleSkirt.setAttribute("y1", String(cy));
-        thimbleSkirt.setAttribute("x2", "570");
+        thimbleSkirt.setAttribute("x2", String(570 + dx));
         thimbleSkirt.setAttribute("y2", String(cy));
+        const gap = Math.max(10, 90 - Math.abs(dx) * 0.5);
+        specimen.setAttribute("width", String(gap));
 
         // loupe cyclic window around csr
         loupeScaleG.replaceChildren();
@@ -365,12 +386,15 @@ export function mount(container, api) {
       }
 
       // pointer events
+      let dragging = false;
       function onPointerDown(e) {
+        dragging = true;
         handleG.style.cursor = "grabbing";
-        try { handleG.setPointerCapture(e.pointerId); } catch (e2) {}
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (e2) {}
         e.preventDefault();
       }
       function onPointerMove(e) {
+        if (!dragging) return;
         const rect = boardSvg.getBoundingClientRect();
         const svgY = (e.clientY - rect.top) * (560 / (rect.height || 560));
         // map y (145..345) to 0..49
@@ -380,8 +404,9 @@ export function mount(container, api) {
         updateBench(state);
       }
       function onPointerUp(e) {
+        dragging = false;
         handleG.style.cursor = "grab";
-        try { handleG.releasePointerCapture(e.pointerId); } catch (e2) {}
+        try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (e2) {}
       }
       listen(handleG, "pointerdown", onPointerDown);
       listen(handleG, "pointermove", onPointerMove);
@@ -432,16 +457,42 @@ export function mount(container, api) {
         ctx.rect(0, 0, 960, 520);
         ctx.clip();
 
-        // thread shimmer
-        const sheen = 0.5 + 0.5 * Math.sin(t * 4);
-        ctx.strokeStyle = getCssVar("--inst-brass", "#C99A45");
-        ctx.globalAlpha = 0.25 + 0.15 * sheen;
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 6; i++) {
-          const y = 170 + i * 28;
+        // sleeve PSR graduation / zero-error offset cues (subtle, off scale face)
+        ctx.save();
+        ctx.strokeStyle = getCssVar("--inst-ink", "");
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          const yy = 170 + i * 32 + Math.sin(t * 2 + i) * 1.5;
           ctx.beginPath();
-          ctx.moveTo(185, y);
-          ctx.lineTo(535, y);
+          ctx.moveTo(185, yy);
+          ctx.lineTo(200, yy);
+          ctx.stroke();
+        }
+        // zero-error offset cue
+        if (Math.abs(derived.zeroErrorMm || 0) > 1e-9) {
+          ctx.strokeStyle = getCssVar("--accent-amber", "");
+          ctx.globalAlpha = 0.6;
+          ctx.setLineDash([3, 3]);
+          const zx = 180 + (derived.zeroErrorMm || 0) * 40;
+          ctx.beginPath();
+          ctx.moveTo(zx, 150);
+          ctx.lineTo(zx, 180);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        // thread shimmer (subtle, bounded to specimen area)
+        const sheen = 0.5 + 0.5 * Math.sin(t * 4);
+        ctx.strokeStyle = getCssVar("--inst-copper", "");
+        ctx.globalAlpha = 0.2 + 0.1 * sheen;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          const yy = 228 + i * 6 + Math.sin(t * 3 + i) * 2;
+          ctx.beginPath();
+          ctx.moveTo(105 + Math.sin(t + i) * 2, yy);
+          ctx.lineTo(185 + Math.cos(t + i) * 2, yy);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
@@ -449,7 +500,7 @@ export function mount(container, api) {
         // fault highlights
         if (derived.faults && derived.faults.some((f) => f.code === "uncorrected_zero_error")) {
           ctx.save();
-          ctx.strokeStyle = getCssVar("--accent-amber", "#F59E0B");
+          ctx.strokeStyle = getCssVar("--accent-amber", "");
           ctx.globalAlpha = 0.8;
           ctx.setLineDash([4, 3]);
           ctx.lineWidth = 1.5;
@@ -461,7 +512,7 @@ export function mount(container, api) {
         }
         if (derived.faults && derived.faults.some((f) => f.code === "zero_error_sign_flip")) {
           ctx.save();
-          ctx.strokeStyle = getCssVar("--accent-fault", "#F43F5E");
+          ctx.strokeStyle = getCssVar("--accent-fault", "");
           ctx.globalAlpha = 0.9;
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -472,7 +523,7 @@ export function mount(container, api) {
         }
         if (derived.faults && derived.faults.some((f) => f.code === "overtightened_without_ratchet")) {
           ctx.save();
-          ctx.fillStyle = getCssVar("--accent-fault", "#F43F5E");
+          ctx.fillStyle = getCssVar("--accent-fault", "");
           ctx.globalAlpha = 0.35;
           ctx.fillRect(660, 170, 60, 140);
           ctx.restore();
@@ -499,6 +550,7 @@ export function mount(container, api) {
 
       const destroy = () => {
         listeners.forEach((fn) => { try { fn(); } catch (e) {} });
+        listeners.splice(0);
         try { if (ro && typeof ro.disconnect === "function") ro.disconnect(); } catch (e) {}
         try { if (canvasLifecycle && typeof canvasLifecycle.destroy === "function") canvasLifecycle.destroy(); } catch (e) {}
       };

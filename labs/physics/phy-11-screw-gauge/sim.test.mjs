@@ -7,7 +7,8 @@ import {
   captureReading,
   computeObservationRow,
   summarize,
-  CONSTANTS
+  CONSTANTS,
+  computeScrewGaugeReading
 } from "./sim.js";
 
 test("initial state is valid and immutable", () => {
@@ -116,4 +117,48 @@ test("summary handles persisted and legacy trials and empty input", () => {
   assert.equal(summary.values.correctedReadingMm, 6);
   assert.equal(summary.values.range_correctedReadingMm, 2);
   assert.ok(Array.isArray(summary.items));
+});
+
+
+test("zeroErrorSignFlipped distorts by 2*|ZE|", () => {
+  const ze = 0.02;
+  const base = createInitialState({ pitchReading: 5, circularDivision: 10, zeroError: ze, zeroCorrectionApplied: 1, zeroErrorSignFlipped: 0 });
+  const flipped = createInitialState({ pitchReading: 5, circularDivision: 10, zeroError: ze, zeroCorrectionApplied: 1, zeroErrorSignFlipped: 1 });
+  const d0 = evaluate(base);
+  const d1 = evaluate(flipped);
+  const diff = Math.abs(d1.correctedReadingMm - d0.correctedReadingMm);
+  assert.ok(Math.abs(diff - 2 * Math.abs(ze)) < 1e-9, `diff ${diff}`);
+});
+
+test("computeScrewGaugeReading rollover", () => {
+  const fn = computeScrewGaugeReading;
+  assert.ok(typeof fn === "function");
+  for (const obs of [0.499, 0.999, 1.999]) {
+    const r = fn(obs, 0.5, 50);
+    assert.equal(r.csr, 0, `csr for ${obs} = ${r.csr}`);
+  }
+});
+
+test("evaluate({}) zero-fault default", () => {
+  const d = evaluate({});
+  assert.equal((d.faults || []).length, 0);
+  assert.equal(d.canLog, true);
+});
+
+test("step(null) safe", () => {
+  const next = step(null, { type: "set", key: "pitchReading", value: 4 });
+  assert.ok(next && typeof next === "object");
+});
+
+test("summarize(singleObj) safe", () => {
+  const row = captureReading(createInitialState());
+  const s = summarize(row);
+  assert.ok(s && Array.isArray(s.items));
+});
+
+test("snapToStep negative half-step symmetric", () => {
+  const s1 = step(createInitialState(), { type: "set", key: "zeroError", value: -0.005 });
+  assert.equal(s1.zeroError, -0.01);
+  const s2 = step(createInitialState(), { type: "set", key: "zeroError", value: -0.004 });
+  assert.ok(s2.zeroError === 0);
 });

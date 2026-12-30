@@ -50,7 +50,8 @@ function snapToStep(value, step) {
   if (!step || step <= 0) return value;
   const decimals = stepDecimals(step);
   const factor = 10 ** decimals;
-  return Math.round(value * factor + 1e-9) / factor;
+  const r = Math.round(value * factor + (value >= 0 ? 1e-9 : -1e-9)) / factor;
+  return r === 0 ? 0 : r;
 }
 
 function clampAndSnap(key, value, fallback) {
@@ -131,7 +132,7 @@ export function evaluate(state) {
   const input = isObject(state) ? state : {};
   const pitchReading = Math.round(clampNumber(input.pitchReading, NUMBER_BOUNDS.pitchReading.min, NUMBER_BOUNDS.pitchReading.max, BASE_DEFAULTS.pitchReading));
   const circularDivision = Math.round(clampNumber(input.circularDivision, NUMBER_BOUNDS.circularDivision.min, NUMBER_BOUNDS.circularDivision.max, BASE_DEFAULTS.circularDivision));
-  const zeroErrorMm = clampNumber(input.zeroError, NUMBER_BOUNDS.zeroError.min, NUMBER_BOUNDS.zeroError.max, BASE_DEFAULTS.zeroError);
+  const zeroErrorMm = snapToStep(clampNumber(input.zeroError, NUMBER_BOUNDS.zeroError.min, NUMBER_BOUNDS.zeroError.max, BASE_DEFAULTS.zeroError), NUMBER_BOUNDS.zeroError.step);
   const zeroCorrectionApplied = Boolean(input.zeroCorrectionApplied);
   const ratchetUsed = Boolean(input.ratchetUsed);
   const overtightened = Boolean(input.overtightened);

@@ -213,7 +213,8 @@
       "fault_modes": [
         "backlash_error_reverse_turn",
         "overtightened_without_ratchet",
-        "zero_error_sign_flip"
+        "zero_error_sign_flip",
+        "uncorrected_zero_error"
       ]
     },
     {

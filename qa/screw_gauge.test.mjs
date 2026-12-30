@@ -395,15 +395,28 @@ test("view: canvas clip > 0 and no fillText", async () => {
   inst.destroy();
 });
 
-test("view: formula contains times p", async () => {
-  const viewSrc = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  const primersSrc = fs.readFileSync(path.join(ROOT, "instruments", "physics", "primers.js"), "utf8");
-  assert.ok(viewSrc.includes("× p"), "view missing × p");
-  assert.ok(primersSrc.includes("× p"), "primers missing × p");
+test("view: formula contains times p (DOM + primer)", async () => {
+  const mod = await loadView();
+  const container = document.createElement("div");
+  const state = { pitchReading: 10, circularDivision: 32, zeroError: 0, zeroCorrectionApplied: 1, ratchetUsed: 1, overtightened: 0, backlash: 0, backlashCompensated: 1, zeroErrorSignFlipped: 0 };
+  const api = makeApi(state);
+  const inst = mod.mount(container, api);
+  assert.ok((container.textContent || "").includes("× p"), "mounted DOM missing × p");
+  inst.destroy();
+  const pd = mod.primerDiagram();
+  const svgText = (pd && (pd.outerHTML || pd.textContent)) || String(pd);
+  assert.ok(svgText.includes("× p"), "primer missing × p");
 });
 
-test("view: content placeholders match resolvePlaceholders", async () => {
-  // basic: check no raw leftover {{ in model_answer? We'll just check worked_examples length in spec
+test("view: content placeholders validated", async () => {
+  const content = JSON.parse(fs.readFileSync(path.join(LAB, "content.json"), "utf8"));
+  const items = (content.viva_bank || content.viva || []);
+  for (const v of items) {
+    if (v.uses_student_readings) {
+      assert.ok(/\{\{/.test(v.question || ""), "question missing placeholder");
+      assert.ok(/\{\{/.test(v.model_answer || ""), "model_answer missing placeholder");
+    }
+  }
   const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
   assert.ok(Array.isArray(spec.worked_examples) && spec.worked_examples.length >= 2);
 });
