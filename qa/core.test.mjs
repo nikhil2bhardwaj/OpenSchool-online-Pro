@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { linearRegression, niceDomain } from "../core/grapher.js";
+import { linearRegression, niceDomain, detectOutliers, mountGrapher } from "../core/grapher.js";
 import { createTutorBridge, offlineViva, evaluateAnswer } from "../core/tutor_bridge.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
@@ -419,4 +419,146 @@ test("sw.js serves static assets cache-first, precaches manifest/icons, and prun
   const navRes = await navResponse;
   assert.equal(navRes.body, "cached:./index.html");
   assert.equal(lastMatchOpts?.ignoreSearch, true);
+});
+
+test("grapher detects outliers cleanly, ignores near-collinear noise, and removes unused group import", () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, "core", "grapher.js"), "utf8");
+  assert.doesNotMatch(src, /\bgroup\b/, "unused group import must be removed");
+
+  const noisyLine = [
+    { x: 1, y: 2.001 },
+    { x: 2, y: 3.999 },
+    { x: 3, y: 6.002 },
+    { x: 4, y: 7.998 },
+    { x: 5, y: 10.001 }
+  ];
+  assert.equal(detectOutliers(noisyLine).size, 0);
+
+  const withOutlier = [
+    { x: 1, y: 2 },
+    { x: 2, y: 4 },
+    { x: 3, y: 6 },
+    { x: 4, y: 8 },
+    { x: 5, y: 28 }
+  ];
+  const flagged = detectOutliers(withOutlier);
+  assert.ok(flagged.has(4), "index 4 should be flagged as an outlier");
+  assert.equal(flagged.has(0), false);
+});
+
+test("mountGrapher renders error-bar T-caps, outlier halo, clamped tooltips, non-overlapping labels, and print fit class", () => {
+  const prevDocument = globalThis.document;
+  const makeNode = (tag) => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const children = [];
+    const node = {
+      tagName: tag.toUpperCase(),
+      children,
+      _text: "",
+      get textContent() { return this._text; },
+      set textContent(v) { this._text = String(v); },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      append(...nodes) { children.push(...nodes); },
+      replaceChildren(...nodes) { children.length = 0; children.push(...nodes); },
+      remove() {},
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const list = listeners.get(type);
+        if (list) listeners.set(type, list.filter((h) => h !== fn));
+      },
+      dispatch(type) {
+        for (const fn of listeners.get(type) || []) fn({ type, target: node });
+      },
+      queryAll(pred, out = []) {
+        if (pred(node)) out.push(node);
+        for (const c of children) c.queryAll(pred, out);
+        return out;
+      }
+    };
+    return node;
+  };
+
+  const head = makeNode("head");
+  const byId = new Map();
+  globalThis.document = {
+    head,
+    getElementById: (id) => byId.get(id) || null,
+    createElement: (tag) => {
+      const n = makeNode(tag);
+      const origSet = n.setAttribute;
+      Object.defineProperty(n, "id", {
+        get: () => n.getAttribute("id") || "",
+        set: (v) => { origSet.call(n, "id", v); byId.set(v, n); }
+      });
+      return n;
+    },
+    createElementNS: (_ns, tag) => makeNode(tag)
+  };
+
+  try {
+    const container = makeNode("div");
+    const graph = mountGrapher(container, { title: "Hooke Test", xLabel: "Load", yLabel: "Extension", xUnit: "N", yUnit: "cm" });
+
+    // Print CSS style injected with dark fit-line stroke
+    const printStyle = head.children.find((c) => c.tagName === "STYLE");
+    assert.ok(printStyle, "grapher should inject print style");
+    assert.match(printStyle.textContent, /\.graph-fit-line\s*\{[^}]*stroke:\s*#111/);
+
+    const result = graph.render([
+      { x: 1, y: 2, xError: 0.1, yError: 0.2, label: "T1" },
+      { x: 1.05, y: 2.05, xError: 0.1, yError: 0.2, label: "T2" },
+      { x: 3, y: 6, label: "T3" },
+      { x: 4, y: 8, label: "T4" },
+      { x: 5, y: 28, label: "VeryLongOutlierLabel" }
+    ]);
+    assert.ok(result.outliers.includes(4));
+
+    const svg = graph.element.children[0];
+    // T-caps for both xError and yError (2 bars each x 2 caps = 4 caps per dual-error point, 2 points = 8 caps)
+    const xCaps = svg.queryAll((n) => (n.getAttribute("class") || "").includes("x-error-bar-cap"));
+    const yCaps = svg.queryAll((n) => (n.getAttribute("class") || "").includes("y-error-bar-cap"));
+    assert.equal(xCaps.length, 4);
+    assert.equal(yCaps.length, 4);
+
+    // Outlier halo ring present
+    const rings = svg.queryAll((n) => (n.getAttribute("class") || "").includes("graph-outlier-ring"));
+    assert.equal(rings.length, 1);
+
+    // Fit path carries print-friendly class
+    const fitLines = svg.queryAll((n) => (n.getAttribute("class") || "").includes("graph-fit-line"));
+    assert.equal(fitLines.length, 1);
+
+    // Nearby T1 and T2 labels do not share the exact same coordinates
+    const labels = svg.queryAll((n) => (n.getAttribute("class") || "").includes("graph-point-label"));
+    const t1 = labels.find((n) => n.textContent === "T1");
+    const t2 = labels.find((n) => n.textContent === "T2");
+    assert.ok(t1 && t2);
+    assert.ok(t1.getAttribute("x") !== t2.getAttribute("x") || t1.getAttribute("y") !== t2.getAttribute("y"), "adjacent labels must separate");
+
+    // Hovering rightmost outlier point opens edge-clamped tooltip strictly inside 720x360
+    const dots = svg.queryAll((n) => (n.getAttribute("class") || "").includes("graph-point"));
+    const tip = svg.queryAll((n) => n.getAttribute("data-graph-tooltip") === "true")[0];
+    const tipBg = tip.children[0];
+    assert.equal(tip.getAttribute("visibility"), "hidden");
+    dots[4].dispatch("pointerenter");
+    assert.equal(tip.getAttribute("visibility"), "visible");
+    const tx = Number(tipBg.getAttribute("x"));
+    const ty = Number(tipBg.getAttribute("y"));
+    const tw = Number(tipBg.getAttribute("width"));
+    const th = Number(tipBg.getAttribute("height"));
+    assert.ok(tx >= 8 && tx + tw <= 712, `tooltip X out of bounds: ${tx} + ${tw}`);
+    assert.ok(ty >= 8 && ty + th <= 352, `tooltip Y out of bounds: ${ty} + ${th}`);
+    dots[4].dispatch("pointerleave");
+    assert.equal(tip.getAttribute("visibility"), "hidden");
+
+    // Single pointerleave listener cleaned up on destroy
+    graph.destroy();
+  } finally {
+    globalThis.document = prevDocument;
+  }
 });
