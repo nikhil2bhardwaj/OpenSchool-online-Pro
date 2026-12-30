@@ -20,14 +20,14 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Verified live on 2026-12-30 with `opencode run --archived --model <id>`:
-//   opencode/deepseek-v4.1-flash-free  -> OK (4.9s, OpenCode built-in free tier)
-//   nararouter/glm-5.3-flash-free      -> OK (6.8s, NaraRouter free tier, tools+reasoning)
-//   freeai/auto/coding:free            -> OK (5.7s, FreeAI explicit :free coding router)
+//   opencode/deepseek-v4.1-flash-free        -> OK (4.9s, OpenCode built-in free tier)
+//   nararouter/glm-5.3-flash-free            -> OK (6.8s, NaraRouter free tier, tools+reasoning)
+//   freeai/cheaperinference/beam-contributor -> OK (14.3s, FreeAI contributor free tier)
 // Excluded: nararouter/gpt-6-luna-free -> "not available on your usage tier. Top up..."
 export const FREE_MODELS = Object.freeze([
   "opencode/deepseek-v4.1-flash-free",
   "nararouter/glm-5.3-flash-free",
-  "freeai/auto/coding:free"
+  "freeai/cheaperinference/beam-contributor"
 ]);
 
 const PROVIDER_FALLBACK_RE = /(rate[\s_-]?limit|too many requests|\b429\b|\b502\b|\b503\b|\b504\b|quota|usage tier|top up|insufficient credits?|billing|capacity|overloaded|temporarily unavailable|provider error|upstream error|econnreset|etimedout|timed out|fetch failed|model.*unavailable)/i;
