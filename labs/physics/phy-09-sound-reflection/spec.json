@@ -158,12 +158,12 @@
       {
         "type": "set_input",
         "selector": "[data-control=\"angleIncidenceDeg\"]",
-        "value": 45
+        "value": 30
       },
       {
         "type": "set_input",
         "selector": "[data-control=\"angleReflectionDeg\"]",
-        "value": 45
+        "value": 30
       },
       {
         "type": "click",

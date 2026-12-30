@@ -54,17 +54,17 @@ export function mount(container, api) {
     equation: "angle of incidence = angle of reflection",
     evaluate,
     controls: [
-      { key: "angleIncidenceDeg", label: "Angle of incidence i", unit: "°", min: 0, max: 90, step: 1, defaultValue: 45, digits: 0 },
-      { key: "angleReflectionDeg", label: "Angle of reflection r", unit: "°", min: 0, max: 90, step: 1, defaultValue: 45, digits: 0 }
+      { key: "angleIncidenceDeg", label: "Angle of incidence i", unit: "\u00b0", min: 0, max: 90, step: 1, defaultValue: 45, digits: 0 },
+      { key: "angleReflectionDeg", label: "Angle of reflection r", unit: "\u00b0", min: 0, max: 90, step: 1, defaultValue: 45, digits: 0 }
     ],
     toggles: [
       { key: "bafflePresent", label: "Baffle present" },
       { key: "directLeakage", label: "Direct leakage" }
     ],
     telemetry: [
-      { key: "angleIncidenceDeg", label: "Incidence i", unit: "°", digits: 1 },
-      { key: "angleReflectionDeg", label: "Reflection r", unit: "°", digits: 1 },
-      { key: "angleDifferenceDeg", label: "Difference ?", unit: "°", digits: 1 },
+      { key: "angleIncidenceDeg", label: "Incidence i", unit: "\u00b0", digits: 1 },
+      { key: "angleReflectionDeg", label: "Reflection r", unit: "\u00b0", digits: 1 },
+      { key: "angleDifferenceDeg", label: "Difference \u0394", unit: "\u00b0", digits: 1 },
       { key: "intensityPct", label: "Loudness", unit: "%", digits: 1 }
     ],
     setup(host, initial) {
@@ -99,46 +99,50 @@ export function mount(container, api) {
       boardSvg.append(svgEl("text", {
         x: "300", y: "52",
         fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle"
-      }, "i = r  •  baffle blocks direct sound  •  normal = dashed line"));
+      }, "i = r  \u2022  baffle blocks direct sound  \u2022  normal = dashed line"));
 
-      // Reflecting wall (vertical board)
+      // Reflecting board (horizontal)
       boardSvg.append(svgEl("rect", {
-        x: "470", y: "90", width: "20", height: "380", rx: "4",
+        x: "100", y: "250", width: "520", height: "20", rx: "4",
         fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
       }));
+      boardSvg.append(svgEl("text", {
+        x: "360", y: "244",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+      }, "Reflecting board"));
 
-      // Normal (dashed horizontal) on top of wall
+      // Normal (vertical dashed) through incidence point
       boardSvg.append(svgEl("line", {
-        x1: "260", y1: "280", x2: "700", y2: "280",
+        x1: "360", y1: "80", x2: "360", y2: "440",
         stroke: "var(--accent-amber)", "stroke-width": "1.6", "stroke-dasharray": "8 4 2 4"
       }));
       boardSvg.append(svgEl("text", {
-        x: "690", y: "274",
-        fill: "var(--accent-amber)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "end"
+        x: "366", y: "92",
+        fill: "var(--accent-amber)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
       }, "Normal"));
 
       // Incidence point marker
       boardSvg.append(svgEl("circle", {
-        cx: "480", cy: "280", r: "5",
+        cx: "360", cy: "260", r: "5",
         fill: "var(--accent-primary)", stroke: "var(--inst-bezel)", "stroke-width": "1"
       }));
 
-      // Source tube group (rotates with -i)
+      // Source tube group (extends upward, rotates -i)
       const sourceG = svgEl("g", { "data-source-tube": "" });
       sourceG.append(svgEl("rect", {
-        x: "-170", y: "-7", width: "170", height: "14", rx: "6",
+        x: "-7", y: "-170", width: "14", height: "170", rx: "6",
         fill: "var(--inst-copper)", stroke: "var(--inst-bezel)", "stroke-width": "1.5"
       }));
       sourceG.append(svgEl("text", {
-        x: "-85", y: "-12",
-        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
+        x: "-14", y: "-90",
+        fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "end"
       }, "Source tube"));
       boardSvg.append(sourceG);
 
-      // Detector tube group (rotates with r) + interactive handle
+      // Detector tube group (extends upward, rotates r) + interactive handle
       const detectorG = svgEl("g", { "data-detector-tube": "" });
       detectorG.append(svgEl("rect", {
-        x: "0", y: "-7", width: "170", height: "14", rx: "6",
+        x: "-7", y: "-170", width: "14", height: "170", rx: "6",
         fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "1.5"
       }));
       const handleG = svgEl("g", {
@@ -153,24 +157,24 @@ export function mount(container, api) {
       });
       handleG.style.cursor = "grab";
       handleG.append(svgEl("rect", {
-        x: "150", y: "-13", width: "30", height: "26", rx: "6",
+        x: "6", y: "-185", width: "30", height: "26", rx: "6",
         fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       }));
       handleG.append(svgEl("text", {
-        x: "165", y: "4",
+        x: "21", y: "-169",
         fill: "var(--inst-ink)", "font-size": "10", "font-family": "var(--font-mono)", "font-weight": "700", "text-anchor": "middle"
       }, "r"));
       detectorG.append(handleG);
       boardSvg.append(detectorG);
 
-      // Baffle (vertical screen)
+      // Baffle (vertical screen along normal, between tubes)
       const baffleG = svgEl("g", { "data-baffle": "" });
       baffleG.append(svgEl("rect", {
-        x: "395", y: "130", width: "12", height: "260", rx: "3",
+        x: "354", y: "80", width: "12", height: "160", rx: "3",
         fill: "var(--inst-bezel-light)", stroke: "var(--inst-bezel)", "stroke-width": "1.5"
       }));
       baffleG.append(svgEl("text", {
-        x: "401", y: "122",
+        x: "360", y: "72",
         fill: "var(--text-secondary)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "Baffle"));
       boardSvg.append(baffleG);
@@ -240,7 +244,7 @@ export function mount(container, api) {
       // Red hairline for r
       const hairline = svgEl("line", {
         x1: String(loupeCx), y1: String(loupeCy),
-        x2: String(loupeCx + loupeR - 14), y2: String(loupeCy),
+        x2: String(loupeCx + loupeR - 18), y2: String(loupeCy),
         stroke: "var(--accent-fault)", "stroke-width": "1.4"
       });
       loupeG.append(hairline);
@@ -249,9 +253,18 @@ export function mount(container, api) {
         fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "middle"
       }, "PROTRACTOR LOUPE"));
       const loupeReadout = svgEl("text", {
-        x: String(loupeCx), y: String(loupeCy + loupeR - 16),
+        x: String(loupeCx),
         fill: "var(--inst-ink)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "");
+      const loupeLine1 = svgEl("tspan", {
+        x: String(loupeCx), y: String(loupeCy + loupeR - 36),
+        "text-anchor": "middle"
+      }, "");
+      const loupeLine2 = svgEl("tspan", {
+        x: String(loupeCx), y: String(loupeCy + loupeR - 22),
+        "text-anchor": "middle", "font-size": "9"
+      }, "");
+      loupeReadout.append(loupeLine1, loupeLine2);
       loupeG.append(loupeReadout);
       boardSvg.append(loupeG);
 
@@ -294,30 +307,31 @@ export function mount(container, api) {
         // Rotate tubes
         const iRad = (i * Math.PI) / 180;
         const rRad = (r * Math.PI) / 180;
-        sourceG.setAttribute("transform", `translate(480 280) rotate(${-i})`);
-        detectorG.setAttribute("transform", `translate(480 280) rotate(${r})`);
+        sourceG.setAttribute("transform", `translate(360 260) rotate(${-i})`);
+        detectorG.setAttribute("transform", `translate(360 260) rotate(${r})`);
 
         // Baffle visibility
         baffleG.setAttribute("opacity", derived.bafflePresent ? "1" : "0.25");
 
         // Telemetry
-        iLabel.textContent = `i = ${i.toFixed(0)}°`;
-        rLabel.textContent = `r = ${r.toFixed(0)}°`;
-        dLabel.textContent = `? = ${derived.angleDifferenceDeg.toFixed(0)}°`;
+        iLabel.textContent = `i = ${i.toFixed(0)}\u00b0`;
+        rLabel.textContent = `r = ${r.toFixed(0)}\u00b0`;
+        dLabel.textContent = `\u0394 = ${derived.angleDifferenceDeg.toFixed(0)}\u00b0`;
         lLabel.textContent = `Loudness = ${derived.intensityPct.toFixed(0)}%`;
         barFill.setAttribute("width", String(Math.max(0, Math.min(160, derived.intensityPct * 1.6))));
 
         // Fault badge
         const faults = derived.faults || [];
         faultBadge.textContent = faults.length
-          ? faults.map((f) => f.code.toUpperCase().replaceAll("_", " ")).join(" • ")
+          ? faults.map((f) => f.code.toUpperCase().replaceAll("_", " ")).join(" \u2022 ")
           : "";
 
         // Loupe hairline rotates to r
         const hr = (r * Math.PI) / 180;
-        hairline.setAttribute("x2", String(loupeCx + (loupeR - 14) * Math.cos(hr)));
-        hairline.setAttribute("y2", String(loupeCy - (loupeR - 14) * Math.sin(hr)));
-        loupeReadout.textContent = `r = ${r.toFixed(0)}° · ? = ${derived.angleDifferenceDeg.toFixed(0)}° / Signal ${derived.intensityPct.toFixed(0)}%`;
+        hairline.setAttribute("x2", String(loupeCx + (loupeR - 18) * Math.cos(hr)));
+        hairline.setAttribute("y2", String(loupeCy - (loupeR - 18) * Math.sin(hr)));
+        loupeLine1.textContent = `r = ${r.toFixed(0)}\u00b0 \u00b7 \u0394 = ${derived.angleDifferenceDeg.toFixed(0)}\u00b0`;
+        loupeLine2.textContent = `Signal ${derived.intensityPct.toFixed(0)}%`;
         loupeG.setAttribute("data-loupe-value", derived.intensityPct.toFixed(0));
 
         // Handle ARIA
@@ -390,32 +404,32 @@ export function mount(container, api) {
 
         // Incoming wave pulses (teal) along source tube
         ctx.save();
-        ctx.translate(480, 280);
+        ctx.translate(360, 260);
         ctx.rotate((-i * Math.PI) / 180);
         ctx.strokeStyle = getCssVar("--accent-primary", "");
         ctx.globalAlpha = 0.7;
         ctx.lineWidth = 2;
         for (let k = 0; k < 4; k++) {
-          const x = -40 - k * 35 - (t * 40) % 35;
+          const y = -40 - k * 35 - (t * 40) % 35;
           ctx.beginPath();
-          ctx.moveTo(x, -10);
-          ctx.lineTo(x, 10);
+          ctx.moveTo(-10, y);
+          ctx.lineTo(10, y);
           ctx.stroke();
         }
         ctx.restore();
 
         // Reflected wave pulses (amber) along detector tube, amplitude scales with intensity
         ctx.save();
-        ctx.translate(480, 280);
+        ctx.translate(360, 260);
         ctx.rotate((r * Math.PI) / 180);
         ctx.strokeStyle = getCssVar("--accent-amber", "");
         ctx.globalAlpha = 0.3 + 0.6 * intensity;
         ctx.lineWidth = 2;
         for (let k = 0; k < 4; k++) {
-          const x = 40 + k * 35 + (t * 40) % 35;
+          const y = -40 - k * 35 - (t * 40) % 35;
           ctx.beginPath();
-          ctx.moveTo(x, -10);
-          ctx.lineTo(x, 10);
+          ctx.moveTo(-10, y);
+          ctx.lineTo(10, y);
           ctx.stroke();
         }
         ctx.restore();
@@ -428,13 +442,13 @@ export function mount(container, api) {
           ctx.lineWidth = 2;
           ctx.setLineDash([6, 4]);
           ctx.beginPath();
-          ctx.moveTo(310, 200);
-          ctx.quadraticCurveTo(360, 280, 310, 360);
+          ctx.moveTo(280, 180);
+          ctx.quadraticCurveTo(360, 120, 440, 180);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = getCssVar("--accent-fault", "");
           ctx.globalAlpha = 0.15;
-          ctx.fillRect(290, 250, 60, 60);
+          ctx.fillRect(330, 150, 60, 60);
           ctx.restore();
         }
 
@@ -446,7 +460,7 @@ export function mount(container, api) {
           ctx.lineWidth = 1.5;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.arc(480, 280, 60, 0, Math.PI * 2);
+          ctx.arc(360, 260, 60, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
