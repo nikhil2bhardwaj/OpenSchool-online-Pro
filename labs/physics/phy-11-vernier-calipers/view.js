@@ -105,17 +105,37 @@ export function mount(container, api) {
         fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "d = MSR + VSR × LC − ZE  •  LC = 0.002 cm  •  V = π(d/2)²h"));
 
-      // Fixed main scale strip (cream face)
+      // Subtle support pillars grounding the fixed jaw (x=74) and right beam (x=620) to wood base (y=470)
+      boardSvg.append(svgEl("rect", {
+        x: "74", y: "268", width: "12", height: "202", rx: "2",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1.2"
+      }));
+      boardSvg.append(svgEl("rect", {
+        x: "620", y: "240", width: "12", height: "230", rx: "2",
+        fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "1.2"
+      }));
+
+      // Fixed main scale strip (cream face, 0..10 cm at 56 px/cm -> right edge 676, clear of loupe rim 705)
       const mainStrip = svgEl("rect", {
-        x: "100", y: "180", width: "610", height: "60", rx: "6",
+        x: "100", y: "180", width: "576", height: "60", rx: "6",
         fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       });
       boardSvg.append(mainStrip);
 
-      // Fixed jaw (left)
+      // Fixed jaw (left) with support pillars grounding to wood base
       boardSvg.append(svgEl("rect", {
         x: "60", y: "150", width: "40", height: "120", rx: "4",
         fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
+      }));
+      // Left support pillar: from top of wood base (y=515) up to bottom of fixed jaw (y=270)
+      boardSvg.append(svgEl("rect", {
+        x: "55", y: "270", width: "10", height: "245", rx: "2",
+        fill: "var(--inst-wood)", stroke: "var(--inst-bezel)", "stroke-width": "1"
+      }));
+      // Right support pillar
+      boardSvg.append(svgEl("rect", {
+        x: "90", y: "270", width: "10", height: "245", rx: "2",
+        fill: "var(--inst-wood)", stroke: "var(--inst-bezel)", "stroke-width": "1"
       }));
       // jaw tip
       boardSvg.append(svgEl("rect", {
@@ -123,20 +143,20 @@ export function mount(container, api) {
         fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": "1"
       }));
 
-      // Main scale ticks & numerals (0..10 cm, 0.1 cm divisions)
+      // Main scale ticks & numerals (0..10 cm, 0.1 cm divisions, 5.6 px/mm)
       const mainTicksG = svgEl("g", {});
       for (let i = 0; i <= 100; i++) {
-        const x = 100 + i * 6;
+        const x = 100 + i * 5.6;
         const major = i % 10 === 0;
         const half = i % 5 === 0;
         mainTicksG.append(svgEl("line", {
-          x1: String(x), y1: "180",
-          x2: String(x), y2: major ? "210" : (half ? "195" : "190"),
+          x1: x.toFixed(1), y1: "180",
+          x2: x.toFixed(1), y2: major ? "210" : (half ? "195" : "190"),
           stroke: "var(--inst-ink)", "stroke-width": major ? "1.5" : (half ? "1.0" : "0.7")
         }));
         if (major) {
           mainTicksG.append(svgEl("text", {
-            x: String(x), y: "232",
+            x: x.toFixed(1), y: "232",
             fill: "var(--inst-ink)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
           }, String(i / 10)));
         }
@@ -145,9 +165,9 @@ export function mount(container, api) {
 
       // Movable vernier jaw group (translates with observed reading)
       const movableG = svgEl("g", {});
-      // vernier strip
+      // vernier strip (tall enough for ticks y=240..268 and numerals cleanly below at y=285)
       movableG.append(svgEl("rect", {
-        x: "0", y: "240", width: "120", height: "48", rx: "4",
+        x: "0", y: "240", width: "274.4", height: "54", rx: "4",
         fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": "2"
       }));
       // vernier ticks (0..49)
@@ -191,17 +211,17 @@ export function mount(container, api) {
       const beakerG = svgEl("g", {});
       boardSvg.append(beakerG);
 
-      // Telemetry labels (left of loupe rim 705)
+      // Telemetry labels (placed cleanly right of fixed-jaw pillar & below sliding jaw/"MS" handle)
       const infoLabel = svgEl("text", {
-        x: "58", y: "300",
+        x: "112", y: "388",
         fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "start"
       }, "");
       const dLabel = svgEl("text", {
-        x: "58", y: "320",
+        x: "112", y: "410",
         fill: "var(--text-primary)", "font-size": "11", "font-family": "var(--font-mono)", "font-weight": "600", "text-anchor": "start"
       }, "");
       const vLabel = svgEl("text", {
-        x: "58", y: "340",
+        x: "112", y: "432",
         fill: "var(--text-muted)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "start"
       }, "");
       boardSvg.append(infoLabel, dLabel, vLabel);
@@ -284,33 +304,32 @@ export function mount(container, api) {
         const derived = evaluate(state);
         currentMainScale = derived.msrCm;
         const observed = derived.observedReadingCm;
-        const jawX = 100 + observed * 60;
+        const jawX = 100 + observed * 56;
 
         // movable group translate
         movableG.setAttribute("transform", `translate(${jawX.toFixed(1)} 0)`);
 
-        // vernier ticks inside movable strip (relative x 0..? width 120? Actually 49 divisions over 49*6=294? Wait main scale 0.1cm=6px, 49 main divisions=294px. Vernier strip spans 49 main divisions = 294px. But our strip width 120 too small. Let's set strip width 294.)
-        // We'll rebuild vernier ticks each update
+        // vernier ticks inside movable strip (0..49 VSD at 5.6 px/div, numerals cleanly below at y=285)
         vernierTickGroup.replaceChildren();
         for (let i = 0; i <= 49; i++) {
-          const x = i * 6; // 49 divisions over 294px? i*6 => 294 for 49. Good (each vernier div 6px? Actually VSD=0.098cm=5.88px ~6)
+          const x = i * 5.6;
           const major = i % 5 === 0;
           vernierTickGroup.append(svgEl("line", {
-            x1: String(x), y1: "240",
-            x2: String(x), y2: major ? "278" : "255",
+            x1: x.toFixed(1), y1: "240",
+            x2: x.toFixed(1), y2: major ? "268" : "255",
             stroke: "var(--inst-ink)", "stroke-width": major ? "1.4" : "0.8"
           }));
           if (major) {
             vernierTickGroup.append(svgEl("text", {
-              x: String(x), y: "277",
+              x: x.toFixed(1), y: "285",
               fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle"
             }, String(i)));
           }
         }
-        // fix strip width
+        // match vernier strip width to 49 * 5.6 = 274.4
         const strip = movableG.querySelector("rect");
         if (strip) {
-          strip.setAttribute("width", "294");
+          strip.setAttribute("width", "274.4");
           strip.setAttribute("x", "0");
         }
 
@@ -402,7 +421,7 @@ export function mount(container, api) {
         if (!dragging) return;
         const rect = boardSvg.getBoundingClientRect();
         const svgX = (e.clientX - rect.left) * (960 / (rect.width || 960));
-        const observed = (svgX - 100) / 60;
+        const observed = (svgX - 100) / 56;
         const msr = Math.max(0, Math.min(10, observed));
         setMainScale(msr);
         updateBench(api.getState());
@@ -451,7 +470,7 @@ export function mount(container, api) {
         ctx.clip();
 
         // jaw contact shimmer
-        const jawX = 100 + derived.observedReadingCm * 60;
+        const jawX = 100 + derived.observedReadingCm * 56;
         ctx.save();
         ctx.strokeStyle = getCssVar("--accent-primary", "");
         ctx.globalAlpha = 0.4 + 0.2 * Math.sin(t * 4);
