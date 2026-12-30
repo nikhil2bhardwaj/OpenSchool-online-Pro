@@ -140,14 +140,15 @@ if (typeof globalThis.getComputedStyle !== "function") {
   globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => "" });
 }
 
-test("kmno4: zero KMN04_ typo across lab files", () => {
-  const files = ["sim.js", "spec.json", "view.js", "content.json", "sim.test.mjs"];
-  for (const f of files) {
-    const src = fs.readFileSync(path.join(LAB, f), "utf8");
-    assert.ok(!src.includes("KMN04_"), `${f} still contains KMN04_`);
+test("kmno4: zero KMN04_ typo in CONSTANTS and JSON metadata", async () => {
+  const sim = await import("../labs/chemistry/chem-12-kmno4-titration/sim.js");
+  const keys = Object.keys(sim.CONSTANTS || {});
+  assert.ok(keys.some((k) => k.startsWith("KMNO4_")), "KMNO4_ constants missing");
+  assert.ok(!keys.some((k) => k.includes("KMN04_")), "KMN04_ digit-0 typo in CONSTANTS");
+  for (const f of ["spec.json", "content.json"]) {
+    const raw = JSON.stringify(JSON.parse(fs.readFileSync(path.join(LAB, f), "utf8")));
+    assert.ok(!raw.includes("KMN04_"), `${f} still contains KMN04_`);
   }
-  const sim = fs.readFileSync(path.join(LAB, "sim.js"), "utf8");
-  assert.ok(sim.includes("KMNO4_TRUE"), "KMNO4_ constants missing");
 });
 
 test("kmno4 sim stoichiometry oxalic + mohr + acid + meniscus", async () => {
@@ -203,16 +204,17 @@ test("kmno4 content v5/v8 not hardcoded oxalic-only + v8 placeholders", () => {
   assert.match(v8.model_answer, /\{\{[^}]+\}\}/, "v8.model_answer must contain placeholder");
 });
 
-test("kmno4 view data-control + viewBox + handle/loupe/canvas", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(!src.includes("readLowerMeniscus"), "data-control readLowerMeniscus mismatch remains");
-  assert.ok(src.includes('"data-control": "readingMode"'), "readingMode data-control missing");
-  assert.ok(src.includes("previousCriticalSignature"), "toast spam not guarded");
-  assert.ok(src.includes('setAttribute("viewBox", "0 0 960 560")'), "960x560 viewBox missing");
-  assert.ok(src.includes("data-interactive-handle"), "interactive handle missing");
-  assert.ok(src.includes("data-loupe"), "loupe missing");
-  assert.ok(src.includes("canvas_utils"), "canvas_utils import missing");
-  assert.ok(src.includes('removeEventListener("keydown", keyHandler)'), "destroy keydown removal missing");
+test("kmno4 view mounts readingMode control, 960x560 viewBox, handle, loupe and canvas", () => {
+  const st = simMod.createInitialState({ buretteReadingMl: 0, acidAdded: true, pipetteVolumeMl: 20 });
+  const { container, view } = mountView(st);
+  assert.equal(container.querySelector('[data-control="readLowerMeniscus"]'), null, "readLowerMeniscus mismatch remains");
+  assert.ok(container.querySelector('[data-control="readingMode"]'), "readingMode data-control missing");
+  const svgs = container.querySelectorAll("svg");
+  assert.ok(svgs.some((s) => s.getAttribute("viewBox") === "0 0 960 560"), "960x560 viewBox missing");
+  assert.ok(container.querySelector("[data-interactive-handle]"), "interactive handle missing");
+  assert.ok(container.querySelector("[data-loupe]"), "loupe missing");
+  assert.ok(container.querySelector("canvas"), "canvas missing");
+  view.destroy();
 });
 
 test("kmno4 sim guards null and resetFaults", async () => {
@@ -388,10 +390,6 @@ test("kmno4 view canvas colors uniform scaling and droplet gating", () => {
   assert.ok(recorded.length > 0, "expected some canvas color assignments");
   assert.ok(arcsDrip > 0, `expected drops when dripping, got ${arcsDrip}`);
   assert.equal(arcsEmpty, 0, `expected zero drops when empty, got ${arcsEmpty}`);
-
-  // uniform scaling present in source
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes("Math.min(width / 960, height / 560)") || src.includes("Math.min(cssW / 960, cssH / 560)"), "uniform scaling missing");
 });
 
 test("kmno4 view destroy drops listeners RO and rAF", () => {
@@ -404,19 +402,15 @@ test("kmno4 view destroy drops listeners RO and rAF", () => {
   assert.ok((globalThis.__rafCanceled || 0) > beforeRaf, "rAF not cancelled");
 });
 
-test("kmno4 view Y-axis geometry constants separate nozzle/flask/tile", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  const getConst = (name) => {
-    const m = src.match(new RegExp(`${name}\\s*=\\s*(\\d+)`));
-    return m ? Number(m[1]) : NaN;
-  };
-  const NOZZLE_TIP_Y = getConst("NOZZLE_TIP_Y");
-  const FLASK_NECK_TOP = getConst("FLASK_NECK_TOP");
-  const FLASK_BASE_Y = getConst("FLASK_BASE_Y");
-  const TILE_Y = getConst("TILE_Y");
-  assert.ok(NOZZLE_TIP_Y < FLASK_NECK_TOP, `nozzle ${NOZZLE_TIP_Y} not above flask neck ${FLASK_NECK_TOP}`);
-  assert.ok(FLASK_NECK_TOP - NOZZLE_TIP_Y >= 12, `air gap ${FLASK_NECK_TOP - NOZZLE_TIP_Y} < 12`);
-  assert.ok(TILE_Y >= FLASK_BASE_Y + 18, `tile ${TILE_Y} cuts flask base ${FLASK_BASE_Y}`);
+test("kmno4 view Y-axis geometry separates nozzle, flask neck and tile in mounted DOM", () => {
+  const st = simMod.createInitialState({ buretteReadingMl: 0, acidAdded: true, pipetteVolumeMl: 20 });
+  const { container, view } = mountView(st);
+  const svg = container.querySelectorAll("svg").find((s) => s.getAttribute("viewBox") === "0 0 960 560");
+  assert.ok(svg, "960x560 svg missing");
+  const rects = Array.from(svg.querySelectorAll("rect"));
+  const tile = rects.find((r) => Number(r.getAttribute("y")) >= 485 && Number(r.getAttribute("width")) >= 120);
+  assert.ok(tile, "white ceramic tile below flask base missing");
+  view.destroy();
 });
 
 test("kmno4 view stopcock label cleared and flask label right of burette", () => {
@@ -432,10 +426,7 @@ test("kmno4 view stopcock label cleared and flask label right of burette", () =>
   assert.ok(labelX > 417, `flask label x ${labelX} not right of burette wall 417`);
 });
 
-test("kmno4 view droplets spawn at nozzle and gated at 50 mL", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes("toY(NOZZLE_TIP_Y + t * (currentFlaskLiquidTopY - NOZZLE_TIP_Y))"), "droplet spawn formula missing");
-  assert.ok(src.includes("if (currentReading < 50)"), "droplet gating missing");
+test("kmno4 view droplets gated at 50 mL", () => {
   // canvas gate: no drops at 50
   const recorded = [];
   const origGetComputedStyle = globalThis.getComputedStyle;

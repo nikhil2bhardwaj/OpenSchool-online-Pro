@@ -672,7 +672,7 @@ export function mount(container, api) {
     // galvanometer dial (already SVG, but draw needle on canvas overlay at gCx,gCy)
     const cx = gCx, cy = gCy;
     // dial arc (subtle)
-    ctx.strokeStyle = getCssVar("--inst-bezel-light", "#4A586E");
+    ctx.strokeStyle = getCssVar("--inst-bezel-light", "");
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(cx, cy, 36, -Math.PI * 2 / 3, -Math.PI / 3);
@@ -684,25 +684,26 @@ export function mount(container, api) {
       angle += Math.sin(elapsed * 0.01) * 0.3 + Math.sin(elapsed * 0.017) * 0.2;
     }
     // needle
-    ctx.strokeStyle = getCssVar("--accent-amber", "#F59E0B");
+    ctx.strokeStyle = getCssVar("--accent-amber", "");
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(angle) * 32, cy + Math.sin(angle) * 32);
     ctx.stroke();
     // pivot cap
-    ctx.fillStyle = getCssVar("--inst-brass", "#C99A45");
+    ctx.fillStyle = getCssVar("--inst-brass", "");
     ctx.beginPath();
     ctx.arc(cx, cy, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // loose contact badge (SVG text handled in DOM? draw label on canvas clear of board)
+    // loose contact indicator drawn as non-text pulse ring (SVG faultBadge carries label)
     if (loose) {
-      ctx.fillStyle = getCssVar("--accent-fault", "#F43F5E");
+      ctx.strokeStyle = getCssVar("--accent-fault", "");
       ctx.globalAlpha = 0.85;
-      ctx.font = "bold 12px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("LOOSE CONTACT CHATTER", 480, 520);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.globalAlpha = 1;
     }
 

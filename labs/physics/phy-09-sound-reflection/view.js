@@ -107,7 +107,7 @@ export function mount(container, api) {
         fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": "2"
       }));
       boardSvg.append(svgEl("text", {
-        x: "360", y: "244",
+        x: "160", y: "286",
         fill: "var(--text-secondary)", "font-size": "10", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "Reflecting board"));
 

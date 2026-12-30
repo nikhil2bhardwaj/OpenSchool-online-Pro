@@ -481,8 +481,8 @@ export function mount(container, api) {
     const toX = (vx) => ox + vx * scale;
     const toY = (vy) => oy + vy * scale;
 
-    const purple = getCssVar("--ck-kmno4", "#7a1b6c");
-    const flaskSol = getCssVar("--ck-flask-solution", "#dbeafe");
+    const purple = getCssVar("--ck-kmno4", "");
+    const flaskSol = getCssVar("--ck-flask-solution", "");
 
     // falling drops
     if (currentReading < 50) {

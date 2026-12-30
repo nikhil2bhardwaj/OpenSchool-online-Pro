@@ -401,8 +401,8 @@ export function mount(container, api) {
     const toX = (vx) => ox + vx * scale;
     const toY = (vy) => oy + vy * scale;
 
-    const wallColor = getCssVar("--accent-primary", "#2DD4BF");
-    const chromColor = getCssVar("--accent-positive", "#EF4444");
+    const wallColor = getCssVar("--accent-primary", "");
+    const chromColor = getCssVar("--accent-positive", "");
     const stain = currentDerived.stainMinutes || 4;
     let stainAlpha = 0.9;
     let nucleusFill = chromColor;
@@ -410,14 +410,14 @@ export function mount(container, api) {
     let cytoplasmWash = null;
     if (stain < 2.5) {
       stainAlpha = 0.25;
-      nucleusFill = getCssVar("--text-muted", "#6B7E99");
+      nucleusFill = getCssVar("--text-muted", "");
       wallAlpha = 0.45;
-      cytoplasmWash = { color: getCssVar("--text-muted", "#6B7E99"), alpha: 0.22 };
+      cytoplasmWash = { color: getCssVar("--text-muted", ""), alpha: 0.22 };
     } else if (stain > 6) {
       stainAlpha = 0.95;
-      nucleusFill = getCssVar("--accent-fault", "#F43F5E");
+      nucleusFill = getCssVar("--accent-fault", "");
       wallAlpha = 0.7;
-      cytoplasmWash = { color: getCssVar("--accent-fault", "#F43F5E"), alpha: 0.5 };
+      cytoplasmWash = { color: getCssVar("--accent-fault", ""), alpha: 0.5 };
     }
 
     // field aperture clip

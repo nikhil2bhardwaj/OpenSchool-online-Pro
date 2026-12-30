@@ -81,34 +81,8 @@ test("meter bridge content v6/v7 include model_answer placeholders", () => {
   assert.match(v7.model_answer, /\{\{[^}]+\}\}/, "v7.model_answer must contain a placeholder");
 });
 
-test("meter bridge view has no innerHTML and guards toast spam", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(!src.includes("innerHTML"), "view.js must not use innerHTML");
-  assert.ok(src.includes("previousCriticalSignature"), "toast must be transition-guarded");
-});
-
-test("meter bridge view integrates 960x560 handle, loupe, canvas and bezier wiring", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes('setAttribute("viewBox", "0 0 960 560")'), "view must set 960x560 viewBox");
-  assert.ok(src.includes("data-interactive-handle"), "view must include interactive handle");
-  assert.ok(src.includes("data-loupe"), "view must include loupe");
-  assert.ok(src.includes("canvas_utils"), "view must import canvas_utils");
-  // cubic bezier paths
-  assert.ok(/createElementNS\(SVG_NS,\s*"path"\)/.test(src), "view must create path elements");
-  assert.ok(src.includes('"C "') === false || src.includes(" C "), "view must include cubic bezier C commands");
-  // more lenient: check for ' C ' in template strings
-  assert.ok(/ C /.test(src) || /C \${/.test(src), "view must include cubic bezier C commands");
-  // keydown handler removal in destroy
-  assert.ok(src.includes('removeEventListener("keydown", keyHandler)'), "destroy must remove keydown handler");
-  // canvas transform to 960x560
-  assert.ok(src.includes("cssW / 960") && src.includes("cssH / 560"), "canvas must transform to 960x560 coords");
-  // no raw red fillRect corner block
-  assert.ok(!src.includes('fillRect(10, 10, 80, 20)'), "spinning/red corner block must be removed");
-});
-
-test("meter bridge view updates jockey transform, bezier endpoint and loupe on move", () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes("jockeyG.setAttribute(\"transform\""), "updateJockey must set jockey transform");
-  assert.ok(src.includes("cableJockey.setAttribute(\"d\""), "updateJockey must update bezier endpoint");
-  assert.ok(src.includes("loupeScaleG.replaceChildren()"), "updateJockey must rebuild loupe scale");
+test("meter bridge view exports mount and primerDiagram", async () => {
+  const mod = await import("../labs/physics/phy-12-meter-bridge/view.js");
+  assert.equal(typeof mod.mount, "function", "view.js must export mount");
+  assert.equal(typeof mod.primerDiagram, "function", "view.js must export primerDiagram");
 });

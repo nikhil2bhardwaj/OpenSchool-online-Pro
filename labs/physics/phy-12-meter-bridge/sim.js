@@ -259,7 +259,7 @@ export function evaluate(state, opts = {}) {
   if (!state || typeof state !== "object") state = createInitialState();
   const tSec = (opts && Number.isFinite(opts.tSec)) ? opts.tSec : (Number.isFinite(state.tSec) ? state.tSec : 0);
   const R = clampNumber(state.knownResistance, NUMBER_BOUNDS.knownResistance.min, NUMBER_BOUNDS.knownResistance.max, 10);
-  const l = clampNumber(state.balanceLength, NUMBER_BOUNDS.balanceLength.min, NUMBER_BOUNDS.balanceLength.max, 0);
+  const l = clampNumber(state.balanceLength, NUMBER_BOUNDS.balanceLength.min, NUMBER_BOUNDS.balanceLength.max, 40);
   const wireLengthCm = clampNumber(state.wireLengthCm, NUMBER_BOUNDS.wireLengthCm.min, NUMBER_BOUNDS.wireLengthCm.max, 100);
   const keyClosed = state.keyClosed !== false;
   const reversed = state.polarityReversed === true;

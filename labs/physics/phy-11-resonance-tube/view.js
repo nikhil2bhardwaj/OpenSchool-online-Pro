@@ -95,11 +95,11 @@ export function mount(container, api) {
 
       // Title
       boardSvg.append(svgEl("text", {
-        x: "480", y: "30",
+        x: "510", y: "30",
         fill: "var(--text-primary)", "font-size": "16", "font-weight": "650", "text-anchor": "middle"
       }, "RESONANCE TUBE  •  SPEED OF SOUND"));
       boardSvg.append(svgEl("text", {
-        x: "480", y: "50",
+        x: "510", y: "50",
         fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle"
       }, "v = 2ν(l₂ − l₁)  •  e = (l₂ − 3l₁)/2  •  (lengths in cm)"));
 
@@ -135,8 +135,9 @@ export function mount(container, api) {
           stroke: "var(--inst-ink)", "stroke-width": major ? "1.4" : "0.8"
         }));
         if (major) {
+          const ly = Math.max(tubeTop + 10, Math.min(tubeBottom - 4, y + 3));
           boardSvg.append(svgEl("text", {
-            x: String(scaleLeft + 18), y: (y + 3).toFixed(1),
+            x: String(scaleLeft + 18), y: ly.toFixed(1),
             fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "start"
           }, String(cm)));
         }

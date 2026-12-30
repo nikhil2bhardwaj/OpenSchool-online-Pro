@@ -433,12 +433,13 @@ test("archimedes sim: evaluate({}) default returns F_b=4 and RD_water=2.5", asyn
   assert.ok(Math.abs(d.relativeDensityWater - 2.5) < 1e-9);
 });
 
-test("archimedes sim: observationRow has no duplicate relativeDensityToLiquid key", async () => {
-  const src = fs.readFileSync(path.join(LAB, "sim.js"), "utf8");
-  // count occurrences of the key in observationRowFromDerived region
-  const region = src.slice(src.indexOf("function observationRowFromDerived"));
-  const matches = region.match(/relativeDensityToLiquid:/g) || [];
-  assert.equal(matches.length, 1, `expected 1 occurrence, got ${matches.length}`);
+test("archimedes sim: observationRow exposes unique relativeDensityToLiquid key", async () => {
+  const mod = await import("../labs/physics/phy-09-archimedes-buoyancy/sim.js");
+  const row = mod.captureReading(mod.createInitialState({ weightAirN: 10, weightWaterN: 6, liquidDensityKgM3: 1000 }));
+  assert.ok(row && Object.hasOwn(row, "relativeDensityToLiquid"));
+  const keys = Object.keys(row).filter((k) => k === "relativeDensityToLiquid");
+  assert.equal(keys.length, 1);
+  assert.ok(Math.abs(row.relativeDensityToLiquid - 2.5) < 1e-9);
 });
 
 test("archimedes view: beaker label is OVERFLOW BEAKER (no h2)", async () => {

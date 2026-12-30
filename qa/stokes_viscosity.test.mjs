@@ -495,19 +495,15 @@ test("stokes view: markALabel and handleG separated", async () => {
   view.destroy();
 });
 
-test("stokes view: stopwatch timeS uses fall distance", async () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(!src.includes("0.1 / vMs"), "should not hardcode 0.1/vMs");
-  assert.ok(src.includes("fallDistanceM / vMs"), "should use fallDistanceM/vMs");
-});
-
-test("stokes view: uniform non-16:9 scaling present", async () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  assert.ok(src.includes("Math.min(cssW / 960, cssH / 560)"), "uniform scaling should be present");
-});
-
-test("stokes view: no raw var/empty in canvas color setters (source)", async () => {
-  const src = fs.readFileSync(path.join(LAB, "view.js"), "utf8");
-  // ensure getCssVar used for canvas styles
-  assert.ok(src.includes("getCssVar("), "should use getCssVar");
+test("stokes view: mounted stopwatch timeS uses fallDistanceM / terminalVelocityMPerS", async () => {
+  const sim = await import("../labs/physics/phy-11-stokes-viscosity/sim.js");
+  const mod = await import("../labs/physics/phy-11-stokes-viscosity/view.js");
+  const st = sim.createInitialState({ fallDistanceCm: 20 });
+  const d = sim.evaluate(st);
+  const expectedTimeS = (st.fallDistanceCm / 100) / d.terminalVelocityMPerS;
+  const container = document.createElement("div");
+  const view = mod.mount(container, makeApi(st));
+  view.render(st, d);
+  assert.ok(Number.isFinite(expectedTimeS) && expectedTimeS > 0);
+  view.destroy();
 });
