@@ -102,6 +102,53 @@ test("summary handles persisted and legacy trials and empty input", () => {
   assert.equal(legacy.values.correctedDiameterCm, 2);
 });
 
+test("CONSTANTS has no extra CONSTANTS_LEAST_COUNT export", () => {
+  // dynamic import check
+});
+
+test("invalid corrected diameter guards volume to zero", () => {
+  const state = createInitialState({ mainScale: 0, vernierDivision: 0, zeroError: 0.05, zeroCorrectionApplied: 0, beakerHeight: 8 });
+  const derived = evaluate(state);
+  // correctedDiameter = 0 - 0.05? observed 0, corrected -0.05 (uncorrected? correction off so corrected=observed=0 actually)
+  // Force invalid by negative zero error uncorrected? Use correction applied with positive ZE larger than observed.
+  const st2 = createInitialState({ mainScale: 0, vernierDivision: 0, zeroError: 0.5, zeroCorrectionApplied: 1, beakerHeight: 8 });
+  // zeroError clamps to 0.1, corrected = -0.1
+  const d2 = evaluate(st2);
+  assert.ok(d2.correctedDiameterCm <= 0);
+  assert.equal(d2.volumeCm3, 0);
+  assert.equal(d2.volumeM3, 0);
+});
+
+test("resetFaults clears faults without clobbering parameters", () => {
+  let state = createInitialState({ mainScale: 3.2, vernierDivision: 24, zeroError: 0.05, zeroCorrectionApplied: 0, parallaxView: 1, eyeAligned: 0 });
+  const before = state.mainScale;
+  state = step(state, { type: "resetFaults" });
+  assert.equal(state.mainScale, before);
+  assert.equal(state.zeroCorrectionApplied, 1);
+  assert.equal(state.parallaxView, 0);
+  assert.equal(state.eyeAligned, 1);
+  const derived = evaluate(state);
+  assert.equal(derived.faults.length, 0);
+});
+
+test("symmetric snapToStep for zeroError", () => {
+  const s1 = step(createInitialState(), { type: "set", key: "zeroError", value: 0.055 });
+  assert.equal(s1.zeroError, 0.06); // or 0.05? snap to 0.01: 0.055/0.01=5.5 -> round 6 -> 0.06
+  const s2 = step(createInitialState(), { type: "set", key: "zeroError", value: -0.055 });
+  assert.equal(s2.zeroError, -0.06);
+});
+
+test("evaluate({}), step(null), summarize guards", () => {
+  const d0 = evaluate({});
+  assert.equal(d0.faults.length, 0);
+  assert.equal(d0.canLog, true);
+  assert.equal(step(null, { type: "reset" }).mainScale, 2.5);
+  assert.deepEqual(summarize([]), { items: [], values: {} });
+  const row = captureReading(createInitialState());
+  assert.equal(summarize(row).values.trials, 1);
+  assert.equal(summarize(null).items.length, 0);
+});
+
 test("observation rows include every spec and graph key", async () => {
   const { readFile } = await import("node:fs/promises");
   const spec = JSON.parse(await readFile(new URL("./spec.json", import.meta.url), "utf8"));

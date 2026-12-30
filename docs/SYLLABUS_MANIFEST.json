@@ -190,7 +190,8 @@
       "fault_modes": [
         "uncorrected_positive_zero_error",
         "uncorrected_negative_zero_error",
-        "parallax_reading_offset"
+        "parallax_reading_offset",
+        "invalid_corrected_diameter"
       ]
     },
     {
