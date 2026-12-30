@@ -5,6 +5,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { linearRegression, niceDomain, detectOutliers, mountGrapher } from "../core/grapher.js";
+import { installPrintStyles, exportPracticalRecord, exportBatchPracticalRecords } from "../core/pdf_record.js";
 import { createTutorBridge, offlineViva, evaluateAnswer } from "../core/tutor_bridge.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
@@ -560,5 +561,121 @@ test("mountGrapher renders error-bar T-caps, outlier halo, clamped tooltips, non
     graph.destroy();
   } finally {
     globalThis.document = prevDocument;
+  }
+});
+
+test("pdf_record uses display:none print isolation, class selectors, print-color-adjust, batch export, and fallback cleanup", async () => {
+  const prevDocument = globalThis.document;
+  const prevAddListener = globalThis.addEventListener;
+  const prevRemoveListener = globalThis.removeEventListener;
+  const prevPrint = globalThis.print;
+
+  const makeNode = (tag) => {
+    const attrs = new Map();
+    const children = [];
+    const node = {
+      tagName: tag.toUpperCase(),
+      children,
+      parentNode: null,
+      textContent: "",
+      type: "",
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      append(...nodes) {
+        for (const n of nodes) { n.parentNode = node; node.children.push(n); }
+      },
+      addEventListener() {},
+      remove() {
+        if (node.parentNode) {
+          node.parentNode.children = node.parentNode.children.filter((c) => c !== node);
+          node.parentNode = null;
+        }
+      },
+      cloneNode() { return makeNode(tag); }
+    };
+    Object.defineProperty(node, "id", {
+      get: () => attrs.get("id") || "",
+      set: (v) => attrs.set("id", String(v))
+    });
+    Object.defineProperty(node, "className", {
+      get: () => attrs.get("class") || "",
+      set: (v) => attrs.set("class", String(v))
+    });
+    return node;
+  };
+
+  const head = makeNode("head");
+  const body = makeNode("body");
+  const listeners = new Map();
+  let printCalls = 0;
+
+  globalThis.document = {
+    head,
+    body,
+    getElementById(id) {
+      const find = (root) => {
+        if (root.id === id) return root;
+        for (const c of root.children) {
+          const hit = find(c);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      return find(head) || find(body);
+    },
+    createElement: (tag) => makeNode(tag)
+  };
+  globalThis.addEventListener = (type, fn) => {
+    if (!listeners.has(type)) listeners.set(type, new Set());
+    listeners.get(type).add(fn);
+  };
+  globalThis.removeEventListener = (type, fn) => {
+    listeners.get(type)?.delete(fn);
+  };
+  globalThis.print = () => { printCalls += 1; };
+
+  try {
+    installPrintStyles();
+    const style = head.children.find((c) => c.id === "openschool-print-styles");
+    assert.ok(style);
+    assert.match(style.textContent, /body\s*>\s*:not\(#practical-record-print\)\s*\{\s*display:\s*none\s*!important;/);
+    assert.doesNotMatch(style.textContent, /visibility:\s*hidden/);
+    assert.doesNotMatch(style.textContent, /:nth-child\(|:first-child/);
+    assert.match(style.textContent, /print-color-adjust:\s*exact/);
+    assert.match(style.textContent, /\.graph-fit-line\s*\{[^}]*stroke:\s*#111/);
+    assert.match(style.textContent, /\.graph-axis-line\s*\{[^}]*stroke:\s*#111/);
+    assert.match(style.textContent, /\.graph-grid-line\s*\{[^}]*stroke:\s*#d0d5dd/);
+
+    // afterprint cleans up immediately
+    exportPracticalRecord({ title: "Lab A", student: "Riya" }, { cleanupTimeoutMs: 5000 });
+    assert.equal(printCalls, 1);
+    assert.ok(globalThis.document.getElementById("practical-record-print"));
+    for (const fn of [...(listeners.get("afterprint") || [])]) fn();
+    assert.equal(globalThis.document.getElementById("practical-record-print"), null);
+
+    // Fallback timeout cleans up even if afterprint never fires
+    exportBatchPracticalRecords(
+      [
+        { title: "Lab A", aim: "Aim A", observations: [{ Trial: 1, R: 10 }], columns: ["Trial", "R"] },
+        { title: "Lab B", aim: "Aim B", observations: [{ Trial: 1, V: 5 }], columns: ["Trial", "V"] }
+      ],
+      { student: "Aarav", cleanupTimeoutMs: 25 }
+    );
+    assert.equal(printCalls, 2);
+    const batchNode = globalThis.document.getElementById("practical-record-print");
+    assert.ok(batchNode);
+    const pages = batchNode.children.filter((c) => c.className === "record-page");
+    assert.equal(pages.length, 2);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(globalThis.document.getElementById("practical-record-print"), null);
+
+    // Hardcoded student name removed from core/app.js
+    const appSrc = fs.readFileSync(path.join(REPO_ROOT, "core", "app.js"), "utf8");
+    assert.doesNotMatch(appSrc, /OpenSchool-online Student/);
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.addEventListener = prevAddListener;
+    globalThis.removeEventListener = prevRemoveListener;
+    globalThis.print = prevPrint;
   }
 });

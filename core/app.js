@@ -5,7 +5,7 @@ import { mountShell } from "./shell.js";
 import { createAudioEngine } from "./audio.js";
 import * as store from "./store.js";
 import { mountGrapher } from "./grapher.js";
-import { exportPracticalRecord } from "./pdf_record.js";
+import { exportPracticalRecord, exportBatchPracticalRecords } from "./pdf_record.js";
 import { evaluateAnswer, offlineViva } from "./tutor_bridge.js";
 
 const STAGES = [
@@ -225,13 +225,16 @@ async function bootLab(host, meta, params) {
   const initialStage = STAGES.some((stage) => stage.id === requestedStage) ? requestedStage : "bench";
 
   let trials = [];
+  let savedStudentName = "";
   const stagesCompleted = [false, false, false, false, false];
   try {
-    const [observationRecord, progress] = await Promise.all([
+    const [observationRecord, progress, settings] = await Promise.all([
       store.getObservations(labId),
-      store.getProgress(labId)
+      store.getProgress(labId),
+      store.getSettings()
     ]);
     trials = Array.isArray(observationRecord?.trials) ? observationRecord.trials : [];
+    savedStudentName = typeof settings?.studentName === "string" ? settings.studentName : "";
     if (Array.isArray(progress?.stagesCompleted)) {
       progress.stagesCompleted.slice(0, 5).forEach((value, index) => { stagesCompleted[index] = Boolean(value); });
     }
@@ -268,7 +271,7 @@ async function bootLab(host, meta, params) {
   buildPrimerPanel(panels.primer, spec, content, view);
   buildProcedurePanel(panels.procedure, spec, content);
   const benchRefs = buildBenchPanel(panels.bench, spec, sim, view, meta);
-  const recordRefs = buildRecordPanel(panels.record, spec);
+  const recordRefs = buildRecordPanel(panels.record, spec, savedStudentName);
   const vivaRefs = buildVivaPanel(panels.viva, content, () => trials);
 
   /* ---------------- Bench API ---------------- */
@@ -432,12 +435,17 @@ async function bootLab(host, meta, params) {
     recordRefs.grapher.render(points);
   }
 
-  recordRefs.exportButton.addEventListener("click", () => {
-    const summary = summarize();
-    const graph = spec.graph || {};
-    const columns = spec.observation_table?.columns || [];
+  const persistStudentName = () => {
+    savedStudentName = recordRefs.studentInput.value.trim();
+    store.saveSettings({ studentName: savedStudentName }).catch(() => {});
+  };
+  recordRefs.studentInput.addEventListener("change", persistStudentName);
+  recordRefs.studentInput.addEventListener("blur", persistStudentName);
+
+  function buildRecordPayload(targetMeta, targetSpec, targetContent, targetTrials, targetSummary, graphNode = null) {
+    const columns = targetSpec.observation_table?.columns || [];
     const headers = columns.map((column) => `${column.header}${column.unit && column.unit !== "1" ? ` (${column.unit})` : ""}`);
-    const observations = trials.map((trial, index) => {
+    const observations = targetTrials.map((trial, index) => {
       const values = trial?.values || trial || {};
       const row = { Trial: index + 1 };
       columns.forEach((column) => {
@@ -446,24 +454,79 @@ async function bootLab(host, meta, params) {
       });
       return row;
     });
-    const resultText = summary.items?.length
-      ? summary.items.map((item) => `${item.label}: ${item.value}${item.detail ? ` (${item.detail})` : ""}`).join(". ")
+    const resultText = targetSummary?.items?.length
+      ? targetSummary.items.map((item) => `${item.label}: ${item.value}${item.detail ? ` (${item.detail})` : ""}`).join(". ")
       : "No readings logged yet.";
-    exportPracticalRecord({
-      subject: `Class ${spec.class} ${SUBJECT_LABEL[meta.subject] || meta.subject} · ${spec.chapter}`,
-      title: spec.title,
-      student: "OpenSchool-online Student",
+    return {
+      subject: `Class ${targetSpec.class} ${SUBJECT_LABEL[targetMeta.subject] || targetMeta.subject} · ${targetSpec.chapter}`,
+      title: targetSpec.title,
+      student: recordRefs.studentInput.value.trim() || "—",
       date: new Date().toLocaleDateString("en-IN"),
-      aim: spec.aim,
-      apparatus: (content.apparatus_checklist || []).map((item) => item.name).join(", "),
-      formula: (spec.equations || []).map((equation) => equation.expression).join(" ; "),
-      precautions: (content.precautions || []).join(" "),
+      aim: targetSpec.aim,
+      apparatus: (targetContent.apparatus_checklist || []).map((item) => item.name).join(", "),
+      formula: (targetSpec.equations || []).map((equation) => equation.expression).join(" ; "),
+      precautions: (targetContent.precautions || []).join(" "),
       observations,
       columns: ["Trial", ...headers],
       result: resultText,
-      graph: recordRefs.grapher.element.cloneNode(true)
-    });
+      graph: graphNode
+    };
+  }
+
+  recordRefs.exportButton.addEventListener("click", () => {
+    persistStudentName();
+    exportPracticalRecord(
+      buildRecordPayload(meta, spec, content, trials, summarize(), recordRefs.grapher.element.cloneNode(true))
+    );
     markStage(3);
+  });
+
+  recordRefs.batchExportButton.addEventListener("click", async () => {
+    persistStudentName();
+    try {
+      const backup = await store.exportData();
+      const logged = (backup.observations || []).filter((entry) => Array.isArray(entry.trials) && entry.trials.length > 0);
+      if (!logged.length) {
+        showToast("Log readings in at least one lab before batch PDF export");
+        return;
+      }
+      const records = [];
+      for (const entry of logged) {
+        const entryMeta = LABS.find((item) => item.id === entry.labId);
+        if (!entryMeta) continue;
+        if (entry.labId === labId) {
+          records.push(buildRecordPayload(meta, spec, content, entry.trials, summarize(), recordRefs.grapher.element.cloneNode(true)));
+          continue;
+        }
+        try {
+          const base = `./labs/${entryMeta.subject}/${entryMeta.id}`;
+          const [specRes, contentRes, simMod] = await Promise.all([
+            fetch(`${base}/spec.json`),
+            fetch(`${base}/content.json`),
+            import(`../labs/${entryMeta.subject}/${entryMeta.id}/sim.js`)
+          ]);
+          if (!specRes.ok || !contentRes.ok) continue;
+          const [entrySpec, entryContent] = await Promise.all([specRes.json(), contentRes.json()]);
+          const entrySummary = typeof simMod.summarize === "function" ? simMod.summarize(entry.trials) : { items: [] };
+          records.push(buildRecordPayload(entryMeta, entrySpec, entryContent, entry.trials, entrySummary, null));
+        } catch (error) {
+          console.warn(`Skipping ${entry.labId} in batch export:`, error);
+        }
+      }
+      if (!records.length) {
+        showToast("No exportable logged labs found");
+        return;
+      }
+      exportBatchPracticalRecords(records, {
+        title: "Practical Record Book",
+        student: recordRefs.studentInput.value.trim() || "—",
+        date: new Date().toLocaleDateString("en-IN")
+      });
+      markStage(3);
+    } catch (error) {
+      console.warn(error);
+      showToast("Could not prepare batch PDF export", "fault");
+    }
   });
 
   recordRefs.clearButton.addEventListener("click", async () => {
@@ -760,7 +823,16 @@ function buildBenchPanel(panel, spec, sim, view, meta) {
 /* Stage 4 — Practical Record & Grapher                               */
 /* ------------------------------------------------------------------ */
 
-function buildRecordPanel(panel, spec) {
+function buildRecordPanel(panel, spec, initialStudentName = "") {
+  const studentInput = h("input", {
+    type: "text",
+    class: "student-name-input",
+    "data-qa": "student-name",
+    placeholder: "Student name",
+    "aria-label": "Student name for practical record",
+    value: initialStudentName
+  });
+  const batchExportButton = h("button", { type: "button", "data-qa": "export-batch-pdf", text: "Export All Logged PDF" });
   const exportButton = h("button", { type: "button", class: "primary", "data-qa": "export-pdf", text: "Export Practical Record PDF" });
   const clearButton = h("button", { type: "button", class: "danger", "data-qa": "clear-trials", text: "Clear Readings" });
   const tableHost = h("div", { class: "table-wrap" });
@@ -787,7 +859,7 @@ function buildRecordPanel(panel, spec) {
         h("h2", { style: "margin-top:8px", text: "Observation Table, Graph & Result" }),
         h("p", { class: "card-sub", text: "Every logged bench reading appears here automatically and is saved on this device." })
       ),
-      h("div", { class: "record-actions" }, clearButton, exportButton)
+      h("div", { class: "record-actions" }, studentInput, clearButton, batchExportButton, exportButton)
     ),
     tableHost,
     resultHost,
@@ -851,7 +923,7 @@ function buildRecordPanel(panel, spec) {
     }
   }
 
-  return { exportButton, clearButton, grapher, renderTable, renderResults };
+  return { studentInput, batchExportButton, exportButton, clearButton, grapher, renderTable, renderResults };
 }
 
 /* ------------------------------------------------------------------ */

@@ -266,15 +266,15 @@ export function mountGrapher(container, options = {}) {
     const outliers = detectOutliers(points, regression);
 
     svg.append(
-      el("rect", { x: 0, y: 0, width: VIEW_W, height: VIEW_H, rx: 12, fill: "var(--bg-panel)" }),
+      el("rect", { class: "graph-bg", x: 0, y: 0, width: VIEW_W, height: VIEW_H, rx: 12, fill: "var(--bg-panel)" }),
       text(title, 28, 25, { class: "graph-title", fill: "var(--text-primary)" }),
-      el("rect", { x: plot.left, y: plot.top, width: plot.right - plot.left, height: plot.bottom - plot.top, fill: "var(--bg-bench)", stroke: "var(--border-subtle)" })
+      el("rect", { class: "graph-plot-bg", x: plot.left, y: plot.top, width: plot.right - plot.left, height: plot.bottom - plot.top, fill: "var(--bg-bench)", stroke: "var(--border-subtle)" })
     );
     for (let index = 0; index <= xScale.intervals; index += 1) {
       const xValue = xScale.min + index * xScale.step;
       const x = sx(xValue);
       svg.append(
-        line(x, plot.top, x, plot.bottom, { stroke: "var(--border-subtle)", "stroke-width": 1 }),
+        line(x, plot.top, x, plot.bottom, { class: "graph-grid-line", stroke: "var(--border-subtle)", "stroke-width": 1 }),
         text(xValue.toFixed(xScale.decimals), x, plot.bottom + 23, { class: "graph-tick", "text-anchor": "middle" })
       );
     }
@@ -282,13 +282,13 @@ export function mountGrapher(container, options = {}) {
       const yValue = yScale.min + index * yScale.step;
       const y = sy(yValue);
       svg.append(
-        line(plot.left, y, plot.right, y, { stroke: "var(--border-subtle)", "stroke-width": 1 }),
+        line(plot.left, y, plot.right, y, { class: "graph-grid-line", stroke: "var(--border-subtle)", "stroke-width": 1 }),
         text(yValue.toFixed(yScale.decimals), plot.left - 12, y + 4, { class: "graph-tick", "text-anchor": "end" })
       );
     }
     svg.append(
-      line(plot.left, plot.bottom, plot.right, plot.bottom, { stroke: "var(--text-secondary)", "stroke-width": 1.5 }),
-      line(plot.left, plot.top, plot.left, plot.bottom, { stroke: "var(--text-secondary)", "stroke-width": 1.5 }),
+      line(plot.left, plot.bottom, plot.right, plot.bottom, { class: "graph-axis-line", stroke: "var(--text-secondary)", "stroke-width": 1.5 }),
+      line(plot.left, plot.top, plot.left, plot.bottom, { class: "graph-axis-line", stroke: "var(--text-secondary)", "stroke-width": 1.5 }),
       text(`${xLabel}${xUnit ? ` (${xUnit})` : ""}`, (plot.left + plot.right) / 2, 330, { class: "graph-axis-label", "text-anchor": "middle" }),
       text(`${yLabel}${yUnit ? ` (${yUnit})` : ""}`, 20, (plot.top + plot.bottom) / 2, { class: "graph-axis-label", "text-anchor": "middle", transform: `rotate(-90 20 ${(plot.top + plot.bottom) / 2})` })
     );
