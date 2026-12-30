@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +33,13 @@ export const FREE_MODELS = Object.freeze([
 ]);
 
 const PROVIDER_FALLBACK_RE = /(rate[\s_-]?limit|too many requests|\b429\b|\b502\b|\b503\b|\b504\b|quota|usage tier|top up|insufficient credits?|billing|capacity|overloaded|temporarily unavailable|provider error|upstream error|econnreset|etimedout|timed out|fetch failed|model.*unavailable)/i;
+const MAX_CAPTURE_BYTES = 32 * 1024 * 1024;
+const OPENCODE_BIN_RE = /^opencode(-cli|-pty)?(\.exe|\.cmd)?$/i;
+const OPENCODE_CLI_RUN_RE = /(?:^|[\s"'\\/])opencode(-cli)?(?:\.exe|\.cmd)?["']?(?:\s+.*)?\s+(?:run\b|--auto\b)/i;
+
+let activeChild = null;
+let shuttingDown = false;
+let activeTempFiles = [];
 
 function parseArgs(argv) {
   const opts = {
@@ -286,22 +293,255 @@ function buildModelOrder(preferredModel) {
   return [preferredModel, ...FREE_MODELS.filter((m) => m !== preferredModel)];
 }
 
-function invokeOpenCodeWithFallback({ ticket, promptFile, triggerMessage, modelOrder, timeoutMs, label }) {
+function normalizePathForMatch(value) {
+  return String(value || "").replace(/\\/g, "/").toLowerCase();
+}
+
+export function killProcessTree(pid) {
+  const numericPid = Number(pid);
+  if (!Number.isInteger(numericPid) || numericPid <= 0) return false;
+  if (process.platform === "win32") {
+    const res = spawnSync("taskkill", ["/PID", String(numericPid), "/T", "/F"], {
+      stdio: "ignore",
+      windowsHide: true,
+      timeout: 15000
+    });
+    return res.status === 0;
+  }
+  try {
+    process.kill(-numericPid, "SIGTERM");
+  } catch {
+    try {
+      process.kill(numericPid, "SIGTERM");
+    } catch {
+      return false;
+    }
+  }
+  try {
+    process.kill(-numericPid, "SIGKILL");
+  } catch {
+    try {
+      process.kill(numericPid, "SIGKILL");
+    } catch { /* already exited */ }
+  }
+  return true;
+}
+
+function cleanupActiveChild() {
+  if (!activeChild) return;
+  const { pid } = activeChild;
+  activeChild = null;
+  if (pid) killProcessTree(pid);
+}
+
+function cleanupTempFiles() {
+  for (const f of activeTempFiles) {
+    try { fs.unlinkSync(f); } catch { /* ignore */ }
+  }
+  activeTempFiles = [];
+}
+
+function isSelfInspectionOrWrapper(proc) {
+  const pid = Number(proc.pid);
+  if (!Number.isInteger(pid) || pid === process.pid || pid === process.ppid) return true;
+  const cmdLine = String(proc.commandLine || "");
+  if (!cmdLine) return false;
+  if (/Win32_Process/i.test(cmdLine) && /opencode/i.test(cmdLine)) return true;
+  if (/run_opencode_free\.mjs/i.test(cmdLine)) return true;
+  return false;
+}
+
+function classifyStrayProcess(proc) {
+  const name = String(proc.name || "").trim();
+  const cmdLine = String(proc.commandLine || "").trim();
+  const normRepo = normalizePathForMatch(REPO_ROOT);
+  const normCmd = normalizePathForMatch(cmdLine);
+  const mentionsRepo = normRepo.length > 0 && normCmd.includes(normRepo);
+  const isCliBin = OPENCODE_BIN_RE.test(name);
+  const isActiveRun = isCliBin || OPENCODE_CLI_RUN_RE.test(cmdLine);
+  const isConflict = mentionsRepo || /^opencode-(cli|pty)(\.exe|\.cmd)?$/i.test(name) || OPENCODE_CLI_RUN_RE.test(cmdLine);
+  return { ...proc, isCliBin, isActiveRun, mentionsRepo, isConflict };
+}
+
+export function findStrayOpenCodeProcesses() {
+  let raw = [];
+  if (process.platform === "win32") {
+    const psScript = [
+      "Get-CimInstance Win32_Process",
+      "| Where-Object { $_.Name -match 'opencode' -or ($_.CommandLine -and $_.CommandLine -match 'opencode') }",
+      "| Select-Object ProcessId,ParentProcessId,Name,CommandLine",
+      "| ConvertTo-Json -Compress"
+    ].join(" ");
+    const res = spawnSync(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-Command", psScript],
+      { encoding: "utf8", timeout: 15000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
+    );
+    if (res.status !== 0 || !res.stdout.trim()) {
+      return [];
+    }
+    try {
+      const parsed = JSON.parse(res.stdout.trim());
+      raw = (Array.isArray(parsed) ? parsed : [parsed]).map((p) => ({
+        pid: p.ProcessId,
+        ppid: p.ParentProcessId,
+        name: p.Name,
+        commandLine: p.CommandLine || ""
+      }));
+    } catch {
+      return [];
+    }
+  } else {
+    const res = spawnSync("ps", ["-eo", "pid=,ppid=,comm=,args="], {
+      encoding: "utf8",
+      timeout: 10000,
+      maxBuffer: 8 * 1024 * 1024
+    });
+    if (res.status !== 0 || !res.stdout.trim()) {
+      return [];
+    }
+    for (const line of res.stdout.split(/\r?\n/)) {
+      const m = line.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/);
+      if (!m) continue;
+      const [, pid, ppid, name, commandLine] = m;
+      if (/opencode/i.test(name) || /opencode/i.test(commandLine)) {
+        raw.push({ pid: Number(pid), ppid: Number(ppid), name, commandLine });
+      }
+    }
+  }
+
+  return raw
+    .filter((p) => !isSelfInspectionOrWrapper(p))
+    .map(classifyStrayProcess);
+}
+
+function checkStrayOpenCodeProcesses({ abortOnConflict = true } = {}) {
+  const stray = findStrayOpenCodeProcesses();
+  if (stray.length === 0) return { ok: true, stray: [], conflicts: [] };
+
+  const conflicts = stray.filter((p) => p.isConflict);
+  console.warn(`[preflight] Detected ${stray.length} stray opencode process(es):`);
+  for (const p of stray) {
+    const tag = p.isConflict ? "ACTIVE/CONFLICT" : "OTHER";
+    const snippet = tailText(p.commandLine, 160).replace(/\s+/g, " ");
+    console.warn(`  - [${tag}] PID=${p.pid} Name=${p.name} Cmd=${snippet}`);
+  }
+  if (conflicts.length > 0 && abortOnConflict) {
+    throw new Error(
+      `ABORTED: ${conflicts.length} active opencode/opencode-cli process(es) already running on or targeting this repo (PIDs: ${conflicts.map((p) => p.pid).join(", ")}). Stop them before retrying.`
+    );
+  }
+  return { ok: conflicts.length === 0, stray, conflicts };
+}
+
+function runCommandAsync(cmd, args, { cwd = REPO_ROOT, timeoutMs = 5 * 60 * 1000, useShell = false } = {}) {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    let settled = false;
+    let timedOut = false;
+    let stdout = "";
+    let stderr = "";
+    let spawnError = null;
+    let timeoutHandle = null;
+
+    const commandLine = useShell && process.platform === "win32"
+      ? `${cmd} ${args.map(quoteWinArg).join(" ")}`
+      : cmd;
+    const spawnArgs = useShell && process.platform === "win32" ? [] : args;
+
+    let child;
+    try {
+      child = spawn(commandLine, spawnArgs, {
+        cwd,
+        shell: useShell,
+        detached: process.platform !== "win32",
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+    } catch (err) {
+      const elapsedSec = ((Date.now() - started) / 1000).toFixed(1);
+      resolve({ status: 1, stdout: "", stderr: "", error: err, elapsedSec, timedOut: false });
+      return;
+    }
+
+    const childPid = child.pid;
+    activeChild = { child, pid: childPid };
+
+    const finish = (status, error = null) => {
+      if (settled) return;
+      settled = true;
+      if (timeoutHandle) {
+        clearTimeout(timeoutHandle);
+        timeoutHandle = null;
+      }
+      try {
+        if (timedOut || error || shuttingDown || (status !== 0 && process.platform === "win32")) {
+          if (childPid) killProcessTree(childPid);
+        }
+      } finally {
+        if (activeChild && activeChild.pid === childPid) {
+          activeChild = null;
+        }
+      }
+      const elapsedSec = ((Date.now() - started) / 1000).toFixed(1);
+      resolve({ status: status ?? (error ? 1 : 0), stdout, stderr, error, elapsedSec, timedOut });
+    };
+
+    const append = (chunk, isErr) => {
+      const text = chunk.toString("utf8");
+      if (isErr) {
+        if (stderr.length < MAX_CAPTURE_BYTES) stderr += text.slice(0, MAX_CAPTURE_BYTES - stderr.length);
+      } else if (stdout.length < MAX_CAPTURE_BYTES) {
+        stdout += text.slice(0, MAX_CAPTURE_BYTES - stdout.length);
+      }
+    };
+
+    if (child.stdout) child.stdout.on("data", (d) => append(d, false));
+    if (child.stderr) child.stderr.on("data", (d) => append(d, true));
+
+    if (timeoutMs > 0 && Number.isFinite(timeoutMs)) {
+      timeoutHandle = setTimeout(() => {
+        timedOut = true;
+        spawnError = Object.assign(new Error(`Command timed out after ${Math.round(timeoutMs / 1000)}s`), {
+          code: "ETIMEDOUT"
+        });
+        console.error(`[opencode] Timeout reached for PID=${childPid}; terminating process tree...`);
+        if (childPid) killProcessTree(childPid);
+      }, timeoutMs);
+    }
+
+    child.on("error", (err) => {
+      spawnError = err;
+      if (childPid) killProcessTree(childPid);
+      finish(1, err);
+    });
+
+    child.on("close", (code, signal) => {
+      const err = spawnError || (signal ? new Error(`Terminated by signal ${signal}`) : null);
+      finish(code ?? 1, err);
+    });
+  });
+}
+
+async function invokeOpenCodeWithFallback({ ticket, promptFile, triggerMessage, modelOrder, timeoutMs, label }) {
   const safeTitle = `${ticket} ${label}`.replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 60).trim();
   const attemptNotes = [];
 
   for (const model of modelOrder) {
+    if (shuttingDown) {
+      return { ok: false, model: null, output: "Interrupted by shutdown signal." };
+    }
     assertAllowedModel(model);
     console.log(`[opencode] Dispatching "${safeTitle}" via ${model}...`);
-    const r = runCommandCapture(
+    const r = await runCommandAsync(
       "opencode",
       ["run", "--auto", "--model", model, "--title", safeTitle, "--file", promptFile, triggerMessage],
       { timeoutMs, useShell: true }
     );
     const combined = [r.stdout, r.stderr, r.error ? String(r.error) : ""].filter(Boolean).join("\n");
-    const hitProviderIssue = PROVIDER_FALLBACK_RE.test(combined) || Boolean(r.error && r.error.code === "ETIMEDOUT");
+    const hitProviderIssue = r.timedOut || PROVIDER_FALLBACK_RE.test(combined) || Boolean(r.error && r.error.code === "ETIMEDOUT");
 
-    if (r.status === 0 && !r.error && !/(Error:\s*This model is not available|rate[\s_-]?limit|quota exceeded)/i.test(combined)) {
+    if (r.status === 0 && !r.error && !r.timedOut && !/(Error:\s*This model is not available|rate[\s_-]?limit|quota exceeded)/i.test(combined)) {
       console.log(`[opencode] ${model} exited 0 (${r.elapsedSec}s).`);
       return { ok: true, model, output: tailText(combined, 3000) };
     }
@@ -350,7 +590,7 @@ function writeSelfHealPrompt({ ticket, lab, failures, healRound }) {
   return filePath;
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.lab || !opts.ticket || !opts.promptFile) {
     console.error("Usage: node qa/run_opencode_free.mjs --lab <lab-id> --ticket <S1-XX> --prompt-file <os-temp-file> [--max-self-heal 2] [--model <free-model>] [--dry-run]");
@@ -374,6 +614,7 @@ function main() {
   const modelOrder = buildModelOrder(opts.model);
 
   if (opts.dryRun) {
+    const strayCheck = checkStrayOpenCodeProcesses({ abortOnConflict: false });
     console.log(JSON.stringify({
       ok: true,
       dry_run: true,
@@ -381,19 +622,34 @@ function main() {
       ticket: opts.ticket,
       prompt_file: resolvedPrompt,
       max_self_heal: opts.maxSelfHeal,
-      free_models: modelOrder
+      free_models: modelOrder,
+      stray_processes: strayCheck.stray.length,
+      conflicting_processes: strayCheck.conflicts.length
     }, null, 2));
     process.exit(0);
   }
 
-  const tempFiles = [];
+  checkStrayOpenCodeProcesses({ abortOnConflict: true });
+
+  const handleShutdown = (sig, exitCode) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.error(`\n[signal] Received ${sig}; killing OpenCode process tree...`);
+    cleanupActiveChild();
+    cleanupTempFiles();
+    process.exit(exitCode);
+  };
+  process.once("SIGINT", () => handleShutdown("SIGINT", 130));
+  process.once("SIGTERM", () => handleShutdown("SIGTERM", 143));
+
+  activeTempFiles = [];
   try {
     // Initial dispatch
     let activeModelOrder = [...modelOrder];
     const preHead = runCommandCapture("git", ["rev-parse", "HEAD"]).stdout.trim();
     const preVision = snapshotVisionReports();
     const preChecked = readBoardCheckedTickets();
-    const initialRun = invokeOpenCodeWithFallback({
+    const initialRun = await invokeOpenCodeWithFallback({
       ticket: opts.ticket,
       promptFile: resolvedPrompt,
       triggerMessage: `Read the attached task prompt file and execute ${opts.ticket} (${opts.lab}) strictly following AGENTS.md and .agents/workflows/code-lab.md. Stop at [R] and commit atomically.`,
@@ -436,12 +692,12 @@ function main() {
         failures,
         healRound: healRound + 1
       });
-      tempFiles.push(healPrompt);
+      activeTempFiles.push(healPrompt);
 
       const healPreHead = runCommandCapture("git", ["rev-parse", "HEAD"]).stdout.trim();
       const healPreVision = snapshotVisionReports();
       const healPreChecked = readBoardCheckedTickets();
-      const healRun = invokeOpenCodeWithFallback({
+      const healRun = await invokeOpenCodeWithFallback({
         ticket: opts.ticket,
         promptFile: healPrompt,
         triggerMessage: `Read the attached self-heal prompt and fix all failing checks for ${opts.ticket} (${opts.lab}). Ensure clean git status and [R] on SPRINT_BOARD.md.`,
@@ -459,18 +715,17 @@ function main() {
       activeModelOrder = [healRun.model, ...FREE_MODELS.filter((m) => m !== healRun.model)];
     }
   } finally {
-    for (const f of tempFiles) {
-      try { fs.unlinkSync(f); } catch { /* ignore */ }
-    }
+    cleanupActiveChild();
+    cleanupTempFiles();
   }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  try {
-    main();
-  } catch (err) {
+  main().catch((err) => {
+    cleanupActiveChild();
+    cleanupTempFiles();
     console.error(`[ERROR] ${err.message}`);
     process.exit(2);
-  }
+  });
 }
