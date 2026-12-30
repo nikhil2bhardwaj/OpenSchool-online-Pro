@@ -221,9 +221,9 @@ export function summarize(input = []) {
     values.mean = difference.mean;
     values.range = difference.range;
     items.push({
-      label: "Mean angle difference ?",
-      value: `${difference.mean.toFixed(1)}°`,
-      detail: `Range ${difference.range.toFixed(1)}° · ${difference.count} value${difference.count === 1 ? "" : "s"}`
+      label: "Mean angle difference Î”",
+      value: `${difference.mean.toFixed(1)}Â°`,
+      detail: `Range ${difference.range.toFixed(1)}Â° Â· ${difference.count} value${difference.count === 1 ? "" : "s"}`
     });
   }
   if (incidence) {
@@ -232,8 +232,8 @@ export function summarize(input = []) {
     values.range_angleIncidenceDeg = incidence.range;
     items.push({
       label: "Mean angle of incidence i",
-      value: `${incidence.mean.toFixed(1)}°`,
-      detail: `Range ${incidence.range.toFixed(1)}° · ${incidence.count} value${incidence.count === 1 ? "" : "s"}`
+      value: `${incidence.mean.toFixed(1)}Â°`,
+      detail: `Range ${incidence.range.toFixed(1)}Â° Â· ${incidence.count} value${incidence.count === 1 ? "" : "s"}`
     });
   }
   if (reflection) {
@@ -242,8 +242,8 @@ export function summarize(input = []) {
     values.range_angleReflectionDeg = reflection.range;
     items.push({
       label: "Mean angle of reflection r",
-      value: `${reflection.mean.toFixed(1)}°`,
-      detail: `Range ${reflection.range.toFixed(1)}° · ${reflection.count} value${reflection.count === 1 ? "" : "s"}`
+      value: `${reflection.mean.toFixed(1)}Â°`,
+      detail: `Range ${reflection.range.toFixed(1)}Â° Â· ${reflection.count} value${reflection.count === 1 ? "" : "s"}`
     });
   }
   if (intensity) {
@@ -252,7 +252,7 @@ export function summarize(input = []) {
     items.push({
       label: "Mean relative intensity",
       value: `${intensity.mean.toFixed(1)}%`,
-      detail: `Range ${intensity.range.toFixed(1)}% · ${intensity.count} value${intensity.count === 1 ? "" : "s"}`
+      detail: `Range ${intensity.range.toFixed(1)}% Â· ${intensity.count} value${intensity.count === 1 ? "" : "s"}`
     });
   }
   return { items, values };
