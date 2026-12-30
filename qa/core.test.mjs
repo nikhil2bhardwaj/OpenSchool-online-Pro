@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 import { linearRegression, niceDomain } from "../core/grapher.js";
 import { createTutorBridge, offlineViva, evaluateAnswer } from "../core/tutor_bridge.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("linear regression recovers a known analytical line", () => {
   const result = linearRegression([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 5 }, { x: 3, y: 7 }]);
@@ -272,4 +278,145 @@ test("store resets databasePromise on db.onversionchange so next call reopens", 
     dbs.at(-1)?.onversionchange?.();
     globalThis.indexedDB = prevIndexedDB;
   }
+});
+
+test("PWA manifest.webmanifest, local PNG icons, and HTML links are valid", () => {
+  const manifestPath = path.join(REPO_ROOT, "manifest.webmanifest");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.theme_color, "#0B0F14");
+  assert.equal(manifest.background_color, "#0B0F14");
+  assert.equal(manifest.start_url, "./index.html");
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+
+  const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, "image/png");
+    const abs = path.resolve(REPO_ROOT, icon.src.replace(/^\.\//, ""));
+    const buf = fs.readFileSync(abs);
+    assert.deepEqual(buf.subarray(0, 8), PNG_SIG, `${icon.src} must have valid PNG signature`);
+    const [w, h] = icon.sizes.split("x").map(Number);
+    assert.equal(buf.readUInt32BE(16), w, `${icon.src} IHDR width`);
+    assert.equal(buf.readUInt32BE(20), h, `${icon.src} IHDR height`);
+  }
+
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
+  assert.match(indexHtml, /rel="manifest"\s+href="\.\/manifest\.webmanifest"/);
+  assert.match(indexHtml, /name="theme-color"\s+content="#0B0F14"/);
+  assert.match(indexHtml, /rel="icon"/);
+  assert.match(indexHtml, /rel="apple-touch-icon"/);
+
+  const galleryHtml = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.html"), "utf8");
+  assert.match(galleryHtml, /rel="manifest"\s+href="\.\.\/manifest\.webmanifest"/);
+  assert.match(galleryHtml, /name="theme-color"\s+content="#0B0F14"/);
+
+  const galleryJs = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.js"), "utf8");
+  assert.match(galleryJs, /serviceWorker\.register\("\.\.\/sw\.js"/);
+});
+
+test("sw.js serves static assets cache-first, precaches manifest/icons, and prunes old caches", async () => {
+  const swCode = fs.readFileSync(path.join(REPO_ROOT, "sw.js"), "utf8");
+  const listeners = new Map();
+  const cacheStore = new Map();
+  const cacheNames = new Set(["openschool-runtime-v4"]);
+  let fetchCalled = 0;
+  let lastMatchOpts = null;
+
+  const mockCache = {
+    async addAll(list) {
+      for (const item of list) cacheStore.set(item, { body: `cached:${item}`, ok: true });
+    },
+    async match(req, opts) {
+      lastMatchOpts = opts || null;
+      const key = typeof req === "string" ? req : req.url;
+      if (cacheStore.has(key)) return cacheStore.get(key);
+      const u = new URL(key, "https://openschool.local/");
+      if (cacheStore.has(`.${u.pathname}`)) return cacheStore.get(`.${u.pathname}`);
+      if (opts?.ignoreSearch && u.pathname === "/index.html" && cacheStore.has("./index.html")) {
+        return cacheStore.get("./index.html");
+      }
+      return undefined;
+    },
+    async put(req, res) {
+      const key = typeof req === "string" ? req : req.url;
+      cacheStore.set(key, res);
+    }
+  };
+
+  const sandbox = {
+    URL,
+    Response: class MockResponse {
+      constructor(body, init = {}) {
+        this.body = body;
+        this.status = init.status ?? 200;
+        this.ok = this.status >= 200 && this.status < 300;
+        this.type = "basic";
+      }
+      clone() { return this; }
+    },
+    caches: {
+      async open(name) { cacheNames.add(name); return mockCache; },
+      async keys() { return [...cacheNames]; },
+      async delete(name) { return cacheNames.delete(name); },
+      match: (...args) => mockCache.match(...args)
+    },
+    fetch: () => {
+      fetchCalled += 1;
+      // Intentionally never resolve (simulates stalled network) — cache-first must not wait
+      return new Promise(() => {});
+    },
+    self: {
+      location: { origin: "https://openschool.local" },
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} }
+    }
+  };
+  vm.runInNewContext(swCode, sandbox, { filename: "sw.js" });
+
+  // Install precaches manifest, syllabus manifest, and icons
+  let installPromise;
+  listeners.get("install")({ waitUntil: (p) => { installPromise = p; } });
+  await installPromise;
+  for (const required of [
+    "./manifest.webmanifest",
+    "./docs/SYLLABUS_MANIFEST.json",
+    "./assets/icons/icon-192.png",
+    "./assets/icons/icon-512.png",
+    "./assets/icons/icon-maskable-512.png",
+    "./assets/icons/apple-touch-icon-180.png"
+  ]) {
+    assert.ok(cacheStore.has(required), `CORE_PRECACHE should include ${required}`);
+  }
+
+  // Activate prunes old cache v4 while keeping v5
+  let activatePromise;
+  listeners.get("activate")({ waitUntil: (p) => { activatePromise = p; } });
+  await activatePromise;
+  assert.equal(cacheNames.has("openschool-runtime-v4"), false);
+  assert.equal(cacheNames.has("openschool-runtime-v5"), true);
+
+  // Cache-first returns cached response immediately without waiting on hung fetch
+  let respondedWith;
+  let waitedInBackground = false;
+  listeners.get("fetch")({
+    request: { method: "GET", url: "https://openschool.local/core/app.js", mode: "cors" },
+    respondWith: (p) => { respondedWith = p; },
+    waitUntil: () => { waitedInBackground = true; }
+  });
+  const res = await respondedWith;
+  assert.equal(res.body, "cached:./core/app.js");
+  assert.equal(fetchCalled, 1);
+  assert.equal(waitedInBackground, true);
+
+  // Query-string navigation uses ignoreSearch: true for offline deep links
+  let navResponse;
+  listeners.get("fetch")({
+    request: { method: "GET", url: "https://openschool.local/index.html?lab=phy-12-meter-bridge", mode: "navigate" },
+    respondWith: (p) => { navResponse = p; },
+    waitUntil: () => {}
+  });
+  const navRes = await navResponse;
+  assert.equal(navRes.body, "cached:./index.html");
+  assert.equal(lastMatchOpts?.ignoreSearch, true);
 });

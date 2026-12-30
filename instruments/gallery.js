@@ -686,3 +686,7 @@ if (qaMode) {
 
 // Keep a lifecycle handle available to future shell integrations without starting Phase 2 labs.
 globalThis.instrumentGallery = { mounts, shell, qaMode };
+
+if (!qaMode && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+}

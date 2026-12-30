@@ -1,11 +1,17 @@
-// OpenSchool-online — offline-first service worker.
+// OpenSchool-online — cache-first offline service worker.
 // The application is a static, zero-dependency ES-module site. Precache every
-// runtime module and lab data file, not just files visited during this session,
-// so the hub, instrument gallery and any implemented lab work offline.
-const CACHE_NAME = "openschool-runtime-v4";
+// runtime module, manifest, icon, and implemented lab file so the hub,
+// instrument gallery, and any implemented lab work reliably offline.
+const CACHE_NAME = "openschool-runtime-v5";
 const CORE_PRECACHE = [
   "./",
   "./index.html",
+  "./manifest.webmanifest",
+  "./docs/SYLLABUS_MANIFEST.json",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/icons/icon-maskable-512.png",
+  "./assets/icons/apple-touch-icon-180.png",
   "./core/tokens.css",
   "./core/app.css",
   "./core/app.js",
@@ -101,37 +107,52 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function refreshCache(cache, request) {
+  try {
+    const response = await fetch(request);
+    if (response && response.ok && response.type === "basic") {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    return null;
+  }
+}
+
+async function cacheFirst(request, event) {
+  const cache = await caches.open(CACHE_NAME);
+  const isNav = request.mode === "navigate";
+  const cached = await cache.match(request, { ignoreSearch: isNav });
+
+  if (cached) {
+    // Stale-while-revalidate refresh in background without delaying cached response
+    const refreshPromise = refreshCache(cache, request);
+    if (event && typeof event.waitUntil === "function") {
+      event.waitUntil(refreshPromise);
+    }
+    return cached;
+  }
+
+  const live = await refreshCache(cache, request);
+  if (live) return live;
+
+  if (isNav) {
+    const fallback = await cache.match("./index.html");
+    if (fallback) return fallback;
+  }
+
+  return new Response("Offline: resource not cached yet.", {
+    status: 503,
+    statusText: "Offline",
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME)
-              .then((cache) => cache.put(request, copy))
-              .catch(() => {})
-          );
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          const fallback = await caches.match("./index.html");
-          if (fallback) return fallback;
-        }
-        return new Response("Offline: resource not cached yet.", {
-          status: 503,
-          statusText: "Offline",
-          headers: { "Content-Type": "text/plain; charset=utf-8" }
-        });
-      })
-  );
+  event.respondWith(cacheFirst(request, event));
 });
