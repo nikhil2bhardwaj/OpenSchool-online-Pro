@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "freeai/cheaperinference/beam-contributor",
   "instructions": [
     "AGENTS.md",
     "docs/DESIGN_SYSTEM.md",
