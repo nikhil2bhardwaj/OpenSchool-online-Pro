@@ -37,8 +37,12 @@ export function createHiDPICanvas({ width = 320, height = 180, label = "Simulati
   canvas.setAttribute("aria-label", label);
   canvas.width = Math.round(width * getDpr());
   canvas.height = Math.round(height * getDpr());
-  const resize = () => resizeCanvas(canvas, width, height);
-  resize();
+  const resize = (nextWidth, nextHeight) => resizeCanvas(
+    canvas,
+    nextWidth || canvas.clientWidth || width,
+    nextHeight || canvas.clientHeight || height
+  );
+  resize(width, height);
   return { canvas, resize };
 }
 

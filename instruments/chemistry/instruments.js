@@ -1,5 +1,5 @@
 import { rect, circle, line, path, text, svgRoot, group, clamp, linearTicks, instrumentTitle, formatNumber } from "../instrument_utils.js";
-import { prepareCanvasFrame } from "../../core/canvas_utils.js";
+import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../core/canvas_utils.js";
 import { buretteYForVolume, calculateBuretteGeometry, clampNumber, finiteNumber } from "../instrument_math.js";
 
 const MONO = "var(--font-mono)";
@@ -168,17 +168,14 @@ export function mountBunsenBurner(container, initialState = {}) {
   canvas.style.cssText = "display:block;width:100%;height:360px";
   host.append(canvas);
   container.append(host);
-  let animationFrame = 0;
-  let resizeObserver = null;
   let disposed = false;
-  let running = false;
-  let resumeAfterVisibility = false;
   let phase = 0;
-  function draw() {
+  function draw(targetCanvas = canvas, rawW, rawH, elapsedMs = 0) {
     if (disposed) return;
-    const cssWidth = Math.max(140, canvas.clientWidth || 720);
-    const cssHeight = Math.max(130, canvas.clientHeight || 360);
-    const { ctx } = prepareCanvasFrame(canvas, cssWidth, cssHeight);
+    phase = Number.isFinite(elapsedMs) ? (elapsedMs / 1000) * 4.8 : phase;
+    const cssWidth = Math.max(140, rawW || targetCanvas.clientWidth || 720);
+    const cssHeight = Math.max(130, rawH || targetCanvas.clientHeight || 360);
+    const { ctx } = prepareCanvasFrame(targetCanvas, cssWidth, cssHeight);
     // Draw in a fixed 360-unit-tall design space, scaled uniformly so the
     // burner reads cleanly both in the gallery and inside compact lab benches.
     const scale = cssHeight / 360;
@@ -254,66 +251,46 @@ export function mountBunsenBurner(container, initialState = {}) {
     ctx.fillText(state.flame ? `AIR OPENING ${Math.round(openness * 100)}% • ${openness > 0.5 ? "OXIDISING / BLUE" : "YELLOW SAFETY FLAME"}` : "FLAME OFF", cx, 30);
     ctx.restore();
   }
-  function animate() {
-    animationFrame = 0;
-    if (disposed || !running || document.hidden) return;
-    phase += 0.08;
-    draw();
-    if (state.flame && running) animationFrame = requestAnimationFrame(animate);
-  }
-  function start() {
-    if (running || disposed) return;
-    if (document.hidden) {
-      resumeAfterVisibility = true;
+  const lifecycle = withCanvasLifecycle(canvas, (target, w, h, elapsed) => {
+    if (!state.flame) {
+      draw(target, w, h, elapsed);
+      lifecycle.stop();
       return;
     }
-    running = true;
-    if (state.flame && !animationFrame) animationFrame = requestAnimationFrame(animate);
-    else draw();
+    draw(target, w, h, elapsed);
+  }, { animate: true });
+  const stopResizeObserver = observeCanvasResize(canvas, () => {
+    if (!disposed) lifecycle.resize();
+  });
+
+  function start() {
+    if (disposed) return;
+    if (state.flame) lifecycle.start();
+    else lifecycle.resize();
   }
   function stop() {
-    running = false;
-    resumeAfterVisibility = false;
-    if (animationFrame) cancelAnimationFrame(animationFrame);
-    animationFrame = 0;
+    lifecycle.stop();
   }
-  function onVisibilityChange() {
-    if (document.hidden) {
-      if (running) resumeAfterVisibility = true;
-      running = false;
-      if (animationFrame) cancelAnimationFrame(animationFrame);
-      animationFrame = 0;
-    } else if (resumeAfterVisibility && !disposed) {
-      resumeAfterVisibility = false;
-      start();
-    }
-  }
-  document.addEventListener("visibilitychange", onVisibilityChange);
   function render(patch = {}) {
     state = { ...state, ...patch };
     state.flame = state.flame !== false;
     state.airOpening = clampNumber(state.airOpening, 0, 1, 0);
     stop();
-    draw();
+    lifecycle.resize();
     if (state.flame) start();
     return state;
   }
   render();
-  if (typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(draw);
-    resizeObserver.observe(canvas);
-  }
   return {
     element: host,
     render,
-    resize: draw,
+    resize: () => lifecycle.resize(),
     start,
     stop,
     destroy() {
       disposed = true;
-      stop();
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      resizeObserver?.disconnect();
+      stopResizeObserver();
+      lifecycle.destroy();
       host.remove();
     },
     getState: () => ({ ...state })

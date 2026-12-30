@@ -12,7 +12,12 @@ export function formatNumber(value, digits = 2) {
   return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 }
 
-const HTML_TAGS = new Set(["div", "section", "span", "p", "h1", "h2", "h3", "button", "label", "output", "table", "thead", "tbody", "tr", "th", "td"]);
+// Note: "svg" intentionally stays outside HTML_TAGS so el("svg") uses createElementNS(SVG_NS, "svg").
+const HTML_TAGS = new Set([
+  "div", "section", "span", "p", "h1", "h2", "h3", "button", "label", "output",
+  "table", "thead", "tbody", "tr", "th", "td",
+  "canvas", "input", "select", "option", "a", "pre", "code"
+]);
 
 export function el(tag, attrs = {}, children = []) {
   const node = HTML_TAGS.has(tag)

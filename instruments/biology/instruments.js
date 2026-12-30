@@ -1,5 +1,5 @@
 import { rect, circle, line, path, text, svgRoot, clamp, instrumentTitle } from "../instrument_utils.js";
-import { prepareCanvasFrame } from "../../core/canvas_utils.js";
+import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../core/canvas_utils.js";
 import { calculateMicroscopeReading, calculateOsmometerRise, clampNumber, finiteNumber } from "../instrument_math.js";
 
 const MONO = "var(--font-mono)";
@@ -346,8 +346,6 @@ export function mountCompoundMicroscope(container, initialState = {}) {
   scope.append(canvas);
   host.append(scope);
   container.append(host);
-  let animationFrame = 0;
-  let resizeObserver = null;
   let disposed = false;
   let needsDraw = true;
 
@@ -516,14 +514,12 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     needsDraw = false;
   }
 
-  function scheduleConnectedDraw() {
-    cancelAnimationFrame(animationFrame);
-    // One layout-frame is enough; ResizeObserver handles subsequent size changes.
-    // No perpetual animation loop is needed while the specimen is in focus.
-    animationFrame = requestAnimationFrame(() => {
-      if (!disposed && canvas.isConnected && canvas.clientWidth > 0) draw();
-    });
-  }
+  const lifecycle = withCanvasLifecycle(canvas, () => {
+    if (!disposed && canvas.isConnected && canvas.clientWidth > 0) draw();
+  }, { animate: false });
+  const stopResizeObserver = observeCanvasResize(canvas, () => {
+    if (!disposed && canvas.isConnected && canvas.clientWidth > 0) lifecycle.resize();
+  });
 
   function render(patch = {}) {
     state = { ...state, ...patch };
@@ -549,26 +545,20 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     scope.append(microscopeSvg(state), canvas);
     canvas.style.cssText = MICROSCOPE_CANVAS_STYLE;
     needsDraw = true;
-    cancelAnimationFrame(animationFrame);
-    scheduleConnectedDraw();
+    lifecycle.stop();
+    lifecycle.start();
     return state;
   }
 
   render();
-  if (typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(() => {
-      if (canvas.isConnected && canvas.clientWidth > 0) draw();
-    });
-    resizeObserver.observe(canvas);
-  }
   return {
     element: host,
     render,
-    resize: draw,
+    resize: () => lifecycle.resize(),
     destroy() {
       disposed = true;
-      cancelAnimationFrame(animationFrame);
-      resizeObserver?.disconnect();
+      stopResizeObserver();
+      lifecycle.destroy();
       host.remove();
     },
     getState: () => ({ ...state })

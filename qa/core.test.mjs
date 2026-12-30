@@ -9,6 +9,8 @@ import { installPrintStyles, exportPracticalRecord, exportBatchPracticalRecords 
 import { createTutorBridge, offlineViva, evaluateAnswer, isOllamaEndpoint } from "../core/tutor_bridge.js";
 import * as audioMod from "../core/audio.js";
 import { mountShell } from "../core/shell.js";
+import { createHiDPICanvas } from "../core/canvas_utils.js";
+import { el, SVG_NS } from "../instruments/instrument_utils.js";
 import { validateBackup, importData, exportData, clearAllData, saveProgress } from "../core/store.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -345,6 +347,72 @@ test("app.js drives Curriculum Explorer from manifest with evidence-based comple
   assert.doesNotMatch(src, /\.cloneNode\(true\)/);
   assert.doesNotMatch(src, /const LABS = \[/);
   assert.doesNotMatch(src, /innerHTML/);
+});
+
+test("instrument_utils HTML_TAGS creates HTML elements cleanly while keeping svg in SVG_NS", () => {
+  const prevDocument = globalThis.document;
+  const calls = [];
+  const makeNode = (ns, tag) => ({
+    ns, tag, textContent: "", setAttribute() {}, append() {}
+  });
+  globalThis.document = {
+    createElement: (tag) => { calls.push(["html", tag]); return makeNode("html", tag); },
+    createElementNS: (ns, tag) => { calls.push([ns, tag]); return makeNode(ns, tag); }
+  };
+  try {
+    for (const tag of ["canvas", "input", "select", "option", "a", "pre", "code"]) {
+      const node = el(tag);
+      assert.equal(node.ns, "html", `${tag} should be created in HTML namespace`);
+    }
+    const svgNode = el("svg");
+    assert.equal(svgNode.ns, SVG_NS, "svg MUST remain in SVG namespace");
+  } finally {
+    globalThis.document = prevDocument;
+  }
+});
+
+test("createHiDPICanvas resize closure tracks live container size and instruments adopt shared lifecycle", () => {
+  const prevDocument = globalThis.document;
+  const prevWindow = globalThis.window;
+  globalThis.window = { devicePixelRatio: 2 };
+  const ctx = {
+    setTransform() {}, clearRect() {}, lineCap: "", lineJoin: ""
+  };
+  globalThis.document = {
+    createElement() {
+      return {
+        width: 0, height: 0, clientWidth: 320, clientHeight: 180,
+        setAttribute() {}, getContext: () => ctx
+      };
+    }
+  };
+  try {
+    const { canvas, resize } = createHiDPICanvas({ width: 320, height: 180 });
+    assert.equal(canvas.width, 640);
+    assert.equal(canvas.height, 360);
+
+    // Simulate responsive container growth
+    canvas.clientWidth = 500;
+    canvas.clientHeight = 250;
+    resize();
+    assert.equal(canvas.width, 1000);
+    assert.equal(canvas.height, 500);
+
+    // Explicit resize arguments take precedence
+    resize(400, 200);
+    assert.equal(canvas.width, 800);
+    assert.equal(canvas.height, 400);
+  } finally {
+    globalThis.document = prevDocument;
+    globalThis.window = prevWindow;
+  }
+
+  for (const rel of ["instruments/chemistry/instruments.js", "instruments/biology/instruments.js"]) {
+    const src = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert.match(src, /withCanvasLifecycle/, `${rel} should adopt withCanvasLifecycle`);
+    assert.match(src, /observeCanvasResize/, `${rel} should adopt observeCanvasResize`);
+    assert.doesNotMatch(src, /new ResizeObserver\(/, `${rel} should not hand-roll ResizeObserver`);
+  }
 });
 
 test("tutor bridge uses Ollama /api/chat and non-streaming payload", async () => {
