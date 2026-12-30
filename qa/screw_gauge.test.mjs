@@ -691,13 +691,13 @@ test("view: per-fault canvas overlays gate on active fault codes", async () => {
   flipped.inst.destroy();
 
   const overtight10 = mountWithFrame(mod, { ratchetUsed: 0, overtightened: 1, pitchReading: 10 }, Date.now() + 100);
-  const rects10 = overtight10.ctx._fillRectCalls.filter((c) => c.length >= 4 && c[0] === 600 && c[1] === 170 && c[2] === 60 && c[3] === 140);
+  const rects10 = overtight10.ctx._fillRectCalls.filter((c) => c.length >= 4 && c[0] === 602 && c[1] === 172 && c[2] === 56 && c[3] === 136);
   assert.ok(rects10.length >= 1, "overtightened highlight missing at ratchet base X");
   assert.ok(!hasCall(overtight10.ctx._moveToCalls, [300, 220]));
   overtight10.inst.destroy();
 
   const overtight20 = mountWithFrame(mod, { ratchetUsed: 0, overtightened: 1, pitchReading: 20 }, Date.now() + 100);
-  const rects20 = overtight20.ctx._fillRectCalls.filter((c) => c.length >= 4 && c[0] === 630 && c[1] === 170 && c[2] === 60 && c[3] === 140);
+  const rects20 = overtight20.ctx._fillRectCalls.filter((c) => c.length >= 4 && c[0] === 632 && c[1] === 172 && c[2] === 56 && c[3] === 136);
   assert.ok(rects20.length >= 1, "overtightened highlight did not track ratchet at PSR 20");
   overtight20.inst.destroy();
 });

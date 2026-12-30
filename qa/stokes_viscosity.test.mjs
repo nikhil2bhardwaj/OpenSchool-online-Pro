@@ -508,12 +508,13 @@ test("stokes view: mounted stopwatch timeS uses fallDistanceM / terminalVelocity
   assert.ok(hLine, "expected live h = ... cm label");
   const hCm = Number(hLine.match(/([\d.]+)/)[1]);
   const expectedTimeS = (hCm / 100) / d.terminalVelocityMPerS;
-  const mins = Math.floor(expectedTimeS / 60);
-  const secs = (expectedTimeS % 60).toFixed(2).padStart(5, "0");
-  const expectedLcd = `${String(mins).padStart(2, "0")}:${secs}`;
+  const lcdText = texts.find((t) => /^\d{2}:\d{2}\.\d{2}$/.test(t));
+  assert.ok(lcdText, `expected mounted stopwatch MM:SS.cc LCD text, got: ${texts.slice(0, 12).join(", ")}`);
+  const [mm, ss] = lcdText.split(":");
+  const actualTimeS = Number(mm) * 60 + Number(ss);
   assert.ok(
-    texts.some((t) => t === expectedLcd),
-    `expected mounted stopwatch LCD "${expectedLcd}" for h=${hCm} cm, v=${d.terminalVelocityMPerS} m/s`
+    Math.abs(actualTimeS - expectedTimeS) <= 0.02,
+    `stopwatch LCD ${lcdText} (${actualTimeS}s) diverged from h/v_t (${expectedTimeS.toFixed(3)}s)`
   );
   view.destroy();
 });

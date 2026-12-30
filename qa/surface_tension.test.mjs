@@ -75,6 +75,9 @@ if (typeof globalThis.document === "undefined") {
         ctx._fills = fills;
         ctx._strokes = strokes;
         ctx._arcs = arcs;
+        ctx._lineToCalls = [];
+        const origLineTo = ctx.lineTo.bind(ctx);
+        ctx.lineTo = (...a) => { ctx._lineToCalls.push(a); origLineTo(...a); };
         const origArc = ctx.arc.bind(ctx);
         ctx.arc = (...a) => { arcs.push(a); origArc(...a); };
         ctx._clipCalls = 0;

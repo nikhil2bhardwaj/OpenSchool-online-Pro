@@ -143,12 +143,16 @@ test("meter bridge view mounts 960x560 bench with 5 Bezier cables, live jockey/l
   }
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
+  const prevNode = globalThis.Node;
+  const prevHTMLEl = globalThis.HTMLElement;
   const prevPerf = globalThis.performance;
   const prevRaf = globalThis.requestAnimationFrame;
   const prevCancel = globalThis.cancelAnimationFrame;
   const prevRO = globalThis.ResizeObserver;
   const prevStyle = globalThis.getComputedStyle;
   let roDisc = 0, rafCanc = 0;
+  globalThis.Node = function () {};
+  globalThis.HTMLElement = function () {};
   globalThis.document = { createElement: makeEl, createElementNS: (_, t) => makeEl(t), createTextNode: (t) => ({ textContent: t }), head: { append() {}, appendChild() {} }, documentElement: { style: {} }, addEventListener() {}, removeEventListener() {}, hidden: false, querySelector: () => null, querySelectorAll: () => [] };
   globalThis.window = { devicePixelRatio: 1 };
   globalThis.performance = { now: () => 1000 };
@@ -182,8 +186,8 @@ test("meter bridge view mounts 960x560 bench with 5 Bezier cables, live jockey/l
     assert.equal((jockey._listeners.get("keydown") || []).length, 0, "jockey keydown leaked");
     assert.ok(rafCanc > 0 || roDisc > 0, "destroy should cancel rAF or disconnect RO");
   } finally {
-    globalThis.document = prevDoc; globalThis.window = prevWin; globalThis.performance = prevPerf;
-    globalThis.requestAnimationFrame = prevRaf; globalThis.cancelAnimationFrame = prevCancel;
+    globalThis.document = prevDoc; globalThis.window = prevWin; globalThis.Node = prevNode; globalThis.HTMLElement = prevHTMLEl;
+    globalThis.performance = prevPerf; globalThis.requestAnimationFrame = prevRaf; globalThis.cancelAnimationFrame = prevCancel;
     globalThis.ResizeObserver = prevRO; globalThis.getComputedStyle = prevStyle;
   }
 });
