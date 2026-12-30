@@ -22,9 +22,13 @@ const MAX_LEG_MM = CONSTANTS.SPHEROMETER_MAX_LEG_SPACING_MM.value;
  */
 function snapToStep(value, step) {
   if (!step || step <= 0) return value;
-  const factor = 10 ** Math.ceil(Math.log10(step)); // step's effective decimal precision
-  const r = Math.round(value / step) * step;
-  return r;
+  if (!Number.isFinite(value)) return value;
+  const q = value / step;
+  const r = q >= 0 ? Math.floor(q + 0.5) : Math.ceil(q - 0.5);
+  let out = r * step;
+  // normalize -0 to 0
+  if (out === 0) out = 0;
+  return out;
 }
 
 /**
@@ -90,7 +94,15 @@ export function step(state, action) {
   }
 
   if (action.type === "resetFaults") {
-    return { ...state, baseLevel: 1, backlash: 0, backlashCompensated: 1 };
+    const next = { ...state, baseLevel: 1, backlash: 0, backlashCompensated: 1 };
+    // clear invalid effective height fault without clobbering unrelated params
+    const h = Number.isFinite(state.height) ? state.height : BASE_DEFAULTS.height;
+    const z = Number.isFinite(state.flatGlassZeroMm) ? state.flatGlassZeroMm : BASE_DEFAULTS.flatGlassZeroMm;
+    const applied = Boolean(state.flatGlassZeroApplied);
+    if (applied && (h - z) <= 0) {
+      next.flatGlassZeroApplied = 0;
+    }
+    return next;
   }
 
   if (action.type === "set") {
@@ -98,10 +110,12 @@ export function step(state, action) {
     if (Object.hasOwn(NUMBER_BOUNDS, key)) {
       const bounds = NUMBER_BOUNDS[key];
       let nextValue = action.value;
-      if (typeof nextValue === "number") {
-        if (nextValue < bounds.min) nextValue = bounds.min;
-        if (nextValue > bounds.max) nextValue = bounds.max;
+      if (typeof nextValue !== "number" || !Number.isFinite(nextValue) || typeof nextValue === "boolean") {
+        // reject non-finite / non-numeric inputs; keep current state
+        return { ...state };
       }
+      if (nextValue < bounds.min) nextValue = bounds.min;
+      if (nextValue > bounds.max) nextValue = bounds.max;
       if (bounds.integer) nextValue = Math.round(nextValue);
       else if (bounds.step) nextValue = snapToStep(nextValue, bounds.step);
       nextValue = Math.round(nextValue * 1e6) / 1e6; // roundTo(6)
@@ -127,23 +141,44 @@ export function step(state, action) {
  * ------------------------------------------------------------------ */
 export function evaluate(state) {
   const input = state !== null && typeof state === "object" && !Array.isArray(state) ? state : {};
-  const legSpacingMm = input.legSpacing !== undefined ? input.legSpacing : BASE_DEFAULTS.legSpacing;
-  const heightMmRaw = input.height !== undefined ? input.height : BASE_DEFAULTS.height;
-  const heightMm = snapToStep(heightMmRaw, NUMBER_BOUNDS.height.step);
+  // clamp to NUMBER_BOUNDS with Number.isFinite fallback to defaults BEFORE computing
+  const rawLeg = input.legSpacing !== undefined ? input.legSpacing : BASE_DEFAULTS.legSpacing;
+  const legSpacingMm = Number.isFinite(rawLeg)
+    ? Math.min(NUMBER_BOUNDS.legSpacing.max, Math.max(NUMBER_BOUNDS.legSpacing.min, rawLeg))
+    : BASE_DEFAULTS.legSpacing;
+  // snap integer step
+  const legSpacingSnapped = NUMBER_BOUNDS.legSpacing.step ? snapToStep(legSpacingMm, NUMBER_BOUNDS.legSpacing.step) : legSpacingMm;
+
+  const rawHeight = input.height !== undefined ? input.height : BASE_DEFAULTS.height;
+  const heightClamped = Number.isFinite(rawHeight)
+    ? Math.min(NUMBER_BOUNDS.height.max, Math.max(NUMBER_BOUNDS.height.min, rawHeight))
+    : BASE_DEFAULTS.height;
+  const heightMm = snapToStep(heightClamped, NUMBER_BOUNDS.height.step);
+
   const baseLevel = input.baseLevel !== undefined ? Boolean(input.baseLevel) : true;
   const backlash = input.backlash !== undefined ? Boolean(input.backlash) : false;
   const backlashCompensated = input.backlashCompensated !== undefined ? Boolean(input.backlashCompensated) : true;
-  const flatGlassZeroMmRaw = input.flatGlassZeroMm !== undefined ? input.flatGlassZeroMm : BASE_DEFAULTS.flatGlassZeroMm;
-  const flatGlassZeroMm = snapToStep(flatGlassZeroMmRaw, NUMBER_BOUNDS.flatGlassZeroMm.step);
+
+  const rawZero = input.flatGlassZeroMm !== undefined ? input.flatGlassZeroMm : BASE_DEFAULTS.flatGlassZeroMm;
+  const zeroClamped = Number.isFinite(rawZero)
+    ? Math.min(NUMBER_BOUNDS.flatGlassZeroMm.max, Math.max(NUMBER_BOUNDS.flatGlassZeroMm.min, rawZero))
+    : BASE_DEFAULTS.flatGlassZeroMm;
+  const flatGlassZeroMm = snapToStep(zeroClamped, NUMBER_BOUNDS.flatGlassZeroMm.step);
+
   const flatGlassZeroApplied = input.flatGlassZeroApplied !== undefined ? Boolean(input.flatGlassZeroApplied) : false;
 
-  const effectiveHeightMm = flatGlassZeroApplied ? Math.max(0.01, heightMm - flatGlassZeroMm) : heightMm;
-  const safeH = effectiveHeightMm > 0 ? effectiveHeightMm : NUMBER_BOUNDS.height.min;
-  const legSpacingM = legSpacingMm / 1000;          // m
+  const effectiveHeightMm = flatGlassZeroApplied ? (heightMm - flatGlassZeroMm) : heightMm;
+
+  const invalidEffective = flatGlassZeroApplied && effectiveHeightMm <= 0;
+  const safeEffective = invalidEffective ? NUMBER_BOUNDS.height.min : (effectiveHeightMm > 0 ? effectiveHeightMm : NUMBER_BOUNDS.height.min);
+  const safeH = safeEffective;
+
+  const legSpacingM = legSpacingSnapped / 1000;          // m
   const heightM = safeH / 1000;                      // m
-  const radiusM = legSpacingM * legSpacingM / (6 * heightM) + heightM / 2; // m
-  const radiusMm = radiusM * 1000;                   // mm
-  const legTriangleAreaMm2 = (Math.sqrt(3) / 4) * legSpacingMm * legSpacingMm; // mm²
+  const radiusMmVal = safeH > 0 ? (legSpacingSnapped * legSpacingSnapped) / (6 * safeH) + safeH / 2 : 0;
+  const radiusMm = radiusMmVal;
+  const radiusM = radiusMm / 1000;
+  const legTriangleAreaMm2 = (Math.sqrt(3) / 4) * legSpacingSnapped * legSpacingSnapped; // mm²
 
   // derive PSR (full turns) and CSR (0..99) from height reading
   const totalDivisions = Math.round(heightMm / LC_MM);       // total thimble divisions
@@ -153,11 +188,12 @@ export function evaluate(state) {
   const faults = [];
   if (!baseLevel) faults.push({ code: "uneven_leg_base_plane", severity: "warning", message: "The three legs are not level on the spherical surface.", hint: "Level the spherometer base before reading h." });
   if (backlash && !backlashCompensated) faults.push({ code: "backlash_screw_play", severity: "warning", message: "Screw backlash was not compensated.", hint: "Rotate in one direction and compensate backlash before reading." });
+  if (invalidEffective) faults.push({ code: "invalid_effective_height", severity: "critical", message: "Effective sagitta height (h - zero) must be positive.", hint: "Adjust h or flat-glass zero so h - zero > 0." });
 
   const canLog = faults.length === 0;
   return Object.freeze({
-    legSpacing: Math.round(legSpacingMm),
-    legSpacingMm: Math.round(legSpacingMm * 100) / 100,
+    legSpacing: Math.round(legSpacingSnapped),
+    legSpacingMm: Math.round(legSpacingSnapped * 100) / 100,
     height: Math.round(heightMm * 1000) / 1000,
     heightMm: Math.round(heightMm * 100) / 100,
     baseLevel: baseLevel ? 1 : 0,

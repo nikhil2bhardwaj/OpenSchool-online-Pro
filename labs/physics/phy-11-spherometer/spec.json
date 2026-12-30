@@ -122,6 +122,12 @@
       "trigger_description": "The central screw has backlash that is not compensated.",
       "severity": "warning",
       "diagnostic_hint": "Rotate in one direction and compensate backlash before reading."
+    },
+    {
+      "code": "invalid_effective_height",
+      "trigger_description": "Effective sagitta height (h - flat-glass zero) is not positive.",
+      "severity": "critical",
+      "diagnostic_hint": "Adjust h or flat-glass zero so h - zero > 0."
     }
   ],
   "observation_table": {

@@ -84,6 +84,54 @@ test("summary handles persisted and legacy trials and empty input", () => {
   assert.equal(summarize([{ radiusMm: 100, heightMm: 5 }]).values.radiusMm, 100);
 });
 
+test("snapToStep symmetric half-away-from-zero on flatGlassZeroMm", () => {
+  // +0.05 -> +0.1, -0.05 -> -0.1 (step 0.01? use 0.1 step via height? test via evaluate clamp)
+  // Test through step set on flatGlassZeroMm with step 0.01: 0.005 -> 0.01, -0.005 -> -0.01
+  let state = createInitialState();
+  state = step(state, { type: "set", key: "flatGlassZeroMm", value: 0.005 });
+  assert.equal(state.flatGlassZeroMm, 0.01);
+  state = createInitialState();
+  state = step(state, { type: "set", key: "flatGlassZeroMm", value: -0.005 });
+  assert.equal(state.flatGlassZeroMm, -0.01);
+  // -0 normalized to 0
+  state = createInitialState();
+  state = step(state, { type: "set", key: "flatGlassZeroMm", value: -0 });
+  assert.equal(state.flatGlassZeroMm, 0);
+  assert.equal(Object.is(state.flatGlassZeroMm, -0), false);
+});
+
+test("step set rejects non-finite / non-numeric inputs", () => {
+  const base = createInitialState({ height: 5 });
+  for (const bad of [NaN, Infinity, -Infinity, null, "", "abc", true, false]) {
+    const next = step(base, { type: "set", key: "height", value: bad });
+    assert.equal(next.height, base.height, `rejected ${String(bad)}`);
+  }
+});
+
+test("evaluate clamps out-of-range legSpacing, height, flatGlassZeroMm", () => {
+  const d = evaluate(createInitialState({ legSpacing: 999, height: 999, flatGlassZeroMm: 999, flatGlassZeroApplied: 0 }));
+  assert.equal(d.legSpacingMm, 80);
+  assert.equal(d.heightMm, 10);
+  assert.equal(d.flatGlassZeroMm, 1);
+});
+
+test("invalid effective height fault triggers, blocks canLog, clears via resetFaults", () => {
+  const state = createInitialState({ height: 1, flatGlassZeroMm: 2, flatGlassZeroApplied: 1 });
+  const derived = evaluate(state);
+  assert.ok(derived.faults.some((f) => f.code === "invalid_effective_height"));
+  assert.equal(derived.canLog, false);
+  assert.ok(Number.isFinite(derived.radiusMm));
+  assert.ok(!Number.isNaN(derived.radiusMm));
+  const cleared = step(state, { type: "resetFaults" });
+  assert.equal(evaluate(cleared).faults.some((f) => f.code === "invalid_effective_height"), false);
+});
+
+test("evaluate({}) returns no faults", () => {
+  const d = evaluate({});
+  assert.deepEqual(d.faults, []);
+  assert.equal(d.canLog, true);
+});
+
 test("observation rows include every spec and graph key", async () => {
   const { readFile } = await import("node:fs/promises");
   const spec = JSON.parse(await readFile(new URL("./spec.json", import.meta.url), "utf8"));

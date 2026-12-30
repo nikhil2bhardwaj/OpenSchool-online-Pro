@@ -239,7 +239,8 @@
       ],
       "fault_modes": [
         "uneven_leg_base_plane",
-        "backlash_screw_play"
+        "backlash_screw_play",
+        "invalid_effective_height"
       ]
     },
     {
