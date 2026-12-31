@@ -53,19 +53,21 @@ function microscopeSvg(state) {
     line(520, 336, 580, 336, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
     text(`x/y stage: ${stageX.toFixed(1)}, ${stageY.toFixed(1)} mm`, 360, 498, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" })
   );
-  // interactive pan handle inside SVG
-  const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  handleG.setAttribute("transform", "translate(120, 470)");
-  const handleRect = rect(-18, -12, 36, 24, { rx: 6, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
-  handleRect.setAttribute("data-interactive-handle", "");
-  handleRect.setAttribute("tabindex", "0");
-  handleRect.setAttribute("role", "slider");
-  handleRect.setAttribute("aria-label", "Microscope field of view pan");
-  handleRect.setAttribute("aria-valuemin", "-10");
-  handleRect.setAttribute("aria-valuemax", "10");
-  handleRect.style.cursor = "grab";
-  handleG.append(handleRect, text("PAN", 0, 4, { fill: "var(--inst-ink)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }));
-  root.append(handleG);
+  // Attach stage pan handle directly to the brass stage fine-control knob on the arm (no floating pill).
+  const knobHandle = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  knobHandle.setAttribute("data-interactive-handle", "microscope-stage-knob");
+  knobHandle.setAttribute("tabindex", "0");
+  knobHandle.setAttribute("role", "slider");
+  knobHandle.setAttribute("aria-label", "Microscope field of view pan");
+  knobHandle.setAttribute("aria-valuemin", "-10");
+  knobHandle.setAttribute("aria-valuemax", "10");
+  knobHandle.setAttribute("aria-valuenow", stageX.toFixed(1));
+  knobHandle.style.cursor = "grab";
+  knobHandle.append(
+    circle(235, 305, 14, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 2 }),
+    circle(235, 305, 5, { fill: "var(--inst-bezel)" })
+  );
+  root.append(knobHandle);
   return root;
 }
 
@@ -492,10 +494,10 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     const barY = cy + radius + 8;
     const barX = cx - barLength / 2;
     const plateX = barX - 10;
-    const plateY = barY - 8;
-    const plateWidth = barLength + 20;
-    const plateHeight = 16;
-    ctx.fillStyle = "rgba(11,15,20,.78)";
+    const plateY = barY - 19;
+    const plateWidth = barLength + 24;
+    const plateHeight = 25;
+    ctx.fillStyle = "rgba(11,15,20,.86)";
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") ctx.roundRect(plateX, plateY, plateWidth, plateHeight, 6);
     else ctx.rect(plateX, plateY, plateWidth, plateHeight);
@@ -505,15 +507,15 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.beginPath();
     ctx.moveTo(barX, barY);
     ctx.lineTo(barX + barLength, barY);
-    ctx.moveTo(barX, barY - 4);
-    ctx.lineTo(barX, barY + 4);
-    ctx.moveTo(barX + barLength, barY - 4);
-    ctx.lineTo(barX + barLength, barY + 4);
+    ctx.moveTo(barX, barY - 3);
+    ctx.lineTo(barX, barY + 3);
+    ctx.moveTo(barX + barLength, barY - 3);
+    ctx.lineTo(barX + barLength, barY + 3);
     ctx.stroke();
     ctx.fillStyle = "#F0F4F8";
     ctx.font = "600 11px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${barMicrons} µm`, barX + barLength / 2, barY - 3);
+    ctx.fillText(`${barMicrons} µm`, barX + barLength / 2, barY - 6);
     ctx.fillStyle = "rgba(17,23,32,.96)";
     ctx.fillRect(0, height - 24, width, 24);
     ctx.fillStyle = "#A9B8CC";
@@ -684,8 +686,9 @@ export function mountSlidePrepTray(container, initialState = {}) {
     state.bubble = state.bubble === true;
     const color = stainColors[state.stain];
     const root = svgRoot("0 0 960 560", `Prepared microscope slide with ${state.stain} stain`);
-    root.append(
-      instrumentTitle("SLIDE PREP TRAY", "CLEAN GLASS • COVERSLIP • CONTROLLED STAINING"),
+    const trayG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    trayG.setAttribute("transform", "translate(120, 42)");
+    trayG.append(
       rect(95, 90, 530, 250, { rx: 18, fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel)", "stroke-width": 4 }),
       rect(120, 115, 480, 200, { rx: 10, fill: "#d8d2c5", stroke: "#a39b8c" }),
       rect(155, 145, 410, 135, { rx: 5, fill: "rgba(220,240,255,.22)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2, transform: "rotate(-4 360 212)" }),
@@ -693,20 +696,24 @@ export function mountSlidePrepTray(container, initialState = {}) {
       ...Array.from({ length: 7 }, (_, index) => rect(200 + index * 45, 180 + (index % 2) * 12, 32, 55, { rx: 12, fill: "none", stroke: color, "stroke-width": 2, opacity: 0.8, transform: "rotate(-4 360 212)" })),
       state.bubble ? circle(480, 195, 18, { fill: "rgba(255,255,255,.25)", stroke: "#fff", "stroke-width": 2 }) : null,
       path("M 120 365 L 600 365", { stroke: "var(--inst-brass)", "stroke-width": 2 }),
-      text(`${state.stain.toUpperCase()}  •  ${state.coverslip ? "COVERSLIP PLACED" : "COVERSLIP PENDING"}${state.bubble ? "  •  AIR BUBBLE" : ""}`, 360, 400, { fill: state.bubble ? "var(--accent-fault)" : "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      text(`${state.stain.toUpperCase()}  •  ${state.coverslip ? "COVERSLIP PLACED" : "COVERSLIP PENDING"}${state.bubble ? "  •  AIR BUBBLE" : ""}`, 360, 398, { fill: state.bubble ? "var(--accent-fault)" : "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
     );
-    // interactive handle for coverslip toggle
+    // Centered coverslip toggle pill directly below tray caption
     const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    handleG.setAttribute("transform", "translate(820, 280)");
-    const handleRect = rect(-24, -14, 48, 28, { rx: 8, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+    handleG.setAttribute("transform", "translate(480, 492)");
+    const handleRect = rect(-86, -16, 172, 32, { rx: 16, fill: state.coverslip ? "var(--inst-brass)" : "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 2 });
     handleRect.setAttribute("data-interactive-handle", "slide-tray-coverslip");
     handleRect.setAttribute("tabindex", "0");
     handleRect.setAttribute("role", "switch");
     handleRect.setAttribute("aria-label", "Toggle coverslip");
     handleRect.setAttribute("aria-checked", String(state.coverslip));
     handleRect.style.cursor = "pointer";
-    handleG.append(handleRect, text(state.coverslip ? "ON" : "OFF", 0, 4, { fill: "var(--inst-ink)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }));
-    root.append(handleG);
+    handleG.append(handleRect, text(state.coverslip ? "COVERSLIP: PLACED" : "COVERSLIP: OFF", 0, 5, { fill: state.coverslip ? "var(--inst-ink)" : "var(--text-primary)", "font-size": 11, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }));
+    root.append(
+      instrumentTitle("SLIDE PREP TRAY", "CLEAN GLASS • COVERSLIP • CONTROLLED STAINING"),
+      trayG,
+      handleG
+    );
 
     // wire toggle
     const toggle = () => render({ coverslip: !state.coverslip });
@@ -740,24 +747,35 @@ export function mountPotatoOsmometer(container, initialState = {}) {
     state.time = clampNumber(state.time, 0, 100000, 0);
     const rise = calculateOsmometerRise(state.solutionConcentration, state.time);
     state = { ...state, rise };
+    const liquidTopY = Math.max(118, 350 - rise * 1.5);
+    const liquidH = Math.max(12, 425 - liquidTopY);
     const root = svgRoot("0 0 960 560", `Potato osmometer with solution rise ${rise.toFixed(1)} millimetres`);
-    root.append(
-      instrumentTitle("POTATO OSMOTOMETER", "SEMI-PERMEABLE POTATO TUBER • OSMOTIC SOLUTION RISE"),
+    const bodyG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    bodyG.setAttribute("transform", "translate(120, 12)");
+    bodyG.append(
       rect(250, 70, 220, 25, { rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 2 }),
       path("M 275 95 L 275 390 Q 275 450 360 450 Q 445 450 445 390 L 445 95", { fill: "var(--inst-wood)", stroke: "#a27b5c", "stroke-width": 3 }),
       path("M 292 115 L 292 390 Q 292 430 360 430 Q 428 430 428 390 L 428 115 Z", { fill: "rgba(210,232,255,.15)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
-      rect(296, 350 - rise * 1.5, 128, rise * 1.5 + 75, { fill: "rgba(96,165,250,.55)" }),
-      path(`M 296 ${350 - rise * 1.5} Q 360 ${340 - rise * 1.5} 424 ${350 - rise * 1.5}`, { fill: "none", stroke: "#d9f2ff", "stroke-width": 2 }),
+      rect(296, liquidTopY, 128, liquidH, { fill: "rgba(96,165,250,.55)" }),
+      path(`M 296 ${liquidTopY} Q 360 ${liquidTopY - 10} 424 ${liquidTopY}`, { fill: "none", stroke: "#d9f2ff", "stroke-width": 2 }),
       line(250, 350, 470, 350, { stroke: "var(--accent-amber)", "stroke-width": 1, "stroke-dasharray": "4 4" }),
       text("INITIAL LEVEL", 240, 354, { fill: "var(--accent-amber)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
-      line(470, 350 - rise * 1.5, 510, 350 - rise * 1.5, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
-      text(`Δh = ${rise.toFixed(1)} mm`, 520, 350 - rise * 1.5, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO }),
-      text(`t = ${state.time.toFixed(0)} min  •  C = ${state.solutionConcentration.toFixed(2)} mol/L`, 360, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+      line(470, liquidTopY, 510, liquidTopY, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+      text(`Δh = ${rise.toFixed(1)} mm`, 520, liquidTopY + 4, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO })
     );
-    // interactive time handle
+    // Centered horizontal elapsed-time scrubber slider beneath osmometer
+    const trackX1 = 350;
+    const trackX2 = 610;
+    const trackY = 516;
+    const thumbX = trackX1 + (clampNumber(state.time, 0, 120, 0) / 120) * (trackX2 - trackX1);
     const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    handleG.setAttribute("transform", "translate(820, 260)");
-    const handleRect = rect(-24, -14, 48, 28, { rx: 8, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+    handleG.append(
+      text("ELAPSED TIME", trackX1 - 14, trackY + 4, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      rect(trackX1, trackY - 4, trackX2 - trackX1, 8, { rx: 4, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      line(trackX1, trackY, thumbX, trackY, { stroke: "var(--accent-primary)", "stroke-width": 4, "stroke-linecap": "round" }),
+      text(`${state.time.toFixed(0)} min • C = ${state.solutionConcentration.toFixed(2)} mol/L`, trackX2 + 14, trackY + 4, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO })
+    );
+    const handleRect = circle(thumbX, trackY, 11, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
     handleRect.setAttribute("data-interactive-handle", "osmometer-time");
     handleRect.setAttribute("tabindex", "0");
     handleRect.setAttribute("role", "slider");
@@ -766,8 +784,12 @@ export function mountPotatoOsmometer(container, initialState = {}) {
     handleRect.setAttribute("aria-valuemax", "120");
     handleRect.setAttribute("aria-valuenow", String(state.time));
     handleRect.style.cursor = "ew-resize";
-    handleG.append(handleRect, text("TIME", 0, 4, { fill: "var(--inst-ink)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }));
-    root.append(handleG);
+    handleG.append(handleRect);
+    root.append(
+      instrumentTitle("POTATO OSMOTOMETER", "SEMI-PERMEABLE POTATO TUBER • OSMOTIC SOLUTION RISE"),
+      bodyG,
+      handleG
+    );
 
     const adjustTime = (delta) => {
       const next = clampNumber(state.time + delta, 0, 120, 0);
