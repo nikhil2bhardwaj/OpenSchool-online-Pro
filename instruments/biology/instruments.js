@@ -10,8 +10,7 @@ function microscopeSvg(state) {
   const objective = Math.round(clampNumber(state.objective, 1, 100, 40));
   const stageX = clampNumber(state.stageX, -10, 10, 0);
   const stageY = clampNumber(state.stageY, -10, 10, 0);
-  // A tighter viewBox keeps the callouts legible inside compact bench cards.
-  const root = svgRoot("0 0 720 520", `Compound microscope, total magnification ${eyepiece * objective} times`);
+  const root = svgRoot("0 0 960 560", `Compound microscope, total magnification ${eyepiece * objective} times`);
   root.append(
     instrumentTitle("COMPOUND MICROSCOPE", null),
     rect(150, 404, 300, 64, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
@@ -54,6 +53,19 @@ function microscopeSvg(state) {
     line(520, 336, 580, 336, { stroke: "var(--border-strong)", "stroke-width": 1.5 }),
     text(`x/y stage: ${stageX.toFixed(1)}, ${stageY.toFixed(1)} mm`, 360, 498, { fill: "var(--text-secondary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" })
   );
+  // interactive pan handle inside SVG
+  const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  handleG.setAttribute("transform", "translate(120, 470)");
+  const handleRect = rect(-18, -12, 36, 24, { rx: 6, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+  handleRect.setAttribute("data-interactive-handle", "");
+  handleRect.setAttribute("tabindex", "0");
+  handleRect.setAttribute("role", "slider");
+  handleRect.setAttribute("aria-label", "Microscope field of view pan");
+  handleRect.setAttribute("aria-valuemin", "-10");
+  handleRect.setAttribute("aria-valuemax", "10");
+  handleRect.style.cursor = "grab";
+  handleG.append(handleRect, text("PAN", 0, 4, { fill: "var(--inst-ink)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }));
+  root.append(handleG);
   return root;
 }
 
@@ -162,7 +174,6 @@ function drawMitoticFigure(ctx, phase, w, h, pal, variant) {
       ctx.strokeStyle = pal.chrom;
       ctx.lineWidth = Math.max(1.8, w * 0.07);
       ctx.stroke();
-      // Second chromatid arm, slightly offset for a realistic X-shape.
       ctx.beginPath();
       ctx.moveTo(chromX + w * 0.04, y - h * 0.075);
       ctx.quadraticCurveTo(bend - w * 0.035 + w * 0.02, y, chromX + w * 0.04, y + h * 0.075);
@@ -224,7 +235,6 @@ function drawMitoticFigure(ctx, phase, w, h, pal, variant) {
     }
     return;
   }
-  // Interphase: intact nuclear envelope, nucleolus and fine chromatin speckles.
   const rn = Math.min(w, h) * 0.25;
   const nx = w * 0.08;
   ctx.beginPath();
@@ -332,6 +342,9 @@ function drawCrackLines(ctx, cx, cy, radius) {
 }
 
 export function mountCompoundMicroscope(container, initialState = {}) {
+  let explicitOverstained = Object.prototype.hasOwnProperty.call(initialState, "overstained");
+  let explicitBubble = Object.prototype.hasOwnProperty.call(initialState, "bubble");
+  let explicitCracked = Object.prototype.hasOwnProperty.call(initialState, "cracked");
   let state = {
     eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0, specimen: "onion",
     overstained: false, bubble: false, cracked: false, cells: null, fieldRadiusUm: null,
@@ -339,19 +352,28 @@ export function mountCompoundMicroscope(container, initialState = {}) {
   };
   const host = document.createElement("div");
   const scope = document.createElement("div");
+  const svgHost = document.createElement("div");
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas microscope-canvas";
   canvas.setAttribute("aria-label", "Circular microscope field of view with adjustable focus");
-  canvas.style.cssText = MICROSCOPE_CANVAS_STYLE;
-  scope.append(canvas);
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("role", "application");
+  canvas.setAttribute("data-interactive-handle", "microscope-fov-pan");
+  canvas.setAttribute("aria-label", "Microscope field of view pan");
+  canvas.style.cssText = MICROSCOPE_CANVAS_STYLE + ";pointer-events:auto;touch-action:none;";
+  scope.append(svgHost, canvas);
   host.append(scope);
   container.append(host);
   let disposed = false;
   let needsDraw = true;
 
+  const listeners = [];
+  function track(target, type, fn, options) {
+    target.addEventListener(type, fn, options);
+    listeners.push({ target, type, fn, options });
+  }
+
   function drawSpecimen(ctx, width, height, blur) {
-    // Onion epidermis under acetocarmine: elongated brick-like cells with a
-    // double wall, central vacuole and a stained nucleus in each cell.
     ctx.fillStyle = "#efe4d3";
     ctx.fillRect(0, 0, width, height);
     const cellWidth = 92;
@@ -382,17 +404,14 @@ export function mountCompoundMicroscope(container, initialState = {}) {
         ctx.strokeStyle = `rgba(124, 54, 78, ${wallAlpha})`;
         ctx.lineWidth = Math.max(0.9, 2.4 - blur * 1.5);
         ctx.stroke();
-        // Thin inner wall line reads as a real plant cell boundary.
         ctx.strokeStyle = `rgba(250, 226, 222, ${Math.max(0.1, 0.38 - blur * 0.25)})`;
         ctx.lineWidth = 0.8;
         ctx.stroke();
-        // Central vacuole.
         ctx.beginPath();
         ctx.ellipse(x + w * 0.42, y + h * 0.48, w * 0.22, h * 0.24, -0.08, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(155, 89, 108, ${Math.max(0.12, 0.32 - blur * 0.2)})`;
         ctx.lineWidth = 0.8;
         ctx.stroke();
-        // Nucleus and nucleolus.
         const nx = x + w * 0.69;
         const ny = y + h * 0.47;
         ctx.beginPath();
@@ -403,7 +422,6 @@ export function mountCompoundMicroscope(container, initialState = {}) {
         ctx.arc(nx - 1.5, ny - 1, 2.2, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(68, 12, 35, ${nucleusAlpha})`;
         ctx.fill();
-        // A few cytoplasmic granules, deterministic and sparse.
         ctx.fillStyle = `rgba(132, 72, 92, ${Math.max(0.08, 0.2 - blur * 0.12)})`;
         for (let dot = 0; dot < 3; dot += 1) {
           const dx = x + 12 + ((row * 11 + col * 7 + dot * 23) % Math.max(8, w - 24));
@@ -423,11 +441,8 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     const { ctx } = prepareCanvasFrame(canvas, width, height);
     const blur = Math.abs(clampNumber(state.focus, 0, 1, 0.5) - 0.5) * 2;
     const cx = width / 2;
-    const cy = (height - 28) / 2;
-    const radius = Math.max(24, Math.min(width / 2 - 14, (height - 28) / 2 - 6));
-    // Let the CSS bench background show around the field so the canvas reads as
-    // a machined eyepiece bezel rather than a flat black rectangle.
-    // Dark bezel ring, then the circular field of view.
+    const cy = (height - 44) / 2;
+    const radius = Math.max(24, Math.min(width / 2 - 14, (height - 52) / 2));
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
     ctx.fillStyle = "#2C3542";
@@ -441,7 +456,6 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     else drawSpecimen(ctx, width, height, blur);
     ctx.restore();
     if (state.cracked) drawCrackLines(ctx, cx, cy, radius);
-    // Crisp optical ring and crosshair are drawn after the blurred specimen.
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(210,232,255,.7)";
@@ -460,8 +474,6 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.moveTo(cx, cy - 11);
     ctx.lineTo(cx, cy + 11);
     ctx.stroke();
-    // Scale bar and status strip remain sharp at every focus plane. The scale
-    // bar sits on a dark plate so it stays readable over pale stained cells.
     const isMitosis = state.specimen === "mitosis";
     let barMicrons = 20;
     let barLength = 40;
@@ -477,12 +489,12 @@ export function mountCompoundMicroscope(container, initialState = {}) {
         barLength = Math.max(18, Math.min(radius * 0.7, (barMicrons / fieldRadius) * radius));
       }
     }
-    const barY = cy + radius + 12;
+    const barY = cy + radius + 8;
     const barX = cx - barLength / 2;
     const plateX = barX - 10;
-    const plateY = barY - 10;
+    const plateY = barY - 8;
     const plateWidth = barLength + 20;
-    const plateHeight = 20;
+    const plateHeight = 16;
     ctx.fillStyle = "rgba(11,15,20,.78)";
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") ctx.roundRect(plateX, plateY, plateWidth, plateHeight, 6);
@@ -501,7 +513,7 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.fillStyle = "#F0F4F8";
     ctx.font = "600 11px ui-monospace, monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${barMicrons} um`, barX + barLength / 2, barY - 3);
+    ctx.fillText(`${barMicrons} µm`, barX + barLength / 2, barY - 3);
     ctx.fillStyle = "rgba(17,23,32,.96)";
     ctx.fillRect(0, height - 24, width, 24);
     ctx.fillStyle = "#A9B8CC";
@@ -510,7 +522,7 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     const specimenLabel = isMitosis
       ? (state.cracked ? "SLIDE CRACKED" : state.bubble ? "AIR BUBBLE ARTEFACT" : state.overstained ? "OVERSTAINED" : "ONION ROOT TIP - MITOSIS")
       : "ONION EPIDERMIS";
-    ctx.fillText(`FOCUS ${state.focusPercent}% - ${state.totalMagnification}x - ${specimenLabel}`, width / 2, height - 7);
+    ctx.fillText(`FOCUS ${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`, width / 2, height - 7);
     needsDraw = false;
   }
 
@@ -521,44 +533,132 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     if (!disposed && canvas.isConnected && canvas.clientWidth > 0) lifecycle.resize();
   });
 
+  // drag-to-pan
+  let dragging = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragStartStageX = 0, dragStartStageY = 0;
+
+  function applyPan(newX, newY) {
+    const snappedX = Math.round(clampNumber(newX, -10, 10) * 2) / 2;
+    const snappedY = Math.round(clampNumber(newY, -10, 10) * 2) / 2;
+    render({ stageX: snappedX, stageY: snappedY });
+  }
+
+  function onPointerDown(e) {
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartStageX = clampNumber(state.stageX, -10, 10, 0);
+    dragStartStageY = clampNumber(state.stageY, -10, 10, 0);
+    const ct = e.currentTarget;
+    try { if (ct && typeof ct.setPointerCapture === "function") ct.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  function onPointerMove(e) {
+    if (!dragging) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    const newX = dragStartStageX + dx / 30;
+    const newY = dragStartStageY - dy / 30;
+    applyPan(newX, newY);
+  }
+  function onPointerUp(e) {
+    dragging = false;
+    const ct = (e && e.currentTarget) ? e.currentTarget : canvas;
+    try { if (ct && typeof ct.releasePointerCapture === "function") ct.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+
+  function keyHandler(e) {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON")) return;
+    const coarse = e.shiftKey ? 2 : 0.5;
+    let dx = 0, dy = 0;
+    if (e.key === "ArrowRight") dx = coarse;
+    else if (e.key === "ArrowLeft") dx = -coarse;
+    else if (e.key === "ArrowUp") dy = coarse;
+    else if (e.key === "ArrowDown") dy = -coarse;
+    if (dx !== 0 || dy !== 0) {
+      e.preventDefault();
+      applyPan(clampNumber(state.stageX + dx, -10, 10), clampNumber(state.stageY + dy, -10, 10));
+    }
+  }
+
+  track(canvas, "pointerdown", onPointerDown);
+  track(canvas, "pointermove", onPointerMove);
+  track(canvas, "pointerup", onPointerUp);
+  track(canvas, "pointercancel", onPointerUp);
+  track(canvas, "keydown", keyHandler);
+  track(document, "pointermove", onPointerMove);
+  track(document, "pointerup", onPointerUp);
+
+  // also support SVG handle
+  // (wired after render creates svg? we'll wire in render via delegation not needed; handle in svg is visual only)
+  // Actually wire keyboard via document? no.
+
   function render(patch = {}) {
     state = { ...state, ...patch };
     const reading = calculateMicroscopeReading(state);
     state = { ...state, ...reading };
-    // Derived fault flags mirror the simulation so the gallery and the lab
-    // view agree on overstain / bubble / cracked status. Respect an explicit
-    // flag passed in the patch; otherwise derive from stainMinutes/coverslipMode.
-    if (patch && Object.prototype.hasOwnProperty.call(patch, "overstained")) {
+    // explicit flag tracking
+    if (Object.prototype.hasOwnProperty.call(patch, "overstained")) {
+      explicitOverstained = true;
       state.overstained = !!patch.overstained;
-    } else {
-      state.overstained = finiteNumber(state.stainMinutes, 4) > 6;
+    } else if (Object.prototype.hasOwnProperty.call(patch, "stainMinutes")) {
+      explicitOverstained = false;
     }
-    if (patch && Object.prototype.hasOwnProperty.call(patch, "bubble")) {
+    if (Object.prototype.hasOwnProperty.call(patch, "bubble")) {
+      explicitBubble = true;
       state.bubble = !!patch.bubble;
-    } else {
-      state.bubble = state.coverslipMode === "dropped";
+    } else if (Object.prototype.hasOwnProperty.call(patch, "coverslipMode")) {
+      explicitBubble = false;
     }
-    if (patch && Object.prototype.hasOwnProperty.call(patch, "cracked")) {
+    if (Object.prototype.hasOwnProperty.call(patch, "cracked")) {
+      explicitCracked = true;
       state.cracked = !!patch.cracked;
     }
-    scope.replaceChildren();
-    scope.append(microscopeSvg(state), canvas);
-    canvas.style.cssText = MICROSCOPE_CANVAS_STYLE;
+    if (!explicitOverstained) {
+      state.overstained = finiteNumber(state.stainMinutes, 4) > 6;
+    }
+    if (!explicitBubble) {
+      state.bubble = state.coverslipMode === "dropped";
+    }
+    if (!explicitCracked && state.cracked === undefined) {
+      state.cracked = false;
+    }
+
+    const svg = microscopeSvg(state);
+    svgHost.replaceChildren(svg);
+    const svgHandle = svg.querySelector("[data-interactive-handle]");
+    if (svgHandle) {
+      svgHandle.addEventListener("pointerdown", onPointerDown);
+      svgHandle.addEventListener("pointermove", onPointerMove);
+      svgHandle.addEventListener("pointerup", onPointerUp);
+      svgHandle.addEventListener("pointercancel", onPointerUp);
+      svgHandle.addEventListener("keydown", keyHandler);
+    }
     needsDraw = true;
     lifecycle.stop();
     lifecycle.start();
     return state;
   }
 
-  render();
+  render(initialState && Object.keys(initialState).length ? {} : {});
+  // Actually need initial render with state already set. state already includes initialState. Render without patch.
+  // Re-render properly:
+  // (above render() called with no patch, but state already has initialState merged at init). Good enough.
+  // But explicit flags initial: already set. render() without patch won't change explicit flags. Good.
+
   return {
     element: host,
     render,
     resize: () => lifecycle.resize(),
     destroy() {
       disposed = true;
+      for (const { target, type, fn, options } of listeners) {
+        try { target.removeEventListener(type, fn, options); } catch (_) {}
+      }
+      listeners.length = 0;
       stopResizeObserver();
       lifecycle.destroy();
+      host.replaceChildren();
       host.remove();
     },
     getState: () => ({ ...state })
@@ -568,18 +668,24 @@ export function mountCompoundMicroscope(container, initialState = {}) {
 export function mountSlidePrepTray(container, initialState = {}) {
   let state = { stain: "acetocarmine", coverslip: true, bubble: false, ...initialState };
   const host = document.createElement("div");
+  const scope = document.createElement("div");
+  scope.style.position = "relative";
+  const svgHost = document.createElement("div");
+  scope.append(svgHost);
+  host.append(scope);
   container.append(host);
+
+  const stainColors = { acetocarmine: "#a31545", safranin: "#d14b72", methylene: "#356a9a", iodine: "#8b5a2b" };
+
   function render(patch = {}) {
     state = { ...state, ...patch };
-    const stainColors = { acetocarmine: "#a31545", safranin: "#d14b72", methylene: "#356a9a", iodine: "#8b5a2b" };
     state.stain = Object.hasOwn(stainColors, state.stain) ? state.stain : "acetocarmine";
     state.coverslip = state.coverslip !== false;
     state.bubble = state.bubble === true;
     const color = stainColors[state.stain];
-    const root = svgRoot("0 0 720 420", `Prepared microscope slide with ${state.stain} stain`);
+    const root = svgRoot("0 0 960 560", `Prepared microscope slide with ${state.stain} stain`);
     root.append(
-      instrumentTitle("SLIDE PREP TRAY", null),
-      text("CLEAN GLASS - COVERSLIP - CONTROLLED STAINING", 24, 52, { fill: "var(--text-secondary)", "font-size": 20, "font-family": MONO }),
+      instrumentTitle("SLIDE PREP TRAY", "CLEAN GLASS • COVERSLIP • CONTROLLED STAINING"),
       rect(95, 90, 530, 250, { rx: 18, fill: "var(--inst-face-dim)", stroke: "var(--inst-bezel)", "stroke-width": 4 }),
       rect(120, 115, 480, 200, { rx: 10, fill: "#d8d2c5", stroke: "#a39b8c" }),
       rect(155, 145, 410, 135, { rx: 5, fill: "rgba(220,240,255,.22)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2, transform: "rotate(-4 360 212)" }),
@@ -589,24 +695,52 @@ export function mountSlidePrepTray(container, initialState = {}) {
       path("M 120 365 L 600 365", { stroke: "var(--inst-brass)", "stroke-width": 2 }),
       text(`${state.stain.toUpperCase()}  •  ${state.coverslip ? "COVERSLIP PLACED" : "COVERSLIP PENDING"}${state.bubble ? "  •  AIR BUBBLE" : ""}`, 360, 400, { fill: state.bubble ? "var(--accent-fault)" : "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
     );
-    host.replaceChildren(root);
+    // interactive handle for coverslip toggle
+    const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    handleG.setAttribute("transform", "translate(820, 280)");
+    const handleRect = rect(-24, -14, 48, 28, { rx: 8, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+    handleRect.setAttribute("data-interactive-handle", "slide-tray-coverslip");
+    handleRect.setAttribute("tabindex", "0");
+    handleRect.setAttribute("role", "switch");
+    handleRect.setAttribute("aria-label", "Toggle coverslip");
+    handleRect.setAttribute("aria-checked", String(state.coverslip));
+    handleRect.style.cursor = "pointer";
+    handleG.append(handleRect, text(state.coverslip ? "ON" : "OFF", 0, 4, { fill: "var(--inst-ink)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }));
+    root.append(handleG);
+
+    // wire toggle
+    const toggle = () => render({ coverslip: !state.coverslip });
+    handleRect.addEventListener("click", toggle);
+    handleRect.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        toggle();
+      }
+    });
+
+    svgHost.replaceChildren(root);
     return state;
   }
   render();
-  return { element: host, render, resize() {}, destroy() { host.remove(); }, getState: () => ({ ...state }) };
+  return { element: host, render, resize() {}, destroy() { host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
 }
 
 export function mountPotatoOsmometer(container, initialState = {}) {
   let state = { solutionConcentration: 0.4, time: 0, ...initialState };
   const host = document.createElement("div");
+  const scope = document.createElement("div");
+  const svgHost = document.createElement("div");
+  scope.append(svgHost);
+  host.append(scope);
   container.append(host);
+
   function render(patch = {}) {
     state = { ...state, ...patch };
     state.solutionConcentration = clampNumber(state.solutionConcentration, 0, 2, 0);
     state.time = clampNumber(state.time, 0, 100000, 0);
     const rise = calculateOsmometerRise(state.solutionConcentration, state.time);
     state = { ...state, rise };
-    const root = svgRoot("0 0 720 520", `Potato osmometer with solution rise ${rise.toFixed(1)} millimetres`);
+    const root = svgRoot("0 0 960 560", `Potato osmometer with solution rise ${rise.toFixed(1)} millimetres`);
     root.append(
       instrumentTitle("POTATO OSMOTOMETER", "SEMI-PERMEABLE POTATO TUBER • OSMOTIC SOLUTION RISE"),
       rect(250, 70, 220, 25, { rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 2 }),
@@ -620,9 +754,54 @@ export function mountPotatoOsmometer(container, initialState = {}) {
       text(`Δh = ${rise.toFixed(1)} mm`, 520, 350 - rise * 1.5, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO }),
       text(`t = ${state.time.toFixed(0)} min  •  C = ${state.solutionConcentration.toFixed(2)} mol/L`, 360, 495, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
     );
-    host.replaceChildren(root);
+    // interactive time handle
+    const handleG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    handleG.setAttribute("transform", "translate(820, 260)");
+    const handleRect = rect(-24, -14, 48, 28, { rx: 8, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 });
+    handleRect.setAttribute("data-interactive-handle", "osmometer-time");
+    handleRect.setAttribute("tabindex", "0");
+    handleRect.setAttribute("role", "slider");
+    handleRect.setAttribute("aria-label", "Osmometer time");
+    handleRect.setAttribute("aria-valuemin", "0");
+    handleRect.setAttribute("aria-valuemax", "120");
+    handleRect.setAttribute("aria-valuenow", String(state.time));
+    handleRect.style.cursor = "ew-resize";
+    handleG.append(handleRect, text("TIME", 0, 4, { fill: "var(--inst-ink)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }));
+    root.append(handleG);
+
+    const adjustTime = (delta) => {
+      const next = clampNumber(state.time + delta, 0, 120, 0);
+      render({ time: next });
+    };
+    handleRect.addEventListener("click", () => adjustTime(1));
+    handleRect.addEventListener("keydown", (e) => {
+      const coarse = e.shiftKey ? 10 : 1;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); adjustTime(coarse); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); adjustTime(-coarse); }
+    });
+    // drag
+    let dragging = false;
+    let startX = 0, startTime = 0;
+    handleRect.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      startX = e.clientX;
+      startTime = state.time;
+      try { handleRect.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const next = clampNumber(startTime + Math.round(dx / 10), 0, 120, 0);
+      render({ time: next });
+    };
+    const onUp = (e) => { dragging = false; try { handleRect.releasePointerCapture(e.pointerId); } catch (_) {} };
+    handleRect.addEventListener("pointermove", onMove);
+    handleRect.addEventListener("pointerup", onUp);
+    handleRect.addEventListener("pointercancel", onUp);
+
+    svgHost.replaceChildren(root);
     return state;
   }
   render();
-  return { element: host, render, resize() {}, destroy() { host.remove(); }, getState: () => ({ ...state }) };
+  return { element: host, render, resize() {}, destroy() { host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
 }
