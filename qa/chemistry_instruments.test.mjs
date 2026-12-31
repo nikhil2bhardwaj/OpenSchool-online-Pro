@@ -473,3 +473,86 @@ test("S3-03 bunsen-burner clean lifecycle and canvas color spy", async () => {
   });
   assert.equal(bad.length, 0, `bad canvas color assignments: ${bad.join(", ")}`);
 });
+
+test("S3-07 5 new chemistry instruments mount 960x560, interact cleanly, and destroy()", async () => {
+  const { makeNode, allText, totalListeners } = createFakeDom();
+  let roDisconnects = 0;
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() { roDisconnects += 1; }
+  };
+  globalThis.requestAnimationFrame = () => 99;
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.window = { devicePixelRatio: 2 };
+  const origCreate = document.createElement;
+  const badColors = [];
+  document.createElement = (tag) => {
+    const n = origCreate(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      n.clientWidth = 960;
+      n.clientHeight = 560;
+      const ctx = {
+        lineWidth: 1, globalAlpha: 1,
+        setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+        beginPath() {}, rect() {}, arc() {}, clip() {}, moveTo() {}, lineTo() {},
+        fillRect() {}, stroke() {}, fill() {},
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} })
+      };
+      let _fs = "", _ss = "";
+      Object.defineProperty(ctx, "fillStyle", { get: () => _fs, set: (v) => { if (/^var\(/i.test(String(v))) badColors.push(String(v)); _fs = String(v); } });
+      Object.defineProperty(ctx, "strokeStyle", { get: () => _ss, set: (v) => { if (/^var\(/i.test(String(v))) badColors.push(String(v)); _ss = String(v); } });
+      n.getContext = () => ctx;
+    }
+    return n;
+  };
+
+  try {
+    const mod = await import("../instruments/chemistry/instruments.js");
+
+    // pHStripComparator
+    const ph = mod.mountpHStripComparator(makeNode("div"), { ph: 3 });
+    assert.equal(ph.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.match(allText(ph.element), /WEAK ACID/);
+    ph.element.querySelector("[data-interactive-handle]").dispatch("keydown", { key: "ArrowRight" });
+    assert.equal(ph.getState().ph, 3.5);
+    ph.destroy();
+    assert.equal(totalListeners(ph.element), 0);
+
+    // DigitalBalance
+    const bal = mod.mountDigitalBalance(makeNode("div"), { massG: 20 });
+    assert.equal(bal.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    bal.element.querySelector('[data-interactive-handle="balance-tare"]').dispatch("click");
+    assert.equal(bal.getState().tareOffsetG, 20);
+    assert.equal(bal.getState().displayG, 0);
+    bal.destroy();
+    assert.equal(totalListeners(bal.element), 0);
+
+    // ThermometerCalorimeter
+    const cal = mod.mountThermometerCalorimeter(makeNode("div"), { temperatureC: 35, initialTempC: 25 });
+    assert.equal(cal.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.ok(cal.element.querySelector("[data-loupe]"));
+    assert.ok(Math.abs(cal.getState().deltaTC - 10) < 1e-9);
+    cal.destroy();
+    assert.equal(totalListeners(cal.element), 0);
+
+    // ChromatographyJar
+    const ch = mod.mountChromatographyJar(makeNode("div"), { progress: 0.5 });
+    assert.equal(ch.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.match(allText(ch.element), /Rf=0\.55/);
+    ch.destroy();
+    assert.equal(totalListeners(ch.element), 0);
+
+    // BeakerCrossRig
+    const bk = mod.mountBeakerCrossRig(makeNode("div"), { turbidity: 0.95, elapsedS: 20 });
+    assert.equal(bk.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.match(allText(bk.element), /CROSS DISAPPEARED/);
+    bk.destroy();
+    assert.equal(totalListeners(bk.element), 0);
+
+    assert.deepEqual(badColors, [], "Canvas must never receive raw var(--...)");
+    assert.ok(roDisconnects >= 3, "Canvas mounts must disconnect ResizeObservers on destroy()");
+  } finally {
+    document.createElement = origCreate;
+  }
+});

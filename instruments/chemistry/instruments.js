@@ -103,6 +103,32 @@ function roundToStep(value, step) {
   return Math.round((Number(value) || 0) * inv) / inv;
 }
 
+function bindSliderHandle(bag, drag, handle, getSvg, { onDrag, onKeyStep, step = 1, coarseStep = step * 5 }) {
+  if (!handle) return;
+  bag.on(handle, "pointerdown", (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault?.();
+    drag.start({ handle, getSvg, onDrag, event: e });
+  });
+  bag.on(handle, "keydown", (e) => {
+    if (!onKeyStep) return;
+    const amount = e.shiftKey ? coarseStep : step;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault?.();
+      onKeyStep(amount);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault?.();
+      onKeyStep(-amount);
+    } else if (e.key === "Home") {
+      e.preventDefault?.();
+      onKeyStep("min");
+    } else if (e.key === "End") {
+      e.preventDefault?.();
+      onKeyStep("max");
+    }
+  });
+}
+
 function createHost(container) {
   const host = document.createElement("div");
   host.className = "instrument-mount";
@@ -1412,6 +1438,718 @@ export function mountBunsenBurner(container, initialState = {}) {
       bag.clear();
       lifecycle.destroy();
       stopResize();
+      host.remove();
+    },
+    getState: () => ({ ...state })
+  };
+}
+
+// =========================================================================
+// S3-07: Missing Chemistry Instruments (5)
+// =========================================================================
+
+const PH_SWATCHES = [
+  "#b71c1c", "#d32f2f", "#e64a19", "#f57c00", "#fbc02d",
+  "#cddc39", "#7cb342", "#2e7d32", "#00897b", "#00acc1",
+  "#1e88e5", "#3949ab", "#5e35b1", "#6a1b9a", "#4a148c"
+];
+
+function classifyPh(ph) {
+  if (ph < 3) return "STRONG ACID";
+  if (ph < 6.5) return "WEAK ACID";
+  if (ph <= 7.5) return "NEUTRAL";
+  if (ph <= 11) return "WEAK BASE";
+  return "STRONG BASE";
+}
+
+function phColorFor(ph) {
+  const clamped = clampNumber(ph, 0, 14, 7);
+  const idx = Math.round(clamped);
+  return PH_SWATCHES[clamp(idx, 0, 14)];
+}
+
+export function mountpHStripComparator(container, initialState = {}) {
+  let state = { ph: 7, sampleLabel: "Unknown Solution", ...initialState };
+  const host = createHost(container);
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.ph = roundToStep(clampNumber(state.ph, 0, 14, 7), 0.5);
+    const swatchColor = phColorFor(state.ph);
+    const kind = classifyPh(state.ph);
+    const root = styleSvg(svgRoot(VIEWBOX, `pH strip comparator reading pH ${state.ph.toFixed(1)} (${kind})`));
+    currentSvg = root;
+
+    const stripX = 110;
+    const swW = 46;
+    const swGap = 4;
+    const totalW = 15 * swW + 14 * swGap;
+    const startX = (960 - totalW) / 2;
+    const pointerX = startX + (state.ph / 14) * (totalW - swW) + swW / 2;
+
+    const swatches = PH_SWATCHES.map((col, idx) => {
+      const sx = startX + idx * (swW + swGap);
+      const isSelected = Math.round(state.ph) === idx;
+      return group({}, [
+        rect(sx, 286, swW, 92, {
+          rx: 5,
+          fill: col,
+          stroke: isSelected ? "var(--inst-face)" : "var(--inst-bezel)",
+          "stroke-width": isSelected ? 3.5 : 1.2
+        }),
+        text(String(idx), sx + swW / 2, 404, {
+          fill: isSelected ? "var(--accent-primary)" : "var(--text-secondary)",
+          "font-size": 12,
+          "font-weight": isSelected ? 700 : 500,
+          "font-family": MONO,
+          "text-anchor": "middle"
+        })
+      ]);
+    });
+
+    const handleG = group({
+      "data-interactive-handle": "ph-selector",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "pH comparator value",
+      "aria-valuemin": "0",
+      "aria-valuemax": "14",
+      "aria-valuenow": state.ph.toFixed(1),
+      style: "cursor: ew-resize;"
+    }, [
+      rect(pointerX - 24, 154, 48, 114, { rx: 6, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      rect(pointerX - 20, 214, 40, 50, { rx: 4, fill: swatchColor, stroke: "var(--inst-bezel)", "stroke-width": 1.2, "data-ph-strip": "true" }),
+      path(`M ${pointerX - 8} 274 L ${pointerX + 8} 274 L ${pointerX} 285 Z`, { fill: "var(--accent-amber)" })
+    ]);
+
+    const setPh = (next) => {
+      const snapped = roundToStep(clampNumber(next, 0, 14, 7), 0.5);
+      if (Math.abs(snapped - state.ph) < 1e-9) return;
+      render({ ph: snapped });
+    };
+
+    bindSliderHandle(bag, drag, handleG, () => currentSvg, {
+      step: 0.5,
+      coarseStep: 1,
+      onDrag(pt) {
+        const frac = clamp((pt.x - (startX + swW / 2)) / (totalW - swW), 0, 1);
+        setPh(frac * 14);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setPh(0);
+        else if (delta === "max") setPh(14);
+        else setPh(state.ph + delta);
+      }
+    });
+
+    root.append(
+      instrumentTitle("pH STRIP COMPARATOR", "UNIVERSAL INDICATOR • pH 0–14 COLOR CHART"),
+      rect(65, 66, 830, 52, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`pH = ${state.ph.toFixed(1)}   •   ${kind}   •   ${String(state.sampleLabel || "Sample")}`, 480, 98, {
+        fill: "var(--accent-primary)", "font-size": 15, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      rect(startX - 18, 270, totalW + 36, 152, { rx: 12, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      ...swatches,
+      handleG,
+      line(stripX, 464, 960 - stripX, 464, { stroke: "var(--border-subtle)", "stroke-width": 1.5 }),
+      text("ACIDIC (0–6)", 190, 492, { fill: "var(--accent-fault)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text("NEUTRAL (7)", 480, 492, { fill: "var(--accent-success)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text("BASIC (8–14)", 770, 492, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text("Drag dipped strip or use ←/→ to match color chart", 480, 526, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize() {},
+    destroy() { drag.destroy(); bag.clear(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountDigitalBalance(container, initialState = {}) {
+  let state = { massG: 12.45, tareOffsetG: 0, maxCapacityG: 500, ...initialState };
+  const host = createHost(container);
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.maxCapacityG = clampNumber(state.maxCapacityG, 10, 2000, 500);
+    state.massG = clampNumber(state.massG, 0, state.maxCapacityG, 0);
+    state.tareOffsetG = clampNumber(state.tareOffsetG, 0, state.maxCapacityG, 0);
+    const displayG = state.massG - state.tareOffsetG;
+    const overload = state.massG >= state.maxCapacityG - 1e-6;
+    const panDrop = clamp((state.massG / state.maxCapacityG) * 14, 0, 14);
+    state = { ...state, displayG };
+
+    const root = styleSvg(svgRoot(VIEWBOX, `Digital balance reading ${displayG.toFixed(3)} grams`));
+    currentSvg = root;
+
+    const massHandle = group({
+      "data-interactive-handle": "balance-mass",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Sample mass on pan",
+      "aria-valuemin": "0",
+      "aria-valuemax": String(state.maxCapacityG),
+      "aria-valuenow": state.massG.toFixed(2),
+      style: "cursor: ns-resize;"
+    }, [
+      rect(348, 178 + panDrop, 264, 18, { rx: 8, fill: "var(--inst-bezel-light)", stroke: "var(--inst-face)", "stroke-width": 1.6 }),
+      rect(462, 196 + panDrop, 36, 36 - panDrop, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.5 }),
+      state.massG > 0.01 ? rect(430, 134 + panDrop, 100, 44, { rx: 8, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }) : null,
+      state.massG > 0.01 ? text(`${state.massG.toFixed(2)} g`, 480, 162 + panDrop, { fill: "var(--inst-ink)", "font-size": 13, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }) : null
+    ]);
+
+    const tareBtn = group({
+      "data-interactive-handle": "balance-tare",
+      tabindex: "0",
+      role: "button",
+      "aria-label": "Tare balance",
+      style: "cursor: pointer;"
+    }, [
+      rect(606, 314, 102, 46, { rx: 10, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+      text("TARE", 657, 343, { fill: "var(--inst-ink)", "font-size": 14, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" })
+    ]);
+
+    const setMass = (next) => {
+      const clamped = roundToStep(clampNumber(next, 0, state.maxCapacityG, 0), 0.05);
+      if (Math.abs(clamped - state.massG) < 1e-9) return;
+      render({ massG: clamped });
+    };
+
+    bindSliderHandle(bag, drag, massHandle, () => currentSvg, {
+      step: 0.5,
+      coarseStep: 5,
+      onDrag(pt, meta) {
+        setMass(state.massG + meta.deltaY * 0.4);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setMass(0);
+        else if (delta === "max") setMass(state.maxCapacityG);
+        else setMass(state.massG + delta);
+      }
+    });
+
+    bag.on(tareBtn, "click", () => render({ tareOffsetG: state.massG }));
+    bag.on(tareBtn, "keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault?.();
+        render({ tareOffsetG: state.massG });
+      }
+    });
+
+    root.append(
+      instrumentTitle("DIGITAL BALANCE", `ANALYTICAL PAN BALANCE • 0–${state.maxCapacityG} g (0.001 g)`),
+      // Bench surface
+      rect(100, 444, 760, 28, { rx: 8, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      // Balance feet
+      rect(226, 428, 44, 16, { rx: 4, fill: "var(--inst-bezel)" }),
+      rect(690, 428, 44, 16, { rx: 4, fill: "var(--inst-bezel)" }),
+      // Main chassis
+      rect(200, 232, 560, 198, { rx: 24, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2.5 }),
+      // LCD readout screen
+      rect(246, 286, 332, 102, { rx: 12, fill: "var(--bg-app)", stroke: "var(--border-strong)", "stroke-width": 2 }),
+      text(state.tareOffsetG > 0 ? "NET • TARE ACTIVE" : "GROSS MASS", 268, 314, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO }),
+      text(overload ? "MAX LOAD" : `${displayG.toFixed(3)} g`, 554, 362, {
+        fill: overload ? "var(--accent-fault)" : "var(--accent-primary)",
+        "font-size": 36, "font-weight": 700, "font-family": MONO, "text-anchor": "end", class: "telemetry"
+      }),
+      massHandle,
+      tareBtn,
+      text(`TARE OFFSET: ${state.tareOffsetG.toFixed(3)} g`, 480, 514, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize() {},
+    destroy() { drag.destroy(); bag.clear(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountThermometerCalorimeter(container, initialState = {}) {
+  let state = { temperatureC: 28.5, initialTempC: 25.0, massG: 100, specificHeatJGC: 4.184, ...initialState };
+  const host = createHost(container);
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas calorimeter-canvas";
+  canvas.setAttribute("aria-label", "Calorimeter liquid thermal shimmer");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const drawCanvas = (targetCanvas = canvas, rawW, rawH, elapsedMs = 0) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || targetCanvas.clientWidth || 960);
+    const cssH = Math.max(70, rawH || targetCanvas.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(targetCanvas, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    ctx.beginPath();
+    ctx.rect(286, 260, 188, 166);
+    ctx.clip();
+    const dT = Math.abs(state.temperatureC - state.initialTempC);
+    const col = getCssVar(state.temperatureC >= state.initialTempC ? "--accent-amber" : "--accent-primary", "#38bdf8");
+    const t = (elapsedMs || 0) / 1000;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = clamp(0.18 + dT * 0.015, 0.15, 0.55);
+    for (let i = 0; i < 4; i += 1) {
+      const bx = 316 + i * 44;
+      ctx.beginPath();
+      for (let y = 418; y >= 270; y -= 12) {
+        const wave = Math.sin(y * 0.07 - t * 3 + i * 1.4) * (2 + Math.min(5, dT * 0.2));
+        if (y === 418) ctx.moveTo(bx + wave, y);
+        else ctx.lineTo(bx + wave, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h, e) => drawCanvas(t, w, h, e), { animate: true });
+  const stopResize = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.temperatureC = clampNumber(state.temperatureC, -10, 110, 25);
+    state.initialTempC = clampNumber(state.initialTempC, -10, 110, 25);
+    state.massG = clampNumber(state.massG, 1, 2000, 100);
+    state.specificHeatJGC = clampNumber(state.specificHeatJGC, 0.1, 10, 4.184);
+    const deltaTC = state.temperatureC - state.initialTempC;
+    const heatJ = state.massG * state.specificHeatJGC * deltaTC;
+    state = { ...state, deltaTC, heatJ };
+
+    const bulbFrac = (state.temperatureC + 10) / 120;
+    const mercuryTop = lerp(374, 150, bulbFrac);
+    const thermX = 380;
+    const lcx = 740;
+    const lcy = 280;
+    const loupeR = 68;
+    const clipId = `cal-loupe-${++instanceCounter}`;
+
+    const tempHandle = group({
+      "data-interactive-handle": "calorimeter-temp",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Calorimeter temperature",
+      "aria-valuemin": "-10",
+      "aria-valuemax": "110",
+      "aria-valuenow": state.temperatureC.toFixed(1),
+      style: "cursor: ns-resize;"
+    }, [
+      rect(thermX - 7, 134, 14, 248, { rx: 7, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      circle(thermX, 386, 13, { fill: "var(--accent-fault)", stroke: "var(--inst-glass-stroke)", "stroke-width": 1.8 }),
+      rect(thermX - 3.5, mercuryTop, 7, 386 - mercuryTop, { rx: 3, fill: "var(--accent-fault)" })
+    ]);
+
+    const setTemp = (next) => {
+      const snapped = roundToStep(clampNumber(next, -10, 110, 25), 0.5);
+      if (Math.abs(snapped - state.temperatureC) < 1e-9) return;
+      render({ temperatureC: snapped });
+    };
+
+    bindSliderHandle(bag, drag, tempHandle, () => currentSvg, {
+      step: 0.5,
+      coarseStep: 5,
+      onDrag(pt) {
+        const frac = clamp((374 - pt.y) / (374 - 150), 0, 1);
+        setTemp(-10 + frac * 120);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setTemp(-10);
+        else if (delta === "max") setTemp(110);
+        else setTemp(state.temperatureC + delta);
+      }
+    });
+
+    const loupeTicks = [];
+    for (let t = Math.ceil((state.temperatureC - 12) / 2) * 2; t <= state.temperatureC + 12; t += 2) {
+      if (t < -10 || t > 110) continue;
+      const ly = lcy - (t - state.temperatureC) * 5;
+      if (Math.abs(ly - lcy) > loupeR - 8) continue;
+      const major = t % 10 === 0;
+      loupeTicks.push(line(lcx - 14, ly, major ? lcx - 32 : lcx - 24, ly, { stroke: "var(--inst-ink)", "stroke-width": major ? 1.8 : 1 }));
+      if (major) loupeTicks.push(text(String(t), lcx - 36, ly + 4, { fill: "var(--inst-ink)", "font-size": 10, "font-family": MONO, "text-anchor": "end" }));
+    }
+
+    const loupeG = group({
+      "data-loupe": "calorimeter-thermometer",
+      "data-loupe-value": state.temperatureC.toFixed(1)
+    }, [
+      el("defs", {}, [el("clipPath", { id: clipId }, [circle(lcx, lcy, loupeR)])]),
+      circle(lcx, lcy, loupeR, { fill: "var(--inst-face)", stroke: "var(--inst-bezel)", "stroke-width": 4.5 }),
+      group({ "clip-path": `url(#${clipId})` }, [
+        rect(lcx - 6, lcy - loupeR, 12, loupeR * 2, { fill: "var(--border-subtle)", opacity: 0.3 }),
+        rect(lcx - 4, lcy, 8, loupeR, { fill: "var(--accent-fault)" }),
+        ...loupeTicks
+      ]),
+      line(lcx - 56, lcy, lcx + 56, lcy, { stroke: "var(--accent-amber)", "stroke-width": 1.6, "stroke-dasharray": "4 3" }),
+      rect(lcx - 44, lcy + 26, 88, 22, { rx: 6, fill: "var(--bg-app)", stroke: "var(--border-strong)" }),
+      text(`${state.temperatureC.toFixed(1)} °C`, lcx, lcy + 41, { fill: "var(--accent-primary)", "font-size": 11, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" })
+    ]);
+
+    const root = styleSvg(svgRoot(VIEWBOX, `Calorimeter thermometer reading ${state.temperatureC.toFixed(1)} degrees Celsius`));
+    currentSvg = root;
+    root.append(
+      instrumentTitle("THERMOMETER & CALORIMETER", "INSULATED CUP • q = m c ΔT"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`T = ${state.temperatureC.toFixed(1)} °C   •   ΔT = ${deltaTC >= 0 ? "+" : ""}${deltaTC.toFixed(1)} °C   •   q = ${heatJ >= 0 ? "+" : ""}${(heatJ / 1000).toFixed(2)} kJ`, 480, 96, {
+        fill: deltaTC >= 0 ? "var(--accent-amber)" : "var(--accent-primary)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Insulated vessel outer & inner copper cup
+      rect(256, 212, 248, 242, { rx: 18, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2.4 }),
+      rect(282, 232, 196, 198, { rx: 8, fill: "var(--bg-app)", stroke: "var(--inst-copper)", "stroke-width": 2.5 }),
+      // Solution fill
+      rect(284, 260, 192, 168, { rx: 4, fill: "#38bdf8", opacity: 0.36 }),
+      // Lid
+      rect(248, 200, 264, 18, { rx: 6, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      // Stirrer rod
+      line(330, 168, 330, 392, { stroke: "var(--inst-bezel-light)", "stroke-width": 4, "stroke-linecap": "round" }),
+      line(308, 392, 352, 392, { stroke: "var(--inst-bezel-light)", "stroke-width": 4, "stroke-linecap": "round" }),
+      tempHandle,
+      loupeG,
+      text("THERMOMETER LOUPE", lcx, lcy - loupeR - 14, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      text("Drag thermometer column or use ↑/↓ to adjust temperature", 480, 514, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize: () => lifecycle.resize(),
+    destroy() {
+      disposed = true;
+      drag.destroy();
+      bag.clear();
+      stopResize();
+      lifecycle.destroy();
+      host.remove();
+    },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountChromatographyJar(container, initialState = {}) {
+  let state = {
+    progress: 0.72,
+    solventHeightCm: 10,
+    spots: [
+      { label: "Chl-b", rf: 0.32, color: "#65a30d" },
+      { label: "Chl-a", rf: 0.55, color: "#15803d" },
+      { label: "Xanth", rf: 0.72, color: "#eab308" },
+      { label: "Carot", rf: 0.94, color: "#f97316" }
+    ],
+    ...initialState
+  };
+  const host = createHost(container);
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas chrom-canvas";
+  canvas.setAttribute("aria-label", "Paper chromatography solvent front animation");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const drawCanvas = (targetCanvas = canvas, rawW, rawH) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || targetCanvas.clientWidth || 960);
+    const cssH = Math.max(70, rawH || targetCanvas.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(targetCanvas, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    const originY = 408;
+    const maxFrontY = 178;
+    const frontY = lerp(originY, maxFrontY, clampNumber(state.progress, 0, 1, 0.72));
+    const grad = ctx.createLinearGradient(0, frontY, 0, 444);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+    grad.addColorStop(1, "rgba(56, 189, 248, 0.34)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(364, frontY, 132, 444 - frontY);
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h) => drawCanvas(t, w, h), { animate: false });
+  const stopResize = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.progress = roundToStep(clampNumber(state.progress, 0, 1, 0.72), 0.02);
+    state.solventHeightCm = clampNumber(state.solventHeightCm, 1, 20, 10);
+    const originY = 408;
+    const maxFrontY = 178;
+    const frontY = lerp(originY, maxFrontY, state.progress);
+    const frontCm = state.progress * state.solventHeightCm;
+
+    const frontHandle = group({
+      "data-interactive-handle": "chrom-progress",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Solvent front progress",
+      "aria-valuemin": "0",
+      "aria-valuemax": "100",
+      "aria-valuenow": String(Math.round(state.progress * 100)),
+      style: "cursor: ns-resize;"
+    }, [
+      line(362, frontY, 498, frontY, { stroke: "var(--accent-primary)", "stroke-width": 2.4, "stroke-dasharray": "5 3" }),
+      circle(506, frontY, 8, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.6 })
+    ]);
+
+    const setProgress = (next) => {
+      const snapped = roundToStep(clampNumber(next, 0, 1, 0.72), 0.02);
+      if (Math.abs(snapped - state.progress) < 1e-9) return;
+      render({ progress: snapped });
+    };
+
+    bindSliderHandle(bag, drag, frontHandle, () => currentSvg, {
+      step: 0.02,
+      coarseStep: 0.1,
+      onDrag(pt) {
+        setProgress((originY - pt.y) / (originY - maxFrontY));
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setProgress(0);
+        else if (delta === "max") setProgress(1);
+        else setProgress(state.progress + delta);
+      }
+    });
+
+    const spots = Array.isArray(state.spots) ? state.spots : [];
+    const spotNodes = spots.map((spot) => {
+      const sy = lerp(originY, frontY, clampNumber(spot.rf, 0, 1, 0.5));
+      return group({}, [
+        circle(430, sy, 10, { fill: spot.color || "#22c55e", opacity: 0.9, stroke: "var(--inst-bezel)", "stroke-width": 1 }),
+        text(`${spot.label}: Rf=${Number(spot.rf).toFixed(2)}`, 570, sy + 4, { fill: "var(--text-primary)", "font-size": 11, "font-family": MONO })
+      ]);
+    });
+
+    const root = styleSvg(svgRoot(VIEWBOX, `Chromatography jar at ${Math.round(state.progress * 100)} percent solvent front`));
+    currentSvg = root;
+    root.append(
+      instrumentTitle("CHROMATOGRAPHY JAR", "PAPER CHROMATOGRAPHY • Rf = d_spot / d_solvent"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`Solvent front = ${frontCm.toFixed(2)} cm (${Math.round(state.progress * 100)}%)   •   ${spots.length} pigment bands resolved`, 480, 96, {
+        fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Glass jar + lid
+      rect(310, 146, 240, 314, { rx: 14, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
+      rect(298, 132, 264, 18, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      // Solvent reservoir at base
+      rect(314, 418, 232, 38, { rx: 4, fill: "#38bdf8", opacity: 0.32 }),
+      // Filter paper strip
+      rect(364, 158, 132, 286, { rx: 2, fill: "var(--inst-face)", stroke: "var(--border-subtle)", "stroke-width": 1.2 }),
+      // Pencil origin baseline
+      line(364, originY, 496, originY, { stroke: "var(--inst-ink)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }),
+      text("ORIGIN", 352, originY + 4, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "end" }),
+      ...spotNodes,
+      frontHandle,
+      text("Drag solvent front dot or use ↑/↓ to advance elution", 480, 514, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize: () => lifecycle.resize(),
+    destroy() {
+      disposed = true;
+      drag.destroy();
+      bag.clear();
+      stopResize();
+      lifecycle.destroy();
+      host.remove();
+    },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountBeakerCrossRig(container, initialState = {}) {
+  let state = { turbidity: 0.45, elapsedS: 28, ...initialState };
+  const host = createHost(container);
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas beaker-cross-canvas";
+  canvas.setAttribute("aria-label", "Colloidal sulfur turbidity obscuring cross mark");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const drawCanvas = (targetCanvas = canvas, rawW, rawH) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || targetCanvas.clientWidth || 960);
+    const cssH = Math.max(70, rawH || targetCanvas.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(targetCanvas, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    ctx.beginPath();
+    ctx.arc(480, 294, 114, 0, Math.PI * 2);
+    ctx.clip();
+    const alpha = clamp(state.turbidity * 0.96, 0, 0.96);
+    const grad = ctx.createRadialGradient(480, 294, 12, 480, 294, 114);
+    grad.addColorStop(0, `rgba(235, 228, 178, ${alpha})`);
+    grad.addColorStop(1, `rgba(212, 204, 148, ${Math.min(0.98, alpha + 0.08)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(360, 174, 240, 240);
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h) => drawCanvas(t, w, h), { animate: false });
+  const stopResize = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.turbidity = roundToStep(clampNumber(state.turbidity, 0, 1, 0.45), 0.05);
+    state.elapsedS = Math.max(0, finiteNumber(state.elapsedS, 28));
+    const hidden = state.turbidity >= 0.92;
+    const rate = state.elapsedS > 0 ? 1 / state.elapsedS : 0;
+
+    const trackX1 = 310;
+    const trackX2 = 650;
+    const trackY = 472;
+    const knobX = lerp(trackX1, trackX2, state.turbidity);
+    const handleG = group({
+      "data-interactive-handle": "beaker-turbidity",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Sulfur precipitation turbidity",
+      "aria-valuemin": "0",
+      "aria-valuemax": "100",
+      "aria-valuenow": String(Math.round(state.turbidity * 100)),
+      style: "cursor: ew-resize;"
+    }, [
+      rect(trackX1, trackY - 4, trackX2 - trackX1, 8, { rx: 4, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      line(trackX1, trackY, knobX, trackY, { stroke: "var(--accent-amber)", "stroke-width": 4, "stroke-linecap": "round" }),
+      circle(knobX, trackY, 11, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 })
+    ]);
+
+    const setTurb = (next) => {
+      const snapped = roundToStep(clampNumber(next, 0, 1, 0.45), 0.05);
+      if (Math.abs(snapped - state.turbidity) < 1e-9) return;
+      render({ turbidity: snapped });
+    };
+
+    bindSliderHandle(bag, drag, handleG, () => currentSvg, {
+      step: 0.05,
+      coarseStep: 0.1,
+      onDrag(pt) {
+        setTurb((pt.x - trackX1) / (trackX2 - trackX1));
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setTurb(0);
+        else if (delta === "max") setTurb(1);
+        else setTurb(state.turbidity + delta);
+      }
+    });
+
+    const root = styleSvg(svgRoot(VIEWBOX, `Disappearing cross beaker kinetics turbidity ${Math.round(state.turbidity * 100)} percent`));
+    currentSvg = root;
+    root.append(
+      instrumentTitle("BEAKER CROSS RIG", "CHEMICAL KINETICS • Na₂S₂O₃ + 2HCl → S↓ TURBIDITY"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`Turbidity = ${Math.round(state.turbidity * 100)}%   •   t = ${state.elapsedS.toFixed(1)} s   •   1/t = ${rate.toFixed(4)} s⁻¹   •   ${hidden ? "CROSS DISAPPEARED" : "CROSS VISIBLE"}`, 480, 96, {
+        fill: hidden ? "var(--accent-amber)" : "var(--accent-primary)", "font-size": 13, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // White ceramic tile beneath beaker
+      rect(346, 160, 268, 268, { rx: 16, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 2.4 }),
+      // Bold black X mark
+      line(416, 230, 544, 358, { stroke: "var(--inst-ink)", "stroke-width": 20, "stroke-linecap": "round" }),
+      line(544, 230, 416, 358, { stroke: "var(--inst-ink)", "stroke-width": 20, "stroke-linecap": "round" }),
+      // Top-down glass beaker rim
+      circle(480, 294, 118, { fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 6 }),
+      circle(480, 294, 114, { fill: "none", stroke: "var(--text-primary)", "stroke-width": 1.2, opacity: 0.25 }),
+      text("TURBIDITY", trackX1 - 14, trackY + 4, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      text(`${Math.round(state.turbidity * 100)}%`, trackX2 + 14, trackY + 4, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
+      handleG,
+      text("Drag turbidity slider or use ←/→ to precipitate colloidal sulfur", 480, 518, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize: () => lifecycle.resize(),
+    destroy() {
+      disposed = true;
+      drag.destroy();
+      bag.clear();
+      stopResize();
+      lifecycle.destroy();
       host.remove();
     },
     getState: () => ({ ...state })
