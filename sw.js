@@ -2,7 +2,7 @@
 // The application is a static, zero-dependency ES-module site. Precache every
 // runtime module, manifest, icon, and implemented lab file so the hub,
 // instrument gallery, and any implemented lab work reliably offline.
-const CACHE_NAME = "openschool-runtime-v7";
+const CACHE_NAME = "openschool-runtime-v8";
 const CORE_PRECACHE = [
   "./",
   "./index.html",
@@ -93,7 +93,11 @@ const CORE_PRECACHE = [
   "./labs/physics/phy-10-ohms-law/spec.json",
   "./labs/physics/phy-10-ohms-law/sim.js",
   "./labs/physics/phy-10-ohms-law/view.js",
-  "./labs/physics/phy-10-ohms-law/content.json"
+  "./labs/physics/phy-10-ohms-law/content.json",
+  "./labs/physics/phy-12-wire-resistivity/spec.json",
+  "./labs/physics/phy-12-wire-resistivity/sim.js",
+  "./labs/physics/phy-12-wire-resistivity/view.js",
+  "./labs/physics/phy-12-wire-resistivity/content.json"
 ];
 
 self.addEventListener("install", (event) => {

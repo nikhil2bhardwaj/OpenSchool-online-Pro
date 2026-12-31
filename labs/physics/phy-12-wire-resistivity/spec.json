@@ -1,0 +1,306 @@
+{
+  "id": "phy-12-wire-resistivity",
+  "title": "Resistivity of Wires by Plotting Potential Difference vs Current",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Current Electricity",
+  "aim": "To determine the resistivity of a given wire (Nichrome / Constantan / Manganin) by plotting the potential difference V across the specimen wire against the current I through it, and to compute rho = R * A / L from the slope and the screw-gauge cross-section.",
+  "sign_convention": "Conventional current flows from the positive terminal of the battery eliminator, through the plug key, ammeter, rheostat and the specimen wire, back to the negative terminal. V and I are positive when the meters deflect in their normal direction; the rheostat is used as a variable resistor in series to vary the current and the voltmeter reads the drop across the specimen wire alone.",
+  "instruments": [
+    "AnalogAmmeter",
+    "AnalogVoltmeter",
+    "SlidingRheostat",
+    "BatteryEliminator",
+    "PlugKey",
+    "WireRouter",
+    "ScrewGauge"
+  ],
+  "constants": {
+    "MATERIALS": {
+      "value": [
+        { "label": "Nichrome", "rho0OhmM": 1.10e-6, "alphaPerC": 1.7e-4 },
+        { "label": "Constantan", "rho0OhmM": 4.90e-7, "alphaPerC": 2.0e-5 },
+        { "label": "Manganin", "rho0OhmM": 4.40e-7, "alphaPerC": 1.0e-5 }
+      ],
+      "unit": "ohm*m",
+      "symbol": "rho0",
+      "description": "Tabulated cold resistivity and temperature coefficient of the three standard resistance-wire specimens."
+    },
+    "SCREW_GAUGE_PITCH_MM": {
+      "value": 0.5,
+      "unit": "mm",
+      "symbol": "p",
+      "description": "Screw-gauge pitch per full thimble rotation."
+    },
+    "SCREW_GAUGE_DIVISIONS": {
+      "value": 50,
+      "unit": "1",
+      "symbol": "N",
+      "description": "Circular-scale divisions per full thimble rotation."
+    },
+    "SCREW_GAUGE_LC_MM": {
+      "value": 0.01,
+      "unit": "mm",
+      "symbol": "LC",
+      "description": "Screw-gauge least count = pitch / circular divisions = 0.5 / 50 = 0.01 mm."
+    },
+    "VOLTMETER_RANGE_V": {
+      "value": 10,
+      "unit": "V",
+      "symbol": "V_max",
+      "description": "Full-scale deflection of the moving-coil DC voltmeter (0–10 V)."
+    },
+    "RHEOSTAT_MAX_OHM": {
+      "value": 50,
+      "unit": "ohm",
+      "symbol": "R_rheo_max",
+      "description": "Maximum resistance of the sliding rheostat wound on the porcelain tube."
+    },
+    "THETA_HEAT_C_PER_W": {
+      "value": 120,
+      "unit": "°C/W",
+      "symbol": "θ",
+      "description": "Steady-state temperature rise per watt dissipated in the specimen wire (Joule-heating drift model)."
+    },
+    "AUTO_HEAT_POWER_W": {
+      "value": 4,
+      "unit": "W",
+      "symbol": "P_hot",
+      "description": "Wire dissipation above which readings drift and logging is blocked until the wire cools."
+    }
+  },
+  "parameters": [
+    {
+      "key": "supplyVoltageV",
+      "label": "Supply voltage (battery eliminator)",
+      "unit": "V",
+      "min": 0.5,
+      "max": 12,
+      "step": 0.5,
+      "default": 6,
+      "least_count": 0.5
+    },
+    {
+      "key": "rheostatOhm",
+      "label": "Rheostat resistance in circuit (Rh)",
+      "unit": "ohm",
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "default": 10,
+      "least_count": 0.5
+    },
+    {
+      "key": "wireLengthM",
+      "label": "Specimen wire length L",
+      "unit": "m",
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 1.0,
+      "least_count": 0.05
+    },
+    {
+      "key": "pitchReading",
+      "label": "Screw gauge — main scale readings (0.5 mm each)",
+      "unit": "1",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 1,
+      "least_count": 1
+    },
+    {
+      "key": "circularDivision",
+      "label": "Screw gauge — circular scale division coincident with the datum line (LC = 0.01 mm)",
+      "unit": "1",
+      "min": 0,
+      "max": 49,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "zeroErrorMm",
+      "label": "Screw gauge — signed zero error",
+      "unit": "mm",
+      "min": -0.03,
+      "max": 0.03,
+      "step": 0.01,
+      "default": 0,
+      "least_count": 0.01
+    },
+    {
+      "key": "materialIndex",
+      "label": "Wire material (0 = Nichrome, 1 = Constantan, 2 = Manganin)",
+      "unit": "1",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "ammeterRangeIndex",
+      "label": "Ammeter tap (0 = 0–0.5 A, 1 = 0–2 A)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "least_count": 1
+    },
+    {
+      "key": "keyClosed",
+      "label": "Plug key closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "excessiveHeating",
+      "label": "Excessive current — wire overheating (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "R_mean_ohm",
+      "label": "Mean measured resistance R = V/I",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "R_fit_ohm",
+      "label": "Linear-fit resistance from the V–I slope",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "rho_fit_ohm_m",
+      "label": "Experimental resistivity ρ = R·A / L",
+      "unit": "ohm*m",
+      "precision": 6
+    },
+    {
+      "key": "percent_error",
+      "label": "Deviation of experimental ρ from tabulated ρ₀",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "resistivity",
+      "expression": "rho = R * A / L",
+      "latex": "\\rho = \\frac{R A}{L}",
+      "variables": ["rho", "R", "A", "L"]
+    },
+    {
+      "id": "resistance-v-i",
+      "expression": "R = V / I",
+      "latex": "R = \\frac{V}{I}",
+      "variables": ["R", "V", "I"]
+    },
+    {
+      "id": "cross-section",
+      "expression": "A = pi * (d / 2)^2",
+      "latex": "A = \\pi \\left(\\frac{d}{2}\\right)^2",
+      "variables": ["A", "d"]
+    },
+    {
+      "id": "screw-gauge",
+      "expression": "d = M + C * LC - ZE",
+      "latex": "d = M + C \\times LC - ZE",
+      "variables": ["d", "M", "C", "LC", "ZE"]
+    },
+    {
+      "id": "temperature-drift",
+      "expression": "R_t = R_0 * (1 + alpha * deltaT)",
+      "latex": "R_t = R_0 (1 + \\alpha \\Delta T)",
+      "variables": ["R_t", "R_0", "alpha", "deltaT"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Resistivity from a V–I slope and a screw-gauge diameter",
+      "given": "A 1.00 m Nichrome specimen gives a straight-line V–I plot of slope 5.60 Ω. The main scale of the screw gauge reads 1 division (0.5 mm), the 0th circular division coincides with the datum, and the zero error is zero. Find the resistivity.",
+      "steps": [
+        "Diameter: d = M + C × LC − ZE = (1 × 0.5 mm) + (0 × 0.01 mm) − 0 = 0.50 mm.",
+        "Cross-section: A = π (d/2)² = π × (0.25 × 10⁻³ m)² = 1.9635 × 10⁻⁷ m².",
+        "Slope of V versus I is the specimen resistance: R = 5.60 Ω.",
+        "ρ = R × A / L = 5.60 Ω × 1.9635 × 10⁻⁷ m² / 1.00 m = 1.0996 × 10⁻⁶ Ω·m.",
+        "The result matches the tabulated Nichrome resistivity ρ₀ = 1.10 × 10⁻⁶ Ω·m — a percent error of ≈0.04%."
+      ],
+      "final_answer": "ρ ≈ 1.10 µΩ·m (Nichrome), ≈0.04% off the tabulated value"
+    },
+    {
+      "title": "Constantan specimen and the cost of an uncorrected zero error",
+      "given": "A 1.00 m Constantan wire shows a V–I slope of 3.90 Ω. The thimble reads 0.42 mm, but the screw gauge has a +0.02 mm zero error that the student ignores. Tabulated ρ₀(Constantan) = 4.90 × 10⁻⁷ Ω·m.",
+      "steps": [
+        "True diameter: d = observed − ZE = 0.42 − 0.02 = 0.40 mm.",
+        "True area: A = π (0.20 × 10⁻³ m)² = 1.2566 × 10⁻⁷ m².",
+        "ρ = R × A / L = 3.90 × 1.2566 × 10⁻⁷ / 1.00 = 4.901 × 10⁻⁷ Ω·m — spot on the tabulated Constantan value.",
+        "If ZE is ignored, A′ = π (0.21 × 10⁻³ m)² = 1.3857 × 10⁻⁷ m² (+10.3%).",
+        "ρ′ = 3.90 × 1.3857 × 10⁻⁷ = 5.40 × 10⁻⁷ Ω·m — a +10% systematic error, far outside the ±1% least-count budget of a careful measurement."
+      ],
+      "final_answer": "ρ = 4.90 × 10⁻⁷ Ω·m with ZE correction; ignoring a +0.02 mm zero error inflates ρ by ≈10%"
+    }
+  ],
+  "faults": [
+    {
+      "code": "excessive_current_wire_heating",
+      "trigger_description": "The specimen wire dissipates more than ≈4 W (or the Excessive Current toggle is set), so its temperature rises and rho drifts upward (Excessive Heating / heavy load).",
+      "severity": "critical",
+      "diagnostic_hint": "Reduce the dissipation — raise the rheostat resistance or lower the eliminator voltage — and let the wire cool before logging. A hot wire's resistivity is no longer constant, so the V–I line bends and readings stop being reproducible."
+    },
+    {
+      "code": "wrong_ammeter_range_pegged",
+      "trigger_description": "Ammeter is on the 0–0.5 A tap while the loop current exceeds 0.5 A (or, in general, the current exceeds the selected tap).",
+      "severity": "critical",
+      "diagnostic_hint": "Move the ammeter to the 0–2 A tap (or raise the rheostat / lower the supply) before logging. A pegged needle means the measured current is not just inaccurate — the movement may be damaged."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "V_wire_V", "header": "Potential difference V", "unit": "V", "derived": true, "decimals": 2 },
+      { "key": "I_A", "header": "Current I", "unit": "A", "derived": true, "decimals": 3 },
+      { "key": "R_ratio_ohm", "header": "R = V / I", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "L_cm", "header": "Wire length L", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "diameter_mm", "header": "Diameter d (screw gauge)", "unit": "mm", "derived": false, "decimals": 3 },
+      { "key": "rho_ohm_m", "header": "Resistivity ρ = R·A / L", "unit": "Ω·m", "derived": true, "decimals": 6 },
+      { "key": "material_label", "header": "Wire material", "unit": "—", "derived": false, "decimals": 0 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "I_A",
+    "y_key": "V_wire_V",
+    "x_label": "Current I (A)",
+    "y_label": "Potential difference V (V)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = wire resistance R (Ω); ρ = R·A / L"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "set_input", "selector": "[data-control=\"supplyVoltageV\"]", "value": 7 },
+      { "type": "set_input", "selector": "[data-control=\"rheostatOhm\"]", "value": 4 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"rheostatOhm\"]", "value": 3 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"ammeterRangeIndex\"]" },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}

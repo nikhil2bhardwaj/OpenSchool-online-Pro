@@ -1,0 +1,193 @@
+{
+  "lab_id": "phy-12-wire-resistivity",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Current Electricity",
+    "section": "Resistivity of wire · plotting V vs I · dependence of resistance on length and area of cross-section · screw-gauge measurement of diameter (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "One straight-line graph and a screw-gauge diameter turn a mystery alloy into a number your textbook already prints.",
+    "core_intuition": "The resistance of a uniform wire R = rho·L/A is set by the material (rho), its length L and its area of cross-section A = pi(d/2)^2. Wire the specimen in series with an ammeter and a rheostat, put a voltmeter across the wire alone, and sweep the current: every (I, V) pair satisfies V = I·R, so the points lie on one straight line whose slope is the wire's resistance. Measure d with a screw gauge (corrected for zero error), compute A, and fold in L: rho = R·A/L. The same bench then shows how the method fails — a pegged ammeter and a hot specimen both corrupt the straight line.",
+    "equation_ids": ["resistivity", "resistance-v-i", "cross-section", "screw-gauge", "temperature-drift"],
+    "sign_convention_note": "Conventional current flows from the positive terminal of the eliminator, through the key, ammeter, rheostat and the specimen wire, back to the negative terminal. V and I are positive when the meters deflect in their normal direction; the rheostat is used as a variable resistor in series to vary the current and the voltmeter reads the drop across the specimen wire alone.",
+    "key_takeaways": [
+      "Slope of V versus I is the specimen resistance R (Ω); rho = R·A / L with A = pi(d/2)^2.",
+      "Measure d with a screw gauge (LC = 0.01 mm) and always subtract the signed zero error: d = M + C×LC − ZE.",
+      "rho is a property of the material only — doubling L doubles R, doubling the radius quarters it.",
+      "The ammeter goes in series (low resistance) and must sit on a range that covers the loop current; the voltmeter goes in parallel with the wire alone.",
+      "A wire dissipating more than ≈4 W runs hot; rho climbs with temperature and the V–I line bends upward — read fast, at moderate current."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Battery eliminator", "role": "Regulated DC source driving the circuit", "range_or_spec": "0.5–12.0 V DC, regulated output with ON indicator" },
+    { "name": "Analog DC ammeter", "role": "Measures the loop current through the specimen", "range_or_spec": "0–0.5 A and 0–2 A moving-coil, class 1.5" },
+    { "name": "Analog DC voltmeter", "role": "Measures the potential difference across the specimen wire alone", "range_or_spec": "0–10 V moving-coil, ≈10 kΩ internal resistance" },
+    { "name": "Sliding rheostat", "role": "Varies the circuit current; used as a variable resistor in series", "range_or_spec": "0–50 Ω, porcelain tube with wound constantan wire" },
+    { "name": "Specimen resistance wires", "role": "The unknown conductors whose resistivity is measured", "range_or_spec": "Nichrome ρ₀ ≈ 1.10 µΩ·m · Constantan ρ₀ ≈ 0.49 µΩ·m · Manganin ρ₀ ≈ 0.44 µΩ·m, 0.20–1.50 m lengths, ≈0.5 mm diameter" },
+    { "name": "Screw gauge", "role": "Measures the wire diameter (LC = 0.01 mm) with zero-error correction", "range_or_spec": "Pitch 0.5 mm · 50 circular divisions · LC 0.01 mm" },
+    { "name": "Meter ruler", "role": "Measures the specimen length L (0.05 m resolution)", "range_or_spec": "0–150 cm, LC 0.05 m on the bench" },
+    { "name": "Plug key", "role": "Closes the circuit only while a reading is being taken", "range_or_spec": "One-way tapping key with plug" },
+    { "name": "Wooden demonstration board", "role": "Grounded apparatus deck with routed wiring and binding posts", "range_or_spec": "960 × 560 bench frame with brass binding posts" },
+    { "name": "Colour-coded connecting leads", "role": "Join source, key, meters, rheostat and specimen wire", "range_or_spec": "Red (+) and dark (−) low-resistance flexible copper leads" }
+  ],
+  "procedure_steps": [
+    "Check the eliminator polarity matches the red (+) and black (−) meter terminals, select the Nichrome specimen and stretch it taut between the brass binding posts.",
+    "Measure L with the meter scale from end binding post to end binding post; set L on the bench.",
+    "Measure the diameter at four places 90° apart along the wire with the screw gauge; find the mean and correct for zero error: d = M + C×LC − ZE.",
+    "Insert the plug in the key, set the rheostat to maximum resistance (≈50 Ω) and the eliminator to the lowest voltage — you are limiting current, never maximising it.",
+    "Select the 0–2 A ammeter tap. Move the rheostat wiper step by step; for at least five wiper settings record the voltmeter reading V and the ammeter reading I in the observation table; keep the key closed only while reading.",
+    "Compute R = V/I for each pair; plot V against I, draw the best-fit straight line and read the slope — the slope is the resistance R of the specimen.",
+    "Compute the area A = pi(d/2)^2 and the resistivity rho = R * A / L. Repeat for the Constantan and Manganin specimens.",
+    "Compare the experimental rho with the tabulated rho0 for the specimen material and state the percentage deviation."
+  ],
+  "precautions": [
+    "Never connect the ammeter in parallel across anything — it draws a near-short-circuit surge and will burn out.",
+    "Select the ammeter range ≥ the loop current before closing the key; a pegged 0.5 A needle pegs at I > 0.5 A even though the circuit is otherwise fine.",
+    "Always start with the rheostat at maximum resistance and the eliminator at minimum voltage; raise them gradually.",
+    "Keep the key closed only while taking an observation — a sustained heavy current heats the specimen, rho climbs with temperature and the V–I line bends upward.",
+    "Measure the diameter at several points and orientations; a wire rolled oval or scratched gives a wrong A and rho inherits the error squared in d.",
+    "Check the screw gauge's zero error before use and subtract the signed ZE from every diameter reading.",
+    "Read the meters at eye level along the arc (anti-parallax), and touch the specimen only at the binding posts, never along its length."
+  ],
+  "sources_of_error": [
+    "Zero error of the screw gauge shifts every diameter (and hence A, and hence rho through r^2) by a constant systematic offset.",
+    "The specimen has contact resistance at the binding posts, so some of the measured drop is not across the wire itself.",
+    "Joule heating: above ≈4 W of dissipated power rho rises with temperature and V/I drifts upward mid-reading.",
+    "The rheostat has slider contact resistance, so its stamped value differs slightly from its in-circuit value.",
+    "The wire may not be perfectly uniform (drawing marks, oxidation), so d varies along its length; use the mean of several screw-gauge readings.",
+    "Parallax while reading the needle against the arc introduces a small, avoidable reading error."
+  ],
+  "worked_example": {
+    "given": {
+      "material": "Constantan",
+      "wire_length_m": 1.0,
+      "slope_ohm": 3.9,
+      "thimble_reading_mm": 0.42,
+      "zero_error_mm": 0.02
+    },
+    "steps": [
+      "Corrected diameter: d = observed − ZE = 0.42 − 0.02 = 0.40 mm.",
+      "Cross-section: A = π (d/2)² = π × (0.20 × 10⁻³ m)² = 1.2566 × 10⁻⁷ m².",
+      "Slope of V versus I is the specimen resistance: R = 3.90 Ω.",
+      "ρ = R × A / L = 3.90 × 1.2566 × 10⁻⁷ / 1.00 = 4.90 × 10⁻⁷ Ω·m.",
+      "Match against the tabulated Constantan value ρ₀ = 4.90 × 10⁻⁷ Ω·m — percent error 0.0%."
+    ],
+    "final_answer": 4.9e-7,
+    "unit": "ohm*m"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "State Ohm's law and the condition under which it holds.",
+      "expected_concepts": ["V = IR", "constant temperature", "metallic conductor", "direct proportionality"],
+      "model_answer": "Ohm's law says the current through a metallic conductor is directly proportional to the potential difference across its ends, V = I·R, provided the temperature (and the physical state of the conductor) remains constant. R, the constant of proportionality, is the resistance of the conductor; in this experiment R is read off the slope of the V–I line.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "In your latest trial the ammeter read {{latest.I_A}} A and the voltmeter read {{latest.V_wire_V}} V with the wire at {{latest.L_cm}} cm. Show that the specimen resistance is {{latest.R_ratio_ohm}} Ω.",
+      "expected_concepts": ["R = V/I", "substitution", "slope of V–I", "units"],
+      "model_answer": "Divide the voltmeter reading by the ammeter reading: R = V / I = {{latest.V_wire_V}} V / {{latest.I_A}} A = {{latest.R_ratio_ohm}} Ω. The reading holds only while the wire stays at constant temperature — a drifting wire would need a fresh pair.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Your logged trials so far (latest: {{latest.V_wire_V}} V at {{latest.I_A}} A) were taken on a {{latest.material_label}} specimen. The resistivity you compute per trial is {{latest.rho_ohm_m}} Ω·m — why does rho not depend on L or V?",
+      "expected_concepts": ["rho is a material property", "rho = RA/L", "geometry cancels", "slope"],
+      "model_answer": "rho = R·A/L and R = rho·L/A, so L cancels: doubling or halving the specimen leaves rho unchanged. The same is true of V and I — they set the operating point, not the material property. A systematic drift in your per-trial {{latest.rho_ohm_m}} Ω·m means heating, a loose post or an uncorrected zero error — not a new value of rho.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Your regression slope over all logged trials is {{result.R_fit_ohm}} Ω while the pooled mean of per-trial R = V/I is {{result.R_mean_ohm}} Ω. What do these two estimates tell you, and which would you quote?",
+      "expected_concepts": ["linear regression", "mean vs fit", "random vs systematic error", "best-fit line"],
+      "model_answer": "The fit slope {{result.R_fit_ohm}} Ω uses every (I, V) pair jointly and weights all trials along the line, while the mean {{result.R_mean_ohm}} Ω treats each trial's ratio independently. A small gap between them signals random scatter or a slight zero offset; a large gap signals a systematic effect (heating, a wrong range, one bad reading). Quote the fit slope as the primary result and use the mean for a cross-check.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Across all your trials the mean current is {{mean.I_A}} A and the mean voltage is {{mean.V_wire_V}} V, while the mean of the per-trial ratios is {{mean.R_ratio_ohm}} Ω. Estimate the pooled R = V/I and compare.",
+      "expected_concepts": ["pooled mean", "ratio of means vs mean of ratios", "consistency check"],
+      "model_answer": "Pooled estimate: R ≈ {{mean.V_wire_V}} / {{mean.I_A}}. Compare it with {{mean.R_ratio_ohm}} Ω (the mean of the individual V/I ratios). The two agree closely when the relationship is strictly linear through the origin; a visible gap means some readings deviate (heating drift, parallax, a misread rheostat setting) rather than that Ohm's law has failed.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Your experiment gives rho = {{result.rho_fit_ohm_m}} Ω·m with a deviation of {{result.percent_error}}% from the tabulated value. Which single correction reduces the error the most, and why?",
+      "expected_concepts": ["zero error of screw gauge", "A ∝ d²", "rho error budget", "systematic error"],
+      "model_answer": "Zero-error correction of the screw gauge is the single largest correction: for rho = {{result.rho_fit_ohm_m}} Ω·m with a deviation of {{result.percent_error}}% from the tabulated value, rho ∝ A ∝ d², so a 5% error in d becomes ≈10% in rho while L, V and I enter linearly. Correcting the +0.02 mm ZE in a 0.40 mm wire cuts the systematic from ≈10% to under 1%. Chase the quadratic terms first — they dominate the error budget.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "Why does the rho you compute not depend on the wire being Nichrome, Constantan or Manganin as long as you use the right tabulated value?",
+      "expected_concepts": ["resistivity definition", "alloy choice", "temperature coefficient", "metrology"],
+      "model_answer": "rho is defined as the constant linking geometry and resistance, rho = R·A/L, whatever the metal. The three alloys were chosen because their rho is large (10⁻⁷–10⁻⁶ Ω·m), stable with temperature and uniform — ideal specimens. Only the comparison step (percent error against tabulated rho0) changes with material; the measurement procedure is identical.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v8",
+      "question": "Why must the ammeter tap be chosen before closing the key rather than after the needle pegs?",
+      "expected_concepts": ["meter safety", "ammeter low resistance", "fuse", "range selection"],
+      "model_answer": "The ammeter's moving coil is its most fragile part; a sustained overrange current overheats the spring and demagnetises the magnets. Estimate the loop current from V and R before energising (never more than V divided by the specimen plus rheostat), choose a tap that covers it with margin, and only then close the key. A pegged needle is a symptom, not a reading.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v9",
+      "question": "A classmate claims rho doubled because she doubled the wire length. What is wrong with her reasoning, and what actually changed?",
+      "expected_concepts": ["rho = RA/L", "geometry vs property", "R ∝ L", "misconception"],
+      "model_answer": "Doubling L doubles R (more conductor to push the same current through), not rho — rho is fixed by the material. R = rho·L/A: doubling L doubles R exactly, doubling A halves it, and only temperature or alloy change can move rho itself. If her measured rho really doubled, something else drifted: heating, a loose post, or a wrongly read L.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v10",
+      "question": "Why does this experiment measure V across the wire alone rather than across the wire plus rheostat?",
+      "expected_concepts": ["potential divider", "voltmeter placement", "IR drop isolation", "rheostat in series"],
+      "model_answer": "The voltmeter reads the IR drop between its two taps. Taps across the specimen alone give V = I·R_wire, from which R_wire and rho follow directly. Taps across the whole loop give V = I·(R_wire + R_rheostat + contacts), which mixes in the variable rheostat drop and makes the slope meaningless for rho. Keep the voltmeter strictly across the specimen.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Believing the resistivity of a wire changes when you double its length or halve its thickness.",
+      "correction": "rho is a property of the material only. Doubling L doubles R; quadrupling the area quarters R; rho stays put. R = rho·L/A explains every geometry change without touching rho.",
+      "quick_check": "Double L → double R, same rho. Double d → quarter R, same rho."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Forgetting the signed zero error of the screw gauge because ‘the wire is measured directly anyway’.",
+      "correction": "Corrected d = M + C×LC − ZE, with ZE taken with sign. A +0.02 mm zero error ignored on a 0.40 mm wire inflates d by 5%, the area by ≈10%, and rho by ≈10% — the whole measurement fails while every reading looks routine.",
+      "quick_check": "d = M + C×LC − ZE. ZE sign matters."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Reading the slope of a V–I graph as rho directly, or of an I–V graph as R.",
+      "correction": "Slope of V (y) vs I (x) is ΔV/ΔI = R (Ω). Slope of I (y) vs V (x) is 1/R. rho comes only after ρ = R·A/L with A from the screw gauge. Always label axes and units first.",
+      "quick_check": "V on y, I on x → slope = R. Then ρ = R·A/L."
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Closing the key and leaving it closed while writing the reading down.",
+      "correction": "A sustained current above ≈4 W heats the wire; rho rises and the very pair you are recording shifts under you. Close the key for the reading, open it immediately, then write.",
+      "quick_check": "Read fast. Open the key. Then write."
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Assuming the 0.5 A and 2 A ammeter taps are interchangeable because ‘both read amperes’.",
+      "correction": "Each tap is a distinct full-scale circuit. A current above the tap pegs the needle; the meter then reads nothing and a wrong tap left unnoticed corrupts every reading taken in that session. Choose the tap from an estimate of I = V/(R_wire + R_rheostat) before closing the key.",
+      "quick_check": "Estimate I first, then pick the tap: 0.5 A for small, 2 A for large."
+    }
+  ]
+}

@@ -467,7 +467,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "AnalogAmmeter",
         "AnalogVoltmeter",
