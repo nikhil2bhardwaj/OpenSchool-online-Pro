@@ -1222,7 +1222,7 @@ export function mountDiodeTestRig(container, initialState = {}) {
       circle(opX, opY, 6, { fill: "var(--accent-fault)", stroke: "var(--bg-app)", "stroke-width": 2, class: "diode-op-dot" }),
       ...tickTexts,
       text(yAxisCaption, gx1 + 8, gy1 + 2, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO }),
-      text(xAxisCaption, gx2, gy2 + 34, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "end" }),
+      text(xAxisCaption, (gx1 + gx2) / 2, gy2 + 29, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       // bias switch
       text("BIAS POLARITY", 710, 384, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       biasSwitch,
@@ -1541,7 +1541,7 @@ export function mountACSonometer(container, initialState = {}) {
       rect(xB - 22, wireY - 10, 44, 54, { fill: "transparent" }),
       path(bridgePath(xB), { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.5 }),
       circle(xB, wireY, 4.5, { fill: "var(--inst-bezel)", stroke: "var(--inst-brass)", "stroke-width": 1.5 }),
-      text("B", xB + 18, 264, { fill: "var(--text-primary)", "font-size": 13, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" })
+      text("B", xB, 256, { fill: "var(--inst-ink)", "font-size": 12, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" })
     ]);
 
     // paper rider
