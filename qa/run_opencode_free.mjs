@@ -20,14 +20,16 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // Verified live on 2026-12-31 (`stdio: ignore`, `--archived`):
-//   nvidia/thinkingmachines/inkling-2-mini#max -> OK (23.6s, default per user preference)
-//   freeai/auto/coding:free                    -> fallback FreeAI explicit :free coding router
-//   opencode/deepseek-v4.1-flash-free          -> fallback OpenCode built-in free tier (completed S3-05)
-//   freeai/cheaperinference/beam-contributor   -> fallback FreeAI contributor free tier (completed S3-03/S3-04)
+//   nvidia/thinkingmachines/inkling-2-small#max -> primary per user preference (no image reading)
+//   nvidia/thinkingmachines/inkling-2-mini#max  -> OK (23.6s, fallback)
+//   freeai/auto/coding:free                     -> fallback FreeAI explicit :free coding router
+//   opencode/deepseek-v4.1-flash-free           -> fallback OpenCode built-in free tier (completed S3-05)
+//   freeai/cheaperinference/beam-contributor    -> fallback FreeAI contributor free tier (completed S3-03/S3-04)
 // Excluded:
 //   nararouter/glm-5.3-flash-free -> "Insufficient credits. Please top up your balance."
 //   nararouter/gpt-6-luna-free    -> "not available on your usage tier. Top up..."
 export const FREE_MODELS = Object.freeze([
+  "nvidia/thinkingmachines/inkling-2-small#max",
   "nvidia/thinkingmachines/inkling-2-mini#max",
   "freeai/auto/coding:free",
   "opencode/deepseek-v4.1-flash-free",
