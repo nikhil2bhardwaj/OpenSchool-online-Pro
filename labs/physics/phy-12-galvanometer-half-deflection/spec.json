@@ -1,0 +1,239 @@
+{
+  "id": "phy-12-galvanometer-half-deflection",
+  "title": "Galvanometer Resistance by Half-Deflection Method & Figure of Merit",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Moving Charges and Magnetism",
+  "aim": "To determine the resistance of a moving-coil galvanometer by the half-deflection method and to find its figure of merit k.",
+  "sign_convention": "All internal calculations use SI units (Ω, V, A). Deflection θ is measured in scale divisions from the centre zero (full scale ±30 div). With main key K₁ closed and shunt key K₂ open, the initial deflection is θ = E / [(R + G) · k]. Closing K₂ introduces shunt S in parallel with G; adjusting S until deflection falls to θ/2 gives G = (R · S) / (R − S) and k = E / [(R + G) · θ].",
+  "instruments": [
+    "CenterZeroGalvanometer",
+    "ResistanceBox",
+    "BatteryEliminator",
+    "PlugKey",
+    "WireRouter"
+  ],
+  "constants": {
+    "GALVANOMETER_RANGE_DIV": {
+      "value": 30,
+      "unit": "div",
+      "symbol": "θ_max",
+      "description": "Full-scale deflection of the centre-zero moving-coil galvanometer on either side of zero."
+    },
+    "DEFAULT_G_OHM": {
+      "value": 100,
+      "unit": "Ω",
+      "symbol": "G",
+      "description": "True coil resistance of the laboratory Weston moving-coil galvanometer."
+    },
+    "DEFAULT_K_A_PER_DIV": {
+      "value": 0.00002,
+      "unit": "A/div",
+      "symbol": "k",
+      "description": "True figure of merit (20.0 µA/div), giving full-scale current I_g,max = 600 µA at 30 divisions."
+    },
+    "MAX_SAFE_CURRENT_A": {
+      "value": 0.0006,
+      "unit": "A",
+      "symbol": "I_max",
+      "description": "Maximum safe steady coil current corresponding to full-scale 30 division deflection."
+    },
+    "MIN_SAFE_R_OHM": {
+      "value": 2500,
+      "unit": "Ω",
+      "symbol": "R_min",
+      "description": "Minimum high-resistance box setting required to protect the galvanometer coil from overcurrent burnout."
+    }
+  },
+  "parameters": [
+    {
+      "key": "emfV",
+      "label": "Battery eliminator EMF E",
+      "unit": "V",
+      "min": 1.5,
+      "max": 4.0,
+      "step": 0.5,
+      "default": 2.0,
+      "least_count": 0.5
+    },
+    {
+      "key": "highResistanceR",
+      "label": "High resistance box R",
+      "unit": "Ω",
+      "min": 500,
+      "max": 15000,
+      "step": 50,
+      "default": 4900,
+      "least_count": 50
+    },
+    {
+      "key": "shuntResistanceS",
+      "label": "Shunt resistance box S",
+      "unit": "Ω",
+      "min": 10,
+      "max": 500,
+      "step": 5,
+      "default": 100,
+      "least_count": 5
+    },
+    {
+      "key": "k1Closed",
+      "label": "Main plug key K₁ closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "least_count": 1
+    },
+    {
+      "key": "k2Closed",
+      "label": "Shunt plug key K₂ closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "smallRFault",
+      "label": "Drop R too low (burnout check)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "G_exp_ohm",
+      "label": "Mean galvanometer resistance G",
+      "unit": "Ω",
+      "precision": 2
+    },
+    {
+      "key": "G_true_ohm",
+      "label": "True coil resistance G_true",
+      "unit": "Ω",
+      "precision": 2
+    },
+    {
+      "key": "k_uA_per_div",
+      "label": "Mean figure of merit k",
+      "unit": "µA/div",
+      "precision": 2
+    },
+    {
+      "key": "percent_error_G",
+      "label": "Error in G",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "galv-resistance",
+      "expression": "G = (R * S) / (R - S)",
+      "latex": "G = \\frac{R S}{R - S}",
+      "variables": ["G", "R", "S"]
+    },
+    {
+      "id": "figure-of-merit",
+      "expression": "k = E / ((R + G) * theta)",
+      "latex": "k = \\frac{E}{(R + G)\\,\\theta}",
+      "variables": ["k", "E", "R", "G", "theta"]
+    },
+    {
+      "id": "shunt-current",
+      "expression": "I_G = E / (R + G*S/(G + S)) * S / (G + S)",
+      "latex": "I_G = \\frac{E}{R + \\frac{GS}{G+S}} \\cdot \\frac{S}{G + S}",
+      "variables": ["I_G", "E", "R", "G", "S"]
+    },
+    {
+      "id": "half-deflection-condition",
+      "expression": "theta_2 = theta / 2",
+      "latex": "\\theta_2 = \\frac{\\theta}{2}",
+      "variables": ["theta", "theta_2"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Finding G and k at R = 4900 Ω (even initial deflection θ = 20 div)",
+      "given": "A battery eliminator supplies E = 2.0 V through a high resistance box R = 4900 Ω to a galvanometer (true G = 100 Ω, k = 20.0 µA/div). Closing K₂ with shunt S = 100 Ω brings the deflection close to θ/2 = 10.0 div.",
+      "steps": [
+        "Initial current with K₁ closed, K₂ open: I₁ = E / (R + G) = 2.0 / (4900 + 100) = 4.00 × 10⁻⁴ A = 400 µA.",
+        "Initial deflection: θ = I₁ / k = 400 µA / 20.0 µA/div = 20.0 div (even, so θ/2 = 10.0 div lies cleanly on a scale mark).",
+        "Galvanometer resistance: G_exp = R·S / (R − S) = (4900 × 100) / (4900 − 100) = 490000 / 4800 = 102.08 Ω (+2.08% above 100 Ω).",
+        "Figure of merit: k = E / [(R + G_exp)·θ] = 2.0 / [(4900 + 102.08) × 20.0] = 1.999 × 10⁻⁵ A/div = 19.99 µA/div."
+      ],
+      "final_answer": "G_exp = 102.08 Ω, k = 19.99 µA/div"
+    },
+    {
+      "title": "Higher series resistance R = 9900 Ω reduces the R ≫ G approximation error",
+      "given": "Using the same cell E = 2.0 V and galvanometer (G = 100 Ω, k = 20.0 µA/div), R is raised to 9900 Ω and K₂ is closed with S = 100 Ω.",
+      "steps": [
+        "Initial current: I₁ = 2.0 / (9900 + 100) = 2.00 × 10⁻⁴ A = 200 µA, giving θ = 200 / 20.0 = 10.0 div (even).",
+        "Galvanometer resistance: G_exp = (9900 × 100) / (9900 − 100) = 990000 / 9800 = 101.02 Ω (+1.02% error, half the error at R = 4900 Ω).",
+        "Figure of merit: k = 2.0 / [(9900 + 101.02) × 10.0] = 1.9998 × 10⁻⁵ A/div = 20.00 µA/div."
+      ],
+      "final_answer": "G_exp = 101.02 Ω (+1.02% error), k = 20.00 µA/div"
+    }
+  ],
+  "faults": [
+    {
+      "code": "high_resistance_R_too_small_burnout",
+      "trigger_description": "Series resistance R is below 2500 Ω (or the coil current exceeds the 600 µA full-scale safe limit) while main key K₁ is closed, risking coil overheating and needle pegging.",
+      "severity": "critical",
+      "diagnostic_hint": "Increase the high resistance box R above 4500 Ω before closing K₁ so the galvanometer deflection stays safely below 30 divisions."
+    },
+    {
+      "code": "odd_initial_deflection_theta",
+      "trigger_description": "With K₁ closed and K₂ open, the initial deflection θ is an odd number of divisions, so θ/2 falls between scale marks and adds interpolation/parallax error.",
+      "severity": "warning",
+      "diagnostic_hint": "Adjust R slightly until the initial deflection θ lands on an even integer division (such as 20, 16, or 10 div) before closing shunt key K₂."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "E_V", "header": "EMF E", "unit": "V", "derived": false, "decimals": 1 },
+      { "key": "R_ohm", "header": "High R", "unit": "Ω", "derived": false, "decimals": 0 },
+      { "key": "theta_div", "header": "Initial θ", "unit": "div", "derived": false, "decimals": 1 },
+      { "key": "S_ohm", "header": "Shunt S", "unit": "Ω", "derived": false, "decimals": 0 },
+      { "key": "theta_half_div", "header": "θ/2 Target", "unit": "div", "derived": true, "decimals": 1 },
+      { "key": "G_exp_ohm", "header": "G = RS/(R−S)", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "k_uA_per_div", "header": "k (µA/div)", "unit": "µA/div", "derived": true, "decimals": 2 },
+      { "key": "inv_R_plus_G", "header": "1/(R+G) (×10⁻⁴ Ω⁻¹)", "unit": "10⁻⁴ Ω⁻¹", "derived": true, "decimals": 3 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "inv_R_plus_G",
+    "y_key": "theta_div",
+    "x_label": "1 / (R + G) (10⁻⁴ Ω⁻¹)",
+    "y_label": "Initial deflection θ (div)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = E / k, giving figure of merit k = E / slope"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"highResistanceR\"]", "value": 6150 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"highResistanceR\"]", "value": 9900 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "click", "selector": "[data-control=\"k2Closed\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"smallRFault\"]" },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

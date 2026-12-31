@@ -1,0 +1,137 @@
+{
+  "lab_id": "bio-12-dna-isolation",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Biotechnology: Principles and Processes",
+    "section": "Isolation of DNA from available plant material such as spinach, green pea seeds, or papaya (NCERT Class 12 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Soap pops cell membranes, salt shields negative DNA backbones, and ice-cold ethanol spools glistening white DNA threads right out of kitchen peas.",
+    "core_intuition": "Genomic DNA sits protected inside cellulose cell walls and lipid membranes. Crushing with detergent dissolves lipid bilayers; NaCl provides Na⁺ ions that neutralize negatively charged phosphate (PO₄⁻) groups so strands clump rather than repel; layering ice-chilled ethanol (0–4 °C) sharply lowers DNA solubility, precipitating delicate white fibres at the aqueous–alcohol interface for gentle spooling.",
+    "equation_ids": [
+      "lysis"
+    ],
+    "sign_convention_note": "Ethanol temperature (°C) directly governs precipitation yield; colder ethanol yields cleaner, denser spoolable fibres.",
+    "key_takeaways": [
+      "Detergent lyses lipid cell and nuclear membranes to release cellular contents.",
+      "NaCl supplies Na⁺ ions to shield negatively charged DNA phosphate backbones.",
+      "Ice-chilled 95% ethanol (0–4 °C) precipitates DNA sharply at the aqueous–alcohol interface.",
+      "Always spool gently — vigorous stirring mechanically shears long DNA molecules."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Bio-assay test tube",
+      "role": "Holds filtered plant lysate beneath the layered chilled ethanol phase",
+      "range_or_spec": "Wide borosilicate tube with clean glass spooling rod"
+    },
+    {
+      "name": "Dropper bottle (chilled ethanol)",
+      "role": "Layers ice-cold 95% ethanol slowly down the slanted inner tube wall",
+      "range_or_spec": "95% ethanol held at 0–4 °C in an ice bath"
+    },
+    {
+      "name": "Thermometer",
+      "role": "Verifies ethanol remains properly chilled before precipitation",
+      "range_or_spec": "0–40 °C scale; ±0.5 °C reading accuracy"
+    }
+  ],
+  "procedure_steps": [
+    "Homogenise soft plant tissue (spinach, green pea, or papaya) with detergent and NaCl extraction buffer.",
+    "Filter the slurry through muslin cloth to obtain a clear green/pale aqueous DNA filtrate.",
+    "Slowly tilt the tube and layer ice-chilled 95% ethanol (0–4 °C) down the side wall over the filtrate.",
+    "Observe white fibrous DNA precipitating at the interface and spool gently onto a glass rod."
+  ],
+  "precautions": [
+    "Keep ethanol strictly ice-chilled (0–4 °C) right until layering.",
+    "Pour ethanol slowly down the inner glass wall so the two layers stay sharp.",
+    "Rotate the glass rod very slowly — never stir vigorously."
+  ],
+  "sources_of_error": [
+    "Warm ethanol keeps DNA partially dissolved, dramatically reducing visible yield.",
+    "Vigorous stirring breaks long genomic DNA strands into tiny unspoolable fragments."
+  ],
+  "worked_example": {
+    "given": {
+      "sample": "Green pea",
+      "ethanol_temp_c": 4
+    },
+    "steps": [
+      "Layer ice-cold ethanol at 4 °C over green pea lysate + NaCl buffer.",
+      "Spool precipitated white DNA fibres gently (~3.20 mg yield, 96% strand integrity)."
+    ],
+    "final_answer": 3.2,
+    "unit": "mg"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is liquid detergent added during the plant DNA isolation step?",
+      "expected_concepts": ["lyses lipid membranes", "phospholipid bilayer disruption", "releases nuclear DNA"],
+      "model_answer": "Detergent dissolves the phospholipid bilayers of cell and nuclear membranes, freeing DNA into the aqueous extraction buffer.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "What role does sodium chloride (NaCl) play in DNA extraction?",
+      "expected_concepts": ["Na⁺ ions", "shields negative PO₄⁻ backbone", "helps strands clump"],
+      "model_answer": "Na⁺ ions neutralize the negatively charged phosphate groups along the DNA backbone, eliminating electrostatic repulsion so strands aggregate cleanly in ethanol.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your logged ethanol temperature {{latest.ethanol_temp_c}} °C, what DNA yield and strand integrity did you record?",
+      "expected_concepts": ["chilled ethanol precipitation", "yield vs temperature", "strand integrity"],
+      "model_answer": "Using ethanol at {{latest.ethanol_temp_c}} °C produced {{latest.dna_yield_mg}} mg DNA with {{latest.strand_integrity_pct}}% intact strand length.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean DNA yield {{mean.dna_yield_mg}} mg and integrity {{mean.strand_integrity_pct}}% indicate?",
+      "expected_concepts": ["mean yield", "gentle spooling", "cold precipitation"],
+      "model_answer": "A mean yield of {{mean.dna_yield_mg}} mg at {{mean.strand_integrity_pct}}% integrity reflects consistent cold-ethanol layering without mechanical shearing.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why must ethanol be ice-chilled rather than at room temperature?",
+      "expected_concepts": ["lower solubility", "denser white precipitate", "prevents degradation"],
+      "model_answer": "DNA is insoluble in cold ethanol; chilling to 0–4 °C maximizes precipitation and slows nuclease activity.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What is the name of the technique used to wind precipitated DNA fibres around a glass rod?",
+      "expected_concepts": ["spooling", "gentle rotation", "interface recovery"],
+      "model_answer": "The technique is called spooling — gently twisting a glass rod at the aqueous–ethanol boundary to collect intact fibrous DNA.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Shaking the tube vigorously after adding ethanol yields more DNA faster.",
+      "correction": "Mechanical shaking mixes layers and shears long genomic DNA strands into short fragments.",
+      "quick_check": "Why must chilled ethanol be poured gently down the side of the tube?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Room-temperature ethanol precipitates DNA just as well as ice-cold ethanol.",
+      "correction": "Warm ethanol increases DNA solubility and dramatically lowers visible yield.",
+      "quick_check": "What temperature range is ideal for ethanol precipitation? (0–4 °C.)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "DNA dissolves cleanly inside pure ethanol.",
+      "correction": "DNA is soluble in water and insoluble in chilled ethanol — that contrast is precisely why it precipitates.",
+      "quick_check": "What enzyme removes protein impurities during purified lab DNA extraction? (Protease.)"
+    }
+  ]
+}

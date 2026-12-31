@@ -1,0 +1,89 @@
+{
+  "id": "chem-12-organic-functional-groups",
+  "title": "Tests for Functional Groups in Organic Compounds",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Organic Chemistry Practicals",
+  "aim": "To identify organic functional groups (unsaturation, alcohol, phenol, aldehyde, carboxylic acid, and primary aromatic amine) using standard NCERT wet-test reagents.",
+  "sign_convention": "Each positive diagnostic test produces a distinct visual observation (colour change, precipitate, gas evolution, or silver mirror) at its characteristic indicator wavelength.",
+  "instruments": [
+    "TestTubeRack",
+    "BunsenBurner",
+    "DropperBottle"
+  ],
+  "constants": {
+    "water_bath_temp_c": 70.0
+  },
+  "parameters": [
+    { "key": "group_index", "label": "Functional group (0..5)", "unit": "idx", "min": 0, "max": 5, "step": 1, "default": 3 },
+    { "key": "direct_heat_tollens_fault", "label": "Heat Tollens directly (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "wet_tube_sodium_fault", "label": "Wet tube with sodium metal (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "bath_temp_c", "label": "Reaction temp T", "unit": "°C", "decimals": 0 },
+    { "key": "color_nm", "label": "Observed λ", "unit": "nm", "decimals": 0 },
+    { "key": "confidence_pct", "label": "Test clarity", "unit": "%", "decimals": 0 }
+  ],
+  "equations": [
+    { "id": "fg_tests", "label": "Functional Group Identification", "latex": "\\text{R-CHO} + 2[\\text{Ag(NH}_3)_2]^+ + 3\\text{OH}^- \\rightarrow \\text{R-COO}^- + 2\\text{Ag}\\downarrow", "ascii": "Unsaturation (Br2/KMnO4), -OH (CAN), Phenol (FeCl3), -CHO (Tollens/Fehling), -COOH (NaHCO3), -NH2 (Azo dye)" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "group": "Aldehyde (-CHO)", "reagent": "Tollens reagent", "bath_temp_c": 70 },
+      "steps": [
+        "Add freshly prepared ammoniacal AgNO₃ to the organic sample in a clean test tube.",
+        "Warm gently in a water bath at 70 °C (never over a direct flame).",
+        "Metallic silver deposits on the inner glass wall, confirming −CHO."
+      ],
+      "final_answer": 70,
+      "unit": "°C"
+    },
+    {
+      "given": { "group": "Phenol (Ar-OH)", "reagent": "Neutral FeCl3", "color_nm": 410 },
+      "steps": [
+        "Dissolve a small sample of phenol in water and add 2 drops of neutral FeCl₃.",
+        "An intense violet phenoxide-iron complex forms immediately (λ ≈ 410 nm).",
+        "Confirms phenolic −OH group (distinguished from aliphatic alcohols)."
+      ],
+      "final_answer": 410,
+      "unit": "nm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "heated_tollens_directly_no_water_bath",
+      "trigger_description": "Heating Tollens reagent directly over a Bunsen flame risks violent bumping and explosive silver nitride residue.",
+      "severity": "warning",
+      "diagnostic_hint": "Always warm Tollens test tubes gently inside a hot water bath (~70 °C) and rinse residue immediately."
+    },
+    {
+      "code": "wet_test_tube_sodium_metal_hazard",
+      "trigger_description": "Introducing metallic sodium into a wet test tube triggers a vigorous exothermic H₂ fire/splatter hazard with water instead of testing alcohol −OH.",
+      "severity": "warning",
+      "diagnostic_hint": "Ensure the test tube is completely bone-dry before performing the sodium metal test, or prefer the CAN reagent test."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "group_index", "header": "Group #", "unit": "idx", "derived": false, "decimals": 0 },
+      { "key": "bath_temp_c", "header": "Temp T", "unit": "°C", "derived": true, "decimals": 0 },
+      { "key": "color_nm", "header": "Color λ", "unit": "nm", "derived": true, "decimals": 0 },
+      { "key": "confidence_pct", "header": "Clarity", "unit": "%", "derived": true, "decimals": 0 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "group_index",
+    "y_key": "bath_temp_c",
+    "x_label": "Functional Group Test (0=C=C..5=−NH₂)",
+    "y_label": "Recommended Reaction Temp (°C)",
+    "fit_type": "none",
+    "slope_meaning": "Tollens (−CHO) requires controlled 70 °C water-bath heating rather than direct flame"
+  },
+  "qa_script_actions": [
+    "cycle_six_functional_group_tests",
+    "toggle_heated_tollens_directly",
+    "toggle_wet_tube_sodium_hazard"
+  ]
+}

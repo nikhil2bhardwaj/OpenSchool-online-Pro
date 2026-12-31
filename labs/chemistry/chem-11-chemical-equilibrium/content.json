@@ -1,0 +1,135 @@
+{
+  "lab_id": "chem-11-chemical-equilibrium",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Equilibrium",
+    "section": "Shift in ionic equilibrium between Fe³⁺, SCN⁻, and [Fe(SCN)]²⁺ (CBSE Class 11 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Adding one drop of colourless SCN⁻ or yellow Fe³⁺ turns a pale-orange tube deep blood red — Le Chatelier's principle rendered directly in colour.",
+    "core_intuition": "In aqueous solution, Fe³⁺(aq) + SCN⁻(aq) ⇌ [Fe(SCN)]²⁺(aq) establishes a dynamic equilibrium governed by Kc = [[Fe(SCN)]²⁺] / ([Fe³⁺][SCN⁻]). Adding reactant pushes Q < Kc so equilibrium shifts right, increasing blood-red complex absorbance; lowering temperature also raises Kc because the forward complexation is exothermic (ΔH < 0). Comparing each stressed test tube side-by-side against an untouched control tube isolates the true equilibrium shift.",
+    "equation_ids": [
+      "kc"
+    ],
+    "sign_convention_note": "Concentrations entering Kc must be expressed in mol/L (M = mM × 10⁻³), giving Kc in M⁻¹. Exothermic forward enthalpy means ΔH < 0.",
+    "key_takeaways": [
+      "Increasing [Fe³⁺] or [SCN⁻] lowers Q below Kc and shifts equilibrium toward blood-red [Fe(SCN)]²⁺.",
+      "Because ΔH < 0, cooling raises Kc (deeper red) while heating lowers Kc (paler).",
+      "Always convert mM to mol/L before evaluating Kc = [complex] / ([Fe³⁺][SCN⁻]).",
+      "An undisturbed control tube at 25 °C provides the mandatory baseline for colour comparison."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Test tube rack (tubes A, B, C)",
+      "role": "Holds the untouched control tube alongside stressed equilibrium mixtures",
+      "range_or_spec": "3 matched borosilicate test tubes (15 × 150 mm) against white background"
+    },
+    {
+      "name": "Dropper bottles (FeCl₃ & KSCN)",
+      "role": "Delivers controlled aliquots of Fe³⁺ and SCN⁻ ions to shift Q vs Kc",
+      "range_or_spec": "0.1 M stock solutions diluted to millimolar working range"
+    }
+  ],
+  "procedure_steps": [
+    "Prepare three identical pale-orange mixtures of 4.0 mM Fe³⁺ and 4.0 mM SCN⁻ in clean test tubes A, B, and C.",
+    "Leave tube A untouched at 25 °C as the reference control for side-by-side colour comparison.",
+    "Add extra Fe³⁺ (or cool tube C) and observe the blood-red intensification of [Fe(SCN)]²⁺.",
+    "Record [Fe³⁺]₀, T, Kc, equilibrium [Fe(SCN)]²⁺, and Beer–Lambert absorbance across at least three trials."
+  ],
+  "precautions": [
+    "Label tube A as CONTROL and never disturb or contaminate it during the experiment.",
+    "View colour intensity axially or against a uniform white card to minimise visual bias.",
+    "Convert all millimolar readings to mol/L (× 10⁻³) when computing Kc."
+  ],
+  "sources_of_error": [
+    "Diluting the mixture unevenly when adding reagent drops alters apparent colour depth.",
+    "Ambient room temperature drift shifts the exothermic equilibrium constant Kc."
+  ],
+  "worked_example": {
+    "given": {
+      "fe3_initial_mM": 4.0,
+      "scn_initial_mM": 4.0,
+      "temperature_C": 25,
+      "kc_M_inv": 138.0
+    },
+    "steps": [
+      "Write Kc = x / [(0.0040 − x)(0.0040 − x)] = 138.0.",
+      "Rearrange to 138x² − 2.104x + 0.002208 = 0.",
+      "Solve the quadratic for the physical root: x = 0.001134 M = 1.13 mM."
+    ],
+    "final_answer": 1.13,
+    "unit": "mM"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does adding FeCl₃ deepen the blood-red colour of the equilibrium mixture?",
+      "expected_concepts": ["reactant quotient Q < Kc", "Le Chatelier's principle", "forward shift to [Fe(SCN)]²⁺"],
+      "model_answer": "Increasing [Fe³⁺] raises the reactant quotient Q below Kc, so by Le Chatelier's principle equilibrium shifts right forming more blood-red [Fe(SCN)]²⁺.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "How does cooling the reaction vessel affect Kc for this exothermic complexation?",
+      "expected_concepts": ["ΔH < 0 exothermic", "cooling favours forward reaction", "Kc increases"],
+      "model_answer": "Because ΔH < 0 (exothermic forward), lowering temperature favours the forward reaction and increases Kc.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "For your logged trial at [Fe³⁺]₀ = {{latest.fe3_conc_mm}} mM, what is the equilibrium [Fe(SCN)]²⁺?",
+      "expected_concepts": ["quadratic equilibrium expression", "mass balance", "complex concentration"],
+      "model_answer": "Solving the equilibrium expression at [Fe³⁺]₀ = {{latest.fe3_conc_mm}} mM gives [Fe(SCN)]²⁺ = {{latest.complex_conc_mm}} mM.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean equilibrium constant {{mean.kc_m_inv}} M⁻¹ tell you about the position of equilibrium?",
+      "expected_concepts": ["Kc magnitude", "product formation", "mean equilibrium state"],
+      "model_answer": "A mean Kc of {{mean.kc_m_inv}} M⁻¹ corresponds to mean [Fe(SCN)]²⁺ = {{mean.complex_conc_mm}} mM, showing appreciable product formation.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why must the reference control tube remain completely unaltered throughout the experiment?",
+      "expected_concepts": ["relative colour judgement", "fixed baseline", "control tube"],
+      "model_answer": "Colour judgements of deeper red or paler yellow are relative; disturbing the control destroys the fixed baseline.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What is the colour of the [Fe(SCN)]²⁺ complex ion compared to free Fe³⁺ and SCN⁻?",
+      "expected_concepts": ["Fe³⁺ pale yellow", "SCN⁻ colourless", "[Fe(SCN)]²⁺ blood red"],
+      "model_answer": "Free Fe³⁺ is pale yellow and SCN⁻ is colourless, while the complex ion [Fe(SCN)]²⁺ is deep blood red.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Disturbing or reusing the reference control tube saves glassware.",
+      "correction": "Without an untouched baseline, you cannot prove qualitatively whether colour shifted deeper or paler; keep tube A clearly labelled CONTROL at 25 °C.",
+      "quick_check": "Why is an unperturbed control tube essential for Le Chatelier comparisons?"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Plugging millimolar concentrations directly into Kc.",
+      "correction": "Leaving values in mM shifts Kc by a factor of 1000. Convert mM to mol/L (× 10⁻³) before evaluating Kc = [complex]/([Fe³⁺][SCN⁻]).",
+      "quick_check": "If Kc = 138 M⁻¹, what is Kc in mM⁻¹? (0.138 mM⁻¹)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Heating always increases product yield because reaction rates speed up.",
+      "correction": "Heating speeds up both rates but shifts an exothermic equilibrium left (paler colour). Separate kinetics (speed) from thermodynamics (van 't Hoff shift of Kc).",
+      "quick_check": "Does warming an exothermic Fe³⁺ + SCN⁻ mixture make it darker or paler?"
+    }
+  ]
+}

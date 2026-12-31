@@ -1,6 +1,6 @@
 # OpenSchool-online — Google AI Studio Build Handoff Brief
 
-> **READ FIRST.** This repository is a **zero-build, offline-first vanilla ES-module PWA** covering NCERT/CBSE Class 9–12 virtual science practicals (47 planned total; **16 implemented & verified**, **31 remaining**). Always read `AGENTS.md`, `SPRINT_BOARD.md`, and `docs/SYLLABUS_MANIFEST.json` before modifying code.
+> **READ FIRST.** This repository is a **zero-build, offline-first vanilla ES-module PWA** covering NCERT/CBSE Class 9–12 virtual science practicals (**47/47 implemented** — 16 verified `[x]` + 31 Waves 2–5 built & Chromium-verified at `[R]`, **0 remaining to implement**; `S4-34` release audit pending). Always read `AGENTS.md`, `SPRINT_BOARD.md`, and `docs/SYLLABUS_MANIFEST.json` before modifying code.
 
 ---
 
@@ -14,7 +14,7 @@
 - **How the runtime connects:**
   - `index.html` loads `core/tokens.css`, `core/app.css`, and `core/app.js` (zero build step), and registers `sw.js`.
   - `core/app.js` dynamically reads `docs/SYLLABUS_MANIFEST.json` (47 labs across Physics/Chemistry/Biology), renders the Curriculum Explorer hub, and lazy-loads `labs/<subject>/<lab-id>/{spec.json,content.json,sim.js,view.js}` on demand across the 5-stage pedagogy workflow (Primer → Pre-Lab → Lab Bench → Practical Record → Viva & Exam).
-  - `sw.js` uses a **cache-first** strategy (`CACHE_NAME = "openschool-runtime-v8"`, **94** precached entries). Every new implemented lab must add its 4 runtime files to `CORE_PRECACHE` and bump `CACHE_NAME`.
+  - `sw.js` uses a **cache-first** strategy (`CACHE_NAME = "openschool-runtime-v13"`, **218** precached entries). Every new implemented lab must add its 4 runtime files to `CORE_PRECACHE` and bump `CACHE_NAME`.
   - `instruments/<domain>/instruments.js` exports shared parametric `960×560` hardware mounts reused directly by labs and showcased in `instruments/gallery.html` (**55/55** cards).
   - `qa/` is strictly isolated Node.js + Playwright verification tooling (never imported by runtime code).
 
@@ -22,29 +22,32 @@
 
 ## 2. Verified Baseline (`v1.0-sprint1` → `v3.0-sprint3` + `S4-01` & `S4-02`)
 
-### Baseline Verification Totals (HEAD `1500290`, verified 2026-12-31)
+### Latest Verification Totals (Wave 5 `S4-26`–`S4-33` at `[R]`, verified 2026-12-31)
 
 | Gate | Command | Result |
 | :--- | :--- | :--- |
-| Imports & SW Precache | `npm --prefix qa run check:imports` | PASS — `67` files, `131` edges, `94` precache entries, `16` implemented labs, `0` errors |
-| Lab Contracts | `npm --prefix qa run check:contracts` | PASS — **`16/16`** labs |
-| Core & Behavioral Tests | `npm --prefix qa run test:core` | PASS — **`434/434`** |
-| Simulation Unit Tests | `npm --prefix qa run test:sims` | PASS — **`312/312`** |
-| Playwright Smoke | `npm --prefix qa run smoke` | PASS — **`18/18`** (`hub`, `gallery`, `16` labs) |
-| Full 55-Card Gallery Gate | `node qa/check_upgrade_standard.mjs --gallery` | PASS — `55/55` `960×560` SVGs, `19/19` aligned canvases (`0 px` drift), `0 px` desktop/mobile overflow, loupe `110.6×119.8 px` |
+| Imports & SW Precache | `npm --prefix qa run check:imports` | PASS — `160` files, `265` edges, `218` precache entries, `47` implemented labs, `0` errors |
+| Lab Contracts | `npm --prefix qa run check:contracts` | PASS — **`47/47`** labs |
+| Core & Behavioral Tests | `npm --prefix qa run test:core` | PASS — **`505/505`** |
+| Simulation Unit Tests | `npm --prefix qa run test:sims` | PASS — **`423/423`** |
+| Pre-Review Gates (`S4-26`–`S4-33`) | `node qa/pre_review_gate.mjs --lab <id>` | PASS — **`22/0`** on all 8 Wave 5 labs |
+| Full 55-Card Gallery Gate | `node qa/check_upgrade_standard.mjs --gallery` | PASS (baseline) — `55/55` `960×560` SVGs, `19/19` aligned canvases (`0 px` drift) |
 
-*(Git tags present: `v1.0-sprint1`, `v2.0-sprint2`, `v3.0-sprint3`. Two Sprint 4 Wave 2 labs were completed and visually verified on top of `v3.0-sprint3` before handoff: `S4-01` `phy-10-ohms-law` at **9.25/10** and `S4-02` `phy-12-wire-resistivity` at **9.31/10**.)*
+*(Git tags present: `v1.0-sprint1`, `v2.0-sprint2`, `v3.0-sprint3`. Wave 2 labs `S4-01` `phy-10-ohms-law` (**9.25/10**) and `S4-02` `phy-12-wire-resistivity` (**9.31/10**) are `[x]`; `S4-03`–`S4-07` (Wave 2), `S4-08`–`S4-15` (Wave 3), `S4-16`–`S4-25` (Wave 4), and `S4-26`–`S4-33` (Wave 5) are built, Node-gated, and live-Chromium verified at `[R]` awaiting local Antigravity vision sign-off. Root instrument fixes applied in `instruments/mechanics/instruments.js` (`mountDigitalStopwatch`: `btnCleanups`) and `instruments/biology/instruments.js` (`mountCompoundMicroscope`, `mountSlidePrepTray`, `mountPotatoOsmometer`: handle listener cleanup on re-render and `destroy()`).)*
 
-### 16 Implemented & Verified Labs
+### 47 Implemented Labs (16 `[x]` + 31 `[R]`)
 
-- **Wave 0 (Golden Slices — 3):** `phy-12-meter-bridge`, `chem-12-kmno4-titration`, `bio-12-onion-mitosis`
-- **Wave 1 (Physics Mechanics & Fluids — 11):** `phy-11-vernier-calipers`, `phy-11-screw-gauge`, `phy-11-spherometer`, `phy-11-simple-pendulum`, `phy-11-friction-inclined`, `phy-11-hookes-law-spring`, `phy-11-surface-tension-capillary`, `phy-11-stokes-viscosity`, `phy-11-resonance-tube`, `phy-09-archimedes-buoyancy`, `phy-09-sound-reflection`
-- **Wave 2 (Electricity — 2 done):** `phy-10-ohms-law` (`S4-01`), `phy-12-wire-resistivity` (`S4-02`)
+- **Wave 0 (Golden Slices — 3 `[x]`):** `phy-12-meter-bridge`, `chem-12-kmno4-titration`, `bio-12-onion-mitosis`
+- **Wave 1 (Physics Mechanics & Fluids — 11 `[x]`):** `phy-11-vernier-calipers`, `phy-11-screw-gauge`, `phy-11-spherometer`, `phy-11-simple-pendulum`, `phy-11-friction-inclined`, `phy-11-hookes-law-spring`, `phy-11-surface-tension-capillary`, `phy-11-stokes-viscosity`, `phy-11-resonance-tube`, `phy-09-archimedes-buoyancy`, `phy-09-sound-reflection`
+- **Wave 2 (Electricity & Magnetism — 7: 2 `[x]`, 5 `[R]`):** `phy-10-ohms-law` (`S4-01` `[x]`), `phy-12-wire-resistivity` (`S4-02` `[x]`), `phy-12-meter-bridge-series` (`S4-03` `[R]`), `phy-12-galvanometer-half-deflection` (`S4-04` `[R]`), `phy-12-galvanometer-conversion` (`S4-05` `[R]`), `phy-12-ac-sonometer` (`S4-06` `[R]`), `phy-12-pn-junction-diode` (`S4-07` `[R]`)
+- **Wave 3 (Optics & Waves — 8 `[R]`):** `phy-10-glass-slab-refraction` (`S4-08` `[R]`), `phy-12-concave-mirror-uv` (`S4-09` `[R]`), `phy-12-convex-lens-uv` (`S4-10` `[R]`), `phy-12-convex-mirror-via-lens` (`S4-11` `[R]`), `phy-12-concave-lens-via-lens` (`S4-12` `[R]`), `phy-12-prism-deviation` (`S4-13` `[R]`), `phy-12-travelling-microscope-ri` (`S4-14` `[R]`), `phy-12-single-slit-diffraction` (`S4-15` `[R]`)
+- **Wave 4 (Chemistry — 10 `[R]`):** `chem-09-true-colloid-suspension` (`S4-16` `[R]`), `chem-10-ph-universal-indicator` (`S4-17` `[R]`), `chem-10-chemical-reactions-types` (`S4-18` `[R]`), `chem-11-acid-base-titration` (`S4-19` `[R]`), `chem-11-chemical-equilibrium` (`S4-20` `[R]`), `chem-12-kinetics-thiosulphate` (`S4-21` `[R]`), `chem-12-enthalpy-dissolution` (`S4-22` `[R]`), `chem-12-salt-analysis` (`S4-23` `[R]`), `chem-12-organic-functional-groups` (`S4-24` `[R]`), `chem-12-paper-chromatography` (`S4-25` `[R]`)
+- **Wave 5 (Biology — 8 `[R]`):** `bio-09-onion-cheek-cells` (`S4-26` `[R]`), `bio-10-stomata-mount` (`S4-27` `[R]`), `bio-10-respiration-co2` (`S4-28` `[R]`), `bio-11-potato-osmometer` (`S4-29` `[R]`), `bio-11-biomolecules-food-test` (`S4-30` `[R]`), `bio-12-pollen-germination` (`S4-31` `[R]`), `bio-12-dna-isolation` (`S4-32` `[R]`), `bio-12-mendelian-pedigree` (`S4-33` `[R]`)
 
 ### Sprint 2 Core Platform (`core/`)
 
 - `core/store.js` — IndexedDB persistence (`OpenSchoolDB`), backup export/import validation, `onversionchange` reset.
-- `sw.js` + `manifest.webmanifest` + `assets/icons/*` — Cache-first offline PWA (`openschool-runtime-v8`).
+- `sw.js` + `manifest.webmanifest` + `assets/icons/*` — Cache-first offline PWA (`openschool-runtime-v13`, `218` entries).
 - `core/grapher.js` — Regression plotting with error bars/T-caps, outlier highlighting, clamped hover tooltips, print contrast.
 - `core/pdf_record.js` — Batch A4 Practical Record print export (`display: none` print isolation, persisted student name).
 - `core/audio.js` — Web Audio foley (`click` burst, fault tones) with persisted mute toggle.
@@ -120,7 +123,7 @@ Every exported `mount<Name>(container, initialState)` returns `{ element, render
 
 ---
 
-## 4. Remaining Roadmap (31 Planned Labs: `S4-03`–`S4-33` + `S4-34`)
+## 4. Roadmap Reference (All 47/47 Labs Implemented; `S4-34` Release Audit Pending)
 
 *(Starting right after verified `S4-01` & `S4-02` in `SPRINT_BOARD.md`. Mount the listed Sprint 3 instruments from `/instruments/<domain>/instruments.js`.)*
 

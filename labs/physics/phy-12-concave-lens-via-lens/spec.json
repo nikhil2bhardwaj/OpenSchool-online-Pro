@@ -1,0 +1,96 @@
+{
+  "id": "phy-12-concave-lens-via-lens",
+  "title": "Focal Length of a Concave Lens Using a Convex Lens",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To find the focal length of a concave lens using a convex lens by forming a virtual object at distance u and measuring the real final image v.",
+  "sign_convention": "New Cartesian sign convention: concave lens L₂ optical centre is origin, light travels left-to-right (+x). Virtual object distance u = +(x_i1 − x_L2) > 0, real final image distance v > 0, concave focal length f_concave < 0 (−20.0 cm). Internal calculations use SI metres.",
+  "instruments": [
+    "OpticalBench",
+    "ConvexLens",
+    "ConcaveLens",
+    "OpticalPin",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "TRUE_F_CONCAVE_CM": { "value": -20.0, "unit": "cm", "symbol": "f_c", "description": "Standard focal length of the diverging concave lens (−20.0 cm)." },
+    "AUX_CONVEX_F_CM": { "value": 15.0, "unit": "cm", "symbol": "f_1", "description": "Focal length of the auxiliary converging convex lens." },
+    "BENCH_LEAST_COUNT_CM": { "value": 0.1, "unit": "cm", "symbol": "LC", "description": "Optical bench metre scale least count." }
+  },
+  "parameters": [
+    { "key": "firstImagePosCm", "label": "First image x_i1", "unit": "cm", "min": 22, "max": 45, "step": 1, "default": 30, "least_count": 1 },
+    { "key": "lensSepCm", "label": "Lens separation x_L2", "unit": "cm", "min": 5, "max": 28, "step": 1, "default": 20, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "mean_f_concave_cm", "label": "Mean concave focal length f_c", "unit": "cm", "precision": 2 },
+    { "key": "true_f_concave_cm", "label": "True focal length f_c", "unit": "cm", "precision": 2 },
+    { "key": "percent_error", "label": "Percentage error in f_c", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "concave-lens-formula", "expression": "1/f_concave = 1/v - 1/u", "latex": "\\frac{1}{f_{\\text{concave}}} = \\frac{1}{v} - \\frac{1}{u}", "variables": ["f_concave", "v", "u"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Virtual object u = +10.0 cm",
+      "given": "The convex lens alone focuses at x_i1 = 30.0 cm. Concave lens L₂ (f_c = −20.0 cm) is inserted at x_L2 = 20.0 cm, giving virtual object distance u = +10.0 cm.",
+      "steps": [
+        "1/v = 1/f_c + 1/u = 1/(−20.0) + 1/(+10.0) = +1/20.0 cm⁻¹ → v = +20.0 cm.",
+        "f_c = (u v)/(u − v) = (10.0)(20.0)/(10.0 − 20.0) = −20.0 cm."
+      ],
+      "final_answer": "v = +20.0 cm, f_c = −20.0 cm"
+    },
+    {
+      "title": "Virtual object u = +12.0 cm",
+      "given": "With x_i1 = 32.0 cm and concave lens at x_L2 = 20.0 cm, u = +12.0 cm.",
+      "steps": [
+        "1/v = 1/(−20.0) + 1/(+12.0) = (−3 + 5)/60 = +2/60 cm⁻¹ → v = +30.0 cm.",
+        "f_c = (12.0)(30.0)/(12.0 − 30.0) = 360/(−18) = −20.0 cm."
+      ],
+      "final_answer": "v = +30.0 cm, f_c = −20.0 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "virtual_object_distance_exceeds_f_concave",
+      "trigger_description": "The virtual object distance u = x_i1 − x_L2 is greater than or equal to |f_concave| (20 cm), so the concave lens diverges the beam and no real image forms on the bench.",
+      "severity": "critical",
+      "diagnostic_hint": "Move the concave lens closer to x_i1 so that 0 < u < 20 cm and a real final image forms."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "u_virtual_cm", "header": "Virtual u", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "v_image_cm", "header": "Final image v", "unit": "cm", "derived": true, "decimals": 2 },
+      { "key": "inv_u", "header": "1/u", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "inv_v", "header": "1/v", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "f_concave_cm", "header": "f_concave", "unit": "cm", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "inv_u",
+    "y_key": "inv_v",
+    "x_label": "1/u (cm⁻¹)",
+    "y_label": "1/v (cm⁻¹)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope ≈ +1, intercept = 1/f_concave ≈ −0.05 cm⁻¹"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"firstImagePosCm\"]", "value": 32 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"firstImagePosCm\"]", "value": 28 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 300 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"lensSepCm\"]", "value": 8 },
+      { "type": "wait", "ms": 400 }
+    ]
+  }
+}

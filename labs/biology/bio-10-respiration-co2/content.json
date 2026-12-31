@@ -1,0 +1,134 @@
+{
+  "lab_id": "bio-10-respiration-co2",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Life Processes",
+    "section": "Experimental proof that CO₂ is released during respiration (NCERT Class 10 Science Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Germinating seeds inhale O₂ and exhale CO₂ — hang KOH inside an airtight flask and rising water proves respiration is happening live.",
+    "core_intuition": "In aerobic respiration, C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + Energy produces one mole of CO₂ for every mole of O₂ consumed. Without an absorber, total gas volume barely shifts. Adding potassium hydroxide (2KOH + CO₂ → K₂CO₃ + H₂O) locks away CO₂ as a solid/aqueous salt, creating a partial vacuum that pulls water up the bent delivery tube.",
+    "equation_ids": [
+      "resp",
+      "koh"
+    ],
+    "sign_convention_note": "Water rise Δh is positive upward (cm) inside the delivery tube.",
+    "key_takeaways": [
+      "KOH chemically absorbs exhaled CO₂, converting gas consumption into a visible partial vacuum.",
+      "Moist germinating seeds respire actively; dry dormant seeds release negligible CO₂.",
+      "The cork and tube joint must be sealed airtight with petroleum jelly or water stays flat.",
+      "Water rise Δh grows linearly with both observation time and germinating seed mass."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Respirometer assembly",
+      "role": "Airtight conical flask with KOH ignition tube, bent delivery tube, and water beaker",
+      "range_or_spec": "250 mL flask, Vaseline-sealed cork, 0–60 min observation window"
+    },
+    {
+      "name": "Germinating seeds & KOH",
+      "role": "Biological CO₂ source paired with fresh chemical CO₂ absorber",
+      "range_or_spec": "10–50 g moist gram/pea seeds; freshly prepared KOH solution"
+    }
+  ],
+  "procedure_steps": [
+    "Place moist germinating gram or pea seeds inside the clean conical flask.",
+    "Suspend a small ignition tube filled with fresh KOH solution inside the flask without spilling.",
+    "Insert the bent glass delivery tube through a rubber cork sealed airtight with Vaseline and dip its free end into water.",
+    "Observe and record the rising water column Δh (cm) at regular time intervals."
+  ],
+  "precautions": [
+    "Seal the rubber cork and delivery tube airtight using petroleum jelly (Vaseline).",
+    "Use freshly soaked, moist germinating seeds rather than dry dormant seeds.",
+    "Handle corrosive KOH solution carefully and keep the ignition tube upright."
+  ],
+  "sources_of_error": [
+    "Even a pinhole air leak in the cork equalizes pressure and eliminates water rise.",
+    "Omitting KOH leaves net gas volume unchanged because CO₂ replaces O₂ 1:1."
+  ],
+  "worked_example": {
+    "given": {
+      "elapsed_min": 60,
+      "seed_mass_g": 20,
+      "rate_cm_per_min": 0.14
+    },
+    "steps": [
+      "Confirm 20 g germinating seeds give baseline rate 0.14 cm/min.",
+      "Multiply by elapsed time 60 min: Δh = 0.14 × 60 = 8.40 cm."
+    ],
+    "final_answer": 8.4,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is KOH solution placed inside the conical flask during the respiration experiment?",
+      "expected_concepts": ["absorbs CO₂", "2KOH + CO₂ → K₂CO₃ + H₂O", "creates partial vacuum"],
+      "model_answer": "KOH absorbs the CO₂ released by respiring seeds (2KOH + CO₂ → K₂CO₃ + H₂O), creating a partial vacuum that pulls water upward in the delivery tube.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why are germinating seeds preferred over dry seeds?",
+      "expected_concepts": ["active cellular respiration", "dry seeds dormant", "measurable CO₂ output"],
+      "model_answer": "Moist germinating seeds undergo vigorous aerobic respiration consuming O₂ and releasing CO₂, whereas dry seeds remain metabolically dormant.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your logged time {{latest.elapsed_min}} min, what water rise Δh and CO₂ absorption occurred?",
+      "expected_concepts": ["water rise proportional to time", "CO₂ absorbed", "partial vacuum"],
+      "model_answer": "After {{latest.elapsed_min}} min with {{latest.seed_mass_g}} g seeds, water rose {{latest.water_rise_cm}} cm, indicating {{latest.co2_absorbed_ml}} mL of CO₂ absorbed by KOH.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your mean water rise {{mean.water_rise_cm}} cm relate to mean CO₂ absorbed {{mean.co2_absorbed_ml}} mL?",
+      "expected_concepts": ["direct proportionality", "pressure drop", "mean respiration"],
+      "model_answer": "Water rise tracks absorbed CO₂ directly, so mean rise {{mean.water_rise_cm}} cm corresponds to mean {{mean.co2_absorbed_ml}} mL of CO₂ absorbed.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why is petroleum jelly (Vaseline) smeared around the rubber cork?",
+      "expected_concepts": ["airtight seal", "prevents air leak", "maintains partial vacuum"],
+      "model_answer": "Vaseline seals microscopic gaps so external air cannot rush in and equalize the partial vacuum created inside the flask.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What happens to the water column if you forget to place KOH inside the flask?",
+      "expected_concepts": ["RQ ≈ 1", "CO₂ replaces O₂", "zero net water rise"],
+      "model_answer": "During aerobic oxidation of glucose, moles of CO₂ released equal moles of O₂ consumed, so net gas volume and water level stay unchanged.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Water rises because CO₂ pushes downward into the beaker.",
+      "correction": "Water rises because KOH removes CO₂ gas, creating lower internal pressure so atmospheric pressure pushes beaker water up the tube.",
+      "quick_check": "What drives water upward in the bent delivery tube?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "KOH can be omitted if you wait long enough.",
+      "correction": "Without KOH, O₂ consumed equals CO₂ produced (1:1), giving zero net rise regardless of wait time.",
+      "quick_check": "Write the balanced reaction between KOH and CO₂."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Boiled germinating seeds produce the same water rise.",
+      "correction": "Boiling denatures respiratory enzymes, halting respiration just like dry dormant seeds.",
+      "quick_check": "Why do boiled seeds act as a negative control?"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "phy-12-convex-mirror-via-lens",
+  "title": "Focal Length of a Convex Mirror Using a Convex Lens",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To find the focal length of a convex mirror using a convex lens by locating its centre of curvature and measuring R = x_image − x_mirror.",
+  "sign_convention": "New Cartesian sign convention: convex lens optical centre at x = 0 cm, incident light travels left-to-right (+x). Radius of curvature R = x_image − x_mirror > 0 and focal length f = R/2 = +10.0 cm. Internal calculations use SI metres.",
+  "instruments": [
+    "OpticalBench",
+    "ConvexLens",
+    "ConvexMirror",
+    "OpticalPin",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "LENS_FOCAL_LENGTH_CM": { "value": 15.0, "unit": "cm", "symbol": "f_L", "description": "Focal length of the auxiliary converging convex lens." },
+    "TRUE_MIRROR_F_CM": { "value": 10.0, "unit": "cm", "symbol": "f", "description": "True focal length of the convex mirror (f = R/2 = +10.0 cm)." },
+    "TRUE_MIRROR_R_CM": { "value": 20.0, "unit": "cm", "symbol": "R", "description": "True radius of curvature of the convex mirror (R = +20.0 cm)." }
+  },
+  "parameters": [
+    { "key": "objectDistCm", "label": "Object distance |u|", "unit": "cm", "min": 20, "max": 50, "step": 1, "default": 30, "least_count": 1 },
+    { "key": "lensMirrorGapCm", "label": "Lens–mirror gap x_mirror", "unit": "cm", "min": 4, "max": 40, "step": 1, "default": 10, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "mean_focal_length_cm", "label": "Mean focal length f = R/2", "unit": "cm", "precision": 2 },
+    { "key": "true_focal_length_cm", "label": "True focal length f", "unit": "cm", "precision": 2 },
+    { "key": "percent_error", "label": "Percentage error in f", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "mirror-focal-half-r", "expression": "f = R / 2", "latex": "f = \\frac{R}{2}", "variables": ["f", "R"] },
+    { "id": "radius-separation", "expression": "R = x_image - x_mirror", "latex": "R = x_{\\text{image}} - x_{\\text{mirror}}", "variables": ["R", "x_image", "x_mirror"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Standard symmetric setup",
+      "given": "Convex lens forms an image at x_image = 30.0 cm (from lens at 0 cm). The convex mirror is placed at x_mirror = 10.0 cm where rays retrace their path.",
+      "steps": [
+        "R = x_image − x_mirror = 30.0 − 10.0 = 20.0 cm.",
+        "f = R / 2 = 20.0 / 2 = +10.0 cm."
+      ],
+      "final_answer": "R = 20.0 cm, f = +10.0 cm"
+    },
+    {
+      "title": "Closer object needle reading",
+      "given": "With object moved closer so the lens-only image stands at x_image = 34.0 cm, retracing occurs when the convex mirror is placed at x_mirror = 14.0 cm.",
+      "steps": [
+        "R = x_image − x_mirror = 34.0 − 14.0 = 20.0 cm.",
+        "f = R / 2 = 20.0 / 2 = +10.0 cm."
+      ],
+      "final_answer": "R = 20.0 cm, f = +10.0 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "lens_mirror_gap_exceeds_image_distance",
+      "trigger_description": "The convex mirror sits at or beyond the lens-only image position (x_mirror >= x_image), so rays cross and diverge before reaching the mirror.",
+      "severity": "critical",
+      "diagnostic_hint": "Slide the convex mirror closer to the convex lens so x_mirror < x_image (R = x_image − x_mirror > 0)."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "object_dist_cm", "header": "Object |u|", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "x_mirror_cm", "header": "Mirror x_m", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "x_image_cm", "header": "Image x_i", "unit": "cm", "derived": true, "decimals": 1 },
+      { "key": "radius_cm", "header": "R = x_i − x_m", "unit": "cm", "derived": true, "decimals": 2 },
+      { "key": "focal_length_cm", "header": "f = R/2", "unit": "cm", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "x_mirror_cm",
+    "y_key": "x_image_cm",
+    "x_label": "Mirror position x_m (cm)",
+    "y_label": "Image position x_i (cm)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope ≈ +1, intercept = R = 2f"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 25 },
+      { "type": "set_input", "selector": "[data-control=\"lensMirrorGapCm\"]", "value": 17 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 300 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"lensMirrorGapCm\"]", "value": 34 },
+      { "type": "wait", "ms": 400 }
+    ]
+  }
+}

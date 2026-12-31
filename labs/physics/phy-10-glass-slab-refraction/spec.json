@@ -1,0 +1,136 @@
+{
+  "id": "phy-10-glass-slab-refraction",
+  "title": "Refraction Through a Rectangular Glass Slab & Lateral Displacement",
+  "class": 10,
+  "subject": "physics",
+  "chapter": "Light - Reflection and Refraction",
+  "aim": "To trace the path of a ray of light passing through a rectangular glass slab for different angles of incidence, verify Snell's law (n = sin i / sin r) and ∠i = ∠e, and measure lateral displacement d = t sin(i − r) / cos r.",
+  "sign_convention": "Angles of incidence (i), refraction (r), and emergence (e) are measured in degrees from the normal at each glass-air interface. Internal calculations convert angles to radians and thickness to SI metres. Optimal pin spacing is ≥ 5.0 cm and optimal angle of incidence is 30° ≤ i ≤ 60°.",
+  "instruments": [
+    "GlassSlab",
+    "OpticalPin",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "AIR_REFRACTIVE_INDEX": {
+      "value": 1.0,
+      "unit": "1",
+      "symbol": "n_air",
+      "description": "Refractive index of ambient air."
+    },
+    "GLASS_REFRACTIVE_INDEX": {
+      "value": 1.5,
+      "unit": "1",
+      "symbol": "n_glass",
+      "description": "Nominal refractive index of crown glass slab."
+    },
+    "MIN_PIN_SPACING_CM": {
+      "value": 5.0,
+      "unit": "cm",
+      "symbol": "s_min",
+      "description": "Minimum separation between optical pins to limit sighting angular error."
+    },
+    "MIN_ANGLE_DEG": {
+      "value": 30,
+      "unit": "°",
+      "symbol": "i_min",
+      "description": "Lower bound of recommended angle of incidence."
+    },
+    "MAX_ANGLE_DEG": {
+      "value": 60,
+      "unit": "°",
+      "symbol": "i_max",
+      "description": "Upper bound of recommended angle of incidence."
+    }
+  },
+  "parameters": [
+    { "key": "angleIncidenceDeg", "label": "Angle of incidence i", "unit": "°", "min": 15, "max": 75, "step": 1, "default": 45, "least_count": 1 },
+    { "key": "thicknessCm", "label": "Slab thickness t", "unit": "cm", "min": 3.0, "max": 10.0, "step": 0.5, "default": 6.0, "least_count": 0.5 },
+    { "key": "refractiveIndex", "label": "Glass refractive index n", "unit": "1", "min": 1.3, "max": 1.8, "step": 0.05, "default": 1.5, "least_count": 0.05 },
+    { "key": "pinSpacingCm", "label": "Pin separation s", "unit": "cm", "min": 2.0, "max": 12.0, "step": 0.5, "default": 6.0, "least_count": 0.5 },
+    { "key": "pinsTooCloseFault", "label": "Place pins too close (< 5 cm fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "mean_n", "label": "Mean measured refractive index n", "unit": "1", "precision": 3 },
+    { "key": "true_n", "label": "Reference refractive index n", "unit": "1", "precision": 2 },
+    { "key": "mean_displacement_cm", "label": "Mean lateral displacement d", "unit": "cm", "precision": 3 },
+    { "key": "percent_error", "label": "Percentage error in n", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "snell-law", "expression": "n = sin(i) / sin(r)", "latex": "n = \\frac{\\sin i}{\\sin r}", "variables": ["n", "i", "r"] },
+    { "id": "lateral-displacement", "expression": "d = t * sin(i - r) / cos(r)", "latex": "d = \\frac{t \\sin(i - r)}{\\cos r}", "variables": ["d", "t", "i", "r"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Crown glass slab at i = 45°, t = 6.0 cm",
+      "given": "A rectangular crown glass slab of thickness t = 6.0 cm and refractive index n = 1.50 receives a ray at angle of incidence i = 45°.",
+      "steps": [
+        "By Snell's law: sin r = sin(45°) / 1.50 = 0.7071 / 1.50 = 0.4714.",
+        "Angle of refraction: r = arcsin(0.4714) = 28.13°.",
+        "Emergent ray parallel to incident ray: e = i = 45°.",
+        "Lateral displacement: d = 6.0 × sin(45° − 28.13°) / cos(28.13°) = 6.0 × sin(16.87°) / cos(28.13°) = 1.975 cm."
+      ],
+      "final_answer": "r = 28.13°, e = 45°, d = 1.975 cm"
+    },
+    {
+      "title": "Crown glass slab at i = 30°, t = 6.0 cm",
+      "given": "The angle of incidence is reduced to i = 30° on the same glass slab (n = 1.50, t = 6.0 cm).",
+      "steps": [
+        "sin r = sin(30°) / 1.50 = 0.5000 / 1.50 = 0.3333.",
+        "r = arcsin(0.3333) = 19.47°.",
+        "Lateral displacement: d = 6.0 × sin(30° − 19.47°) / cos(19.47°) = 6.0 × sin(10.53°) / cos(19.47°) = 1.163 cm."
+      ],
+      "final_answer": "r = 19.47°, e = 30°, d = 1.163 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "pins_too_close_angular_error",
+      "trigger_description": "Incident or emergent optical pins are placed less than 5.0 cm apart, amplifying sighting alignment angular error.",
+      "severity": "warning",
+      "diagnostic_hint": "Separate optical pins by at least 5.0 cm and clear the pin-spacing fault before recording."
+    },
+    {
+      "code": "angle_i_outside_30_60_deg",
+      "trigger_description": "Angle of incidence i lies outside the recommended 30°–60° measurement band, causing very small displacement or grazing reflection errors.",
+      "severity": "warning",
+      "diagnostic_hint": "Adjust angle of incidence i back into the 30°–60° range before logging."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "angle_i_deg", "header": "∠i", "unit": "°", "derived": false, "decimals": 0 },
+      { "key": "angle_r_deg", "header": "∠r", "unit": "°", "derived": true, "decimals": 2 },
+      { "key": "angle_e_deg", "header": "∠e", "unit": "°", "derived": true, "decimals": 0 },
+      { "key": "sin_i", "header": "sin i", "unit": "1", "derived": true, "decimals": 4 },
+      { "key": "sin_r", "header": "sin r", "unit": "1", "derived": true, "decimals": 4 },
+      { "key": "displacement_cm", "header": "Lat. shift d", "unit": "cm", "derived": true, "decimals": 3 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "sin_r",
+    "y_key": "sin_i",
+    "x_label": "sin r",
+    "y_label": "sin i",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = refractive index n = sin i / sin r"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 30 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 60 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 20 },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

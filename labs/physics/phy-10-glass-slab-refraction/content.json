@@ -1,0 +1,121 @@
+{
+  "lab_id": "phy-10-glass-slab-refraction",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Light - Reflection and Refraction",
+    "section": "Refraction Through a Rectangular Glass Slab (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch a light ray bend sharply inward as it enters solid glass, then snap perfectly parallel to its original track on exit — shifted sideways by lateral displacement.",
+    "core_intuition": "At the air-to-glass face, light slows down and bends toward the normal according to Snell's law: n = sin i / sin r. At the parallel glass-to-air face it speeds back up by the exact reverse ratio, so the emergent angle equals the incidence angle (e = i). Although the emergent ray stays parallel to the incident ray, it is shifted sideways by lateral displacement d = t sin(i − r) / cos r.",
+    "equation_ids": ["snell-law", "lateral-displacement"],
+    "sign_convention_note": "Angles i, r, e measured from the interface normal in degrees; internal math uses SI metres and radians.",
+    "key_takeaways": [
+      "The emergent ray is parallel to the incident ray (∠e = ∠i).",
+      "Refractive index equals the constant ratio n = sin i / sin r.",
+      "Lateral displacement d increases with both slab thickness t and angle of incidence i.",
+      "Keep optical pins at least 5.0 cm apart and angle i between 30° and 60°."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Rectangular glass slab", "role": "Parallel-sided transparent optical medium", "range_or_spec": "t = 3.0–10.0 cm, n ≈ 1.50" },
+    { "name": "Optical pins (4)", "role": "Marks incident and emergent ray paths accurately", "range_or_spec": "Spacing ≥ 5.0 cm" },
+    { "name": "Protractor & ruler", "role": "Measures ∠i, ∠r, ∠e and lateral shift d", "range_or_spec": "LC 1° / 0.1 cm" }
+  ],
+  "procedure_steps": [
+    "Keep pin separation s ≥ 5.0 cm and choose angle of incidence i between 30° and 60°.",
+    "Trace the incident ray (pins P₁, P₂), refracted ray inside the glass, and emergent ray (pins P₃, P₄).",
+    "Measure ∠r, ∠e, and lateral displacement d, then log readings at i = 30°, 45°, and 60°.",
+    "Plot sin i versus sin r to confirm a straight line through the origin with slope equal to refractive index n."
+  ],
+  "precautions": [
+    "Fix the optical pins vertically and at least 5.0 cm apart to minimise sighting error.",
+    "Keep the angle of incidence between 30° and 60° for clearly measurable lateral displacement.",
+    "Ensure the slab does not shift while tracing the boundary and pins."
+  ],
+  "sources_of_error": [
+    "Pins placed too close together create noticeable angular error in the traced ray.",
+    "Parallax when aligning the feet of the optical pins through the glass slab.",
+    "Protractor least-count uncertainty (±0.5°)."
+  ],
+  "worked_example": {
+    "given": { "angle_i_deg": 45, "thickness_cm": 6.0, "n": 1.5 },
+    "steps": [
+      "sin r = sin(45°) / 1.50 = 0.4714 → r = 28.13°.",
+      "d = 6.0 × sin(16.87°) / cos(28.13°) = 1.975 cm."
+    ],
+    "final_answer": 1.975,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is the emergent ray parallel to the incident ray for a rectangular glass slab?",
+      "expected_concepts": ["parallel faces", "equal and opposite bending", "e equals i"],
+      "model_answer": "The two refracting surfaces are strictly parallel, so the ray bends toward the normal entering glass by the exact amount it bends away leaving into air, giving ∠e = ∠i.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading with ∠i = {{latest.angle_i_deg}}° (sin i = {{latest.sin_i}}) and ∠r = {{latest.angle_r_deg}}° (sin r = {{latest.sin_r}}), what is the lateral displacement d?",
+      "expected_concepts": ["d = t sin(i-r)/cos(r)", "increases with i", "Snell's law"],
+      "model_answer": "At ∠i = {{latest.angle_i_deg}}° and ∠r = {{latest.angle_r_deg}}°, Snell's law holds with sin i = {{latest.sin_i}}, sin r = {{latest.sin_r}}, and lateral displacement d = {{latest.displacement_cm}} cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Why should the optical pins be separated by at least 5.0 cm?",
+      "expected_concepts": ["angular error", "accurate line", "sighting"],
+      "model_answer": "If two pins are placed very close together, even a tiny positional or parallax error tilts the traced line by a large angle, spoiling ∠i, ∠r, and refractive index n.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged readings, mean refractive index n = {{result.mean_n}} (error {{result.percent_error}}% vs {{result.true_n}}) and mean displacement d = {{result.mean_displacement_cm}} cm. What does the slope of sin i vs sin r represent?",
+      "expected_concepts": ["slope equals n", "linear fit", "Snell constant"],
+      "model_answer": "Because sin i = n sin r, the slope of the straight-line sin i vs sin r graph equals the refractive index n, matching your mean n = {{result.mean_n}} (mean d = {{result.mean_displacement_cm}} cm).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "From your mean angle of incidence {{mean.angle_i_deg}}° and mean refraction {{mean.angle_r_deg}}°, how does lateral displacement change if the glass slab is replaced by a thicker slab?",
+      "expected_concepts": ["proportional to thickness", "d doubles if t doubles"],
+      "model_answer": "Lateral displacement d = t sin(i − r) / cos r is directly proportional to slab thickness t. Keeping mean ∠i = {{mean.angle_i_deg}}° and ∠r = {{mean.angle_r_deg}}°, doubling t doubles d.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "If the glass slab is immersed in water instead of air, what happens to the angle of refraction r for the same angle of incidence i?",
+      "expected_concepts": ["relative refractive index decreases", "less bending", "r increases"],
+      "model_answer": "Relative refractive index drops from 1.50/1.00 = 1.50 to 1.50/1.33 ≈ 1.13, so the ray bends less toward the normal and ∠r increases.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Measuring angles from the glass surface instead of the normal.",
+      "correction": "Always measure ∠i, ∠r, and ∠e from the perpendicular normal drawn at the point of incidence/emergence.",
+      "quick_check": "Normal = 90° to the slab edge."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming lateral displacement occurs at normal incidence (i = 0°).",
+      "correction": "At i = 0°, r = 0°, so d = t sin(0)/cos(0) = 0 — the ray goes straight through undeviated.",
+      "quick_check": "i = 0° → d = 0 cm."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Thinking the emergent ray frequency or colour changes inside glass.",
+      "correction": "Frequency stays constant across refraction; only speed and wavelength decrease by the factor n inside the slab.",
+      "quick_check": "v = c/n, λ = λ₀/n, f unchanged."
+    }
+  ]
+}

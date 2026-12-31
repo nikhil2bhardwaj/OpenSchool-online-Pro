@@ -1,0 +1,95 @@
+{
+  "id": "chem-12-enthalpy-dissolution",
+  "title": "Thermochemistry: Enthalpy of Dissolution (CuSO4/KNO3) & Neutralization",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Thermodynamics / Solutions",
+  "aim": "To determine the enthalpy of dissolution of CuSO₄ (exothermic) or KNO₃ (endothermic) and enthalpy of neutralization of HCl with NaOH using a polystyrene calorimeter.",
+  "sign_convention": "Positive ΔT indicates heat released to the solution (exothermic, ΔH < 0); negative ΔT indicates heat absorbed from the solution (endothermic, ΔH > 0).",
+  "instruments": [
+    "ThermometerCalorimeter",
+    "DigitalBalance",
+    "VolumetricPipette"
+  ],
+  "constants": {
+    "water_mass_g": 100.0,
+    "specific_heat_j_g_c": 4.184,
+    "calorimeter_w_j_c": 20.0,
+    "initial_temp_c": 25.0
+  },
+  "parameters": [
+    { "key": "sample_index", "label": "System (0=CuSO₄, 1=KNO₃, 2=HCl+NaOH)", "unit": "idx", "min": 0, "max": 2, "step": 1, "default": 0 },
+    { "key": "mass_solute_g", "label": "Solute mass m (for 0/1)", "unit": "g", "min": 2.0, "max": 8.0, "step": 0.5, "default": 4.0 },
+    { "key": "open_lid_fault", "label": "Open lid heat loss (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "forgot_w_fault", "label": "Forgot calorimeter W (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "delta_t_c", "label": "Temp change ΔT", "unit": "°C", "decimals": 2 },
+    { "key": "heat_q_j", "label": "Heat exchanged q", "unit": "J", "decimals": 0 },
+    { "key": "enthalpy_kj_mol", "label": "Enthalpy ΔH", "unit": "kJ/mol", "decimals": 1 }
+  ],
+  "equations": [
+    { "id": "q_cal", "label": "Calorimeter Heat Balance", "latex": "q = (m c + W)\\,\\Delta T", "ascii": "q = (m * c + W) * dT" },
+    { "id": "dh", "label": "Molar Enthalpy", "latex": "\\Delta H = -\\frac{q}{n}", "ascii": "dH = -q / n" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "sample": "CuSO4", "mass_g": 4.0, "molar_mass": 159.61, "m_water_g": 100.0, "W_j_c": 20.0, "delta_t_c": 3.8 },
+      "steps": [
+        "Moles n = 4.0 / 159.61 = 0.02506 mol.",
+        "Heat absorbed by solution and calorimeter: q = (100 × 4.184 + 20.0) × 3.80 = 1666 J.",
+        "Molar enthalpy ΔH = −1.666 kJ / 0.02506 mol = −66.5 kJ/mol."
+      ],
+      "final_answer": -66.5,
+      "unit": "kJ/mol"
+    },
+    {
+      "given": { "sample": "KNO3", "mass_g": 4.0, "molar_mass": 101.1, "m_water_g": 100.0, "W_j_c": 20.0, "delta_t_c": -3.15 },
+      "steps": [
+        "Moles n = 4.0 / 101.10 = 0.03956 mol.",
+        "Heat change: q = 438.4 × (−3.15) = −1381 J.",
+        "Molar enthalpy ΔH = −(−1.381 kJ) / 0.03956 mol = +34.9 kJ/mol."
+      ],
+      "final_answer": 34.9,
+      "unit": "kJ/mol"
+    }
+  ],
+  "faults": [
+    {
+      "code": "heat_loss_open_lid",
+      "trigger_description": "Leaving the calorimeter lid open causes convective heat exchange with room air, dampening |ΔT| by ~28% and underestimating |ΔH|.",
+      "severity": "warning",
+      "diagnostic_hint": "Keep the insulated cork/polystyrene lid tightly seated immediately after adding the solute."
+    },
+    {
+      "code": "forgot_calorimeter_water_equivalent",
+      "trigger_description": "Omitting the calorimeter heat capacity W (20.0 J/°C) from q = (mc + W)ΔT introduces a systematic error in ΔH.",
+      "severity": "warning",
+      "diagnostic_hint": "Include W alongside m·c in the calorimeter heat-balance equation."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "sample_index", "header": "System #", "unit": "idx", "derived": false, "decimals": 0 },
+      { "key": "mass_solute_g", "header": "Mass m", "unit": "g", "derived": false, "decimals": 1 },
+      { "key": "delta_t_c", "header": "ΔT", "unit": "°C", "derived": true, "decimals": 2 },
+      { "key": "heat_q_j", "header": "q", "unit": "J", "derived": true, "decimals": 0 },
+      { "key": "enthalpy_kj_mol", "header": "ΔH", "unit": "kJ/mol", "derived": true, "decimals": 1 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "mass_solute_g",
+    "y_key": "delta_t_c",
+    "x_label": "Solute mass m (g)",
+    "y_label": "Temperature change ΔT (°C)",
+    "fit_type": "linear",
+    "slope_meaning": "Linear scaling of ΔT with solute mass confirms constant molar enthalpy ΔH"
+  },
+  "qa_script_actions": [
+    "switch_to_endothermic_kno3",
+    "toggle_heat_loss_open_lid",
+    "toggle_forgot_calorimeter_w"
+  ]
+}

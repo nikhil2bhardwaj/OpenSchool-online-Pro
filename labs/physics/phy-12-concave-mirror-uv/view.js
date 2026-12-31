@@ -1,0 +1,384 @@
+import { CONSTANTS, BOUNDS, evaluate } from "./sim.js";
+import {
+  mountOpticalBench,
+  mountConcaveMirror,
+  mountOpticalPin,
+  mountRayTracer2D
+} from "../../../instruments/optics/instruments.js";
+import {
+  prepareCanvasFrame,
+  withCanvasLifecycle,
+  observeCanvasResize
+} from "../../../core/canvas_utils.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function getCssVar(name, fallback = "") {
+  try { const v = getComputedStyle(document.documentElement).getPropertyValue(name); return v ? v.trim() || fallback : fallback; } catch { return fallback; }
+}
+const FAULT_TITLES = {
+  object_inside_focus_virtual_image: "OBJECT INSIDE FOCUS — VIRTUAL IMAGE BEHIND MIRROR",
+  parallax_between_pin_and_image: "RESIDUAL PARALLAX BETWEEN PIN & IMAGE",
+  index_error_uncorrected: "UNCORRECTED OPTICAL BENCH INDEX ERROR"
+};
+
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k === "checked") node.checked = Boolean(v);
+    else if (k === "value") node.value = v;
+    else if (k.startsWith("on") && typeof v === "function") {
+      const t = k.slice(2).toLowerCase();
+      node.addEventListener(t, v);
+      if (typeof h._onAdd === "function") h._onAdd(node, t, v);
+    } else node.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children.flat()) {
+    if (c === undefined || c === null || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+function nsEl(tag, attrs = {}, ...children) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) n.setAttribute(k, String(v));
+  for (const c of children.flat()) if (c !== undefined && c !== null) n.append(c);
+  return n;
+}
+function nsText(txt, attrs) { const n = nsEl("text", attrs); n.textContent = String(txt); return n; }
+
+const STYLE_TEXT = `
+.cmr-lab { display: grid; gap: 16px; }
+.cmr-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; align-items: start; }
+@media (max-width: 1080px) { .cmr-layout { grid-template-columns: 1fr; } }
+.cmr-bench { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.cmr-bench-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.cmr-bench-title { font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent-primary); }
+.cmr-bench-hint { font-size: 11.5px; color: var(--text-muted); }
+.cmr-board { position: relative; width: 100%; max-width: 960px; margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--bg-app); }
+.cmr-companions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+@media (max-width: 720px) { .cmr-companions { grid-template-columns: 1fr; } }
+.cmr-comp { background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 4px; min-width: 0; }
+.cmr-drawer { display: grid; gap: 12px; min-width: 0; }
+.cmr-section { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.cmr-section h3 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); font-family: var(--font-mono); }
+.cmr-control { display: grid; gap: 4px; }
+.cmr-control-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.cmr-control-head output { font-family: var(--font-mono); color: var(--accent-primary); font-weight: 600; }
+.cmr-control input[type="range"] { width: 100%; accent-color: var(--accent-primary); }
+.cmr-toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.cmr-toggle input { accent-color: var(--accent-primary); }
+.cmr-nudges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cmr-nudges button { padding: 6px 4px; font-size: 11px; font-family: var(--font-mono); border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-app); color: var(--text-primary); cursor: pointer; }
+.cmr-telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cmr-telemetry > div { background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 8px; display: grid; gap: 2px; }
+.cmr-telemetry span { font-size: 10.5px; color: var(--text-muted); }
+.cmr-telemetry strong { font-family: var(--font-mono); font-size: 13px; color: var(--text-primary); }
+.cmr-status { font-family: var(--font-mono); font-size: 11.5px; padding: 8px 10px; border-radius: 9px; background: var(--bg-panel); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.cmr-faults { display: grid; gap: 8px; }
+.cmr-fault { background: color-mix(in srgb, var(--accent-fault) 14%, var(--bg-app)); border: 1px solid var(--accent-fault); border-radius: 9px; padding: 9px 10px; display: grid; gap: 4px; }
+.cmr-fault[data-fault="parallax_between_pin_and_image"], .cmr-fault[data-fault="index_error_uncorrected"] { background: color-mix(in srgb, var(--accent-amber) 14%, var(--bg-app)); border-color: var(--accent-amber); }
+.cmr-fault strong { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-primary); }
+.cmr-fault p { margin: 0; font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; }
+.cmr-advisory { margin: 0; font-size: 11.5px; color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 8px 10px; line-height: 1.4; }
+`;
+
+const AXIS_Y = 250;
+const POLE_X = 580;
+const PX_PER_CM = 7.6;
+const LOUPE = { cx: 812, cy: 128, r: 115, inner: 103 };
+const objXFor = (magCm) => Math.max(76, Math.min(POLE_X - 24, POLE_X - magCm * PX_PER_CM));
+const magCmForX = (x) => {
+  const raw = (POLE_X - x) / PX_PER_CM;
+  return Math.max(BOUNDS.objectDistCm.min, Math.min(BOUNDS.objectDistCm.max, Math.round(raw)));
+};
+
+export function primerDiagram() {
+  const root = nsEl("svg", { viewBox: "0 0 720 240", role: "img", "aria-label": "Concave mirror real inverted image ray diagram" });
+  root.append(
+    nsEl("rect", { x: 0, y: 0, width: 720, height: 240, rx: 12, fill: "var(--bg-panel)", stroke: "var(--border-subtle)", "stroke-width": 1.5 }),
+    nsText("CONCAVE MIRROR · 1/f = 1/v + 1/u", { x: 24, y: 28, fill: "var(--text-primary)", "font-size": 15, "font-weight": 700, "font-family": "var(--font-mono)" }),
+    nsEl("line", { x1: 60, y1: 126, x2: 640, y2: 126, stroke: "var(--text-muted)", "stroke-width": 1.4 }),
+    nsEl("path", { d: "M 548 58 Q 590 126 548 194", fill: "none", stroke: "var(--accent-primary)", "stroke-width": 4 }),
+    nsEl("line", { x1: 300, y1: 126, x2: 300, y2: 72, stroke: "var(--accent-amber)", "stroke-width": 3 }),
+    nsEl("line", { x1: 300, y1: 126, x2: 300, y2: 180, stroke: "var(--accent-success)", "stroke-width": 3, "stroke-dasharray": "4 3" }),
+    nsEl("polyline", { points: "300,72 572,72 300,180", fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2 }),
+    nsText("f = −15 cm · Real inverted image at 2f (−30 cm)", { x: 360, y: 222, fill: "var(--text-muted)", "font-size": 11.5, "font-family": "var(--font-mono)", "text-anchor": "middle" })
+  );
+  return root;
+}
+
+export function mount(container, api) {
+  const listeners = [];
+  const on = (t, type, fn) => { t.addEventListener(type, fn); listeners.push([t, type, fn]); };
+  const el = (tag, attrs, ...children) => {
+    const prev = h._onAdd; h._onAdd = (node, type, fn) => listeners.push([node, type, fn]);
+    try { return h(tag, attrs, ...children); } finally { h._onAdd = prev; }
+  };
+
+  const root = el("div", { class: "cmr-lab" });
+  const style = el("style", { text: STYLE_TEXT });
+  document.head.append(style); container.append(root);
+
+  const boardHost = h("div", { class: "cmr-board", "data-bench-board": "concave-mirror-uv" });
+  const cBench = h("div", { class: "cmr-comp" });
+  const cMirror = h("div", { class: "cmr-comp" });
+  const cPin = h("div", { class: "cmr-comp" });
+  const cRay = h("div", { class: "cmr-comp" });
+  const bench = h("section", { class: "cmr-bench", "aria-label": "Concave mirror optical bench" },
+    h("div", { class: "cmr-bench-head" },
+      h("span", { class: "cmr-bench-title", text: "CONCAVE MIRROR OPTICAL BENCH" }),
+      h("span", { class: "cmr-bench-hint", text: "Drag object needle ◂ ▸ · arrows ±1 cm · Shift ±5 cm · Home/End" })
+    ),
+    boardHost,
+    h("div", { class: "cmr-companions" }, cBench, cMirror, cPin, cRay)
+  );
+
+  const statusEl = h("div", { class: "cmr-status", role: "status", "aria-live": "polite" });
+  const faultHost = h("div", { class: "cmr-faults", role: "alert" });
+  const advisoryHost = h("div");
+  const sliders = new Map();
+  function makeSlider({ key, label, unit, min, max, step, digits }) {
+    const output = h("output", { "data-output": key });
+    const input = h("input", { type: "range", min, max, step, value: 0, "aria-label": label, "data-control": key });
+    const fmt = (v) => `${Number(v).toFixed(digits)}${unit ? ` ${unit}` : ""}`;
+    on(input, "input", () => { output.textContent = fmt(input.value); api.dispatch({ type: "set", key, value: Number(input.value) }); });
+    on(input, "change", () => api.playSound("click"));
+    sliders.set(key, { input, output, fmt });
+    return h("label", { class: "cmr-control" }, h("span", { class: "cmr-control-head" }, h("span", { text: label }), output), input);
+  }
+  const toggles = new Map();
+  function makeToggle(key, label) {
+    const input = h("input", { type: "checkbox", "data-control": key, checked: false });
+    on(input, "change", () => { api.dispatch({ type: "toggle", key }); api.playSound("click"); });
+    toggles.set(key, input);
+    return h("label", { class: "cmr-toggle" }, input, h("span", { text: label }));
+  }
+
+  const controlsSection = h("section", { class: "cmr-section" },
+    h("h3", { text: "Live Controls" }),
+    makeSlider({ key: "objectDistCm", label: "Object |u|", unit: "cm", min: 8, max: 60, step: 1, digits: 0 }),
+    makeSlider({ key: "indexErrorCm", label: "Index error Δx", unit: "cm", min: -2, max: 2, step: 0.5, digits: 1 }),
+    h("div", { class: "cmr-nudges" }, ...[["−5", -5], ["−1", -1], ["+1", 1], ["+5", 5]].map(([l, d]) => el("button", { type: "button", onclick: () => { api.dispatch({ type: "object-adjust", delta: d }); api.playSound("click"); } }, l))),
+    makeToggle("parallaxFault", "Parallax between pin & image (fault)"),
+    makeToggle("indexErrorFault", "Uncorrected index error (fault)")
+  );
+  const tel = new Map();
+  const telemetrySection = h("section", { class: "cmr-section" },
+    h("h3", { text: "Telemetry" }),
+    h("div", { class: "cmr-telemetry" }, [["u", "Object u"], ["v", "Image v"], ["f", "Calc. f"], ["m", "Mag. m"]].map(([k, l]) => {
+      const s = h("strong", { text: "—" }); tel.set(k, s); return h("div", {}, h("span", { text: l }), s);
+    }))
+  );
+  root.append(h("div", { class: "cmr-layout" }, bench, h("aside", { class: "cmr-drawer" }, statusEl, faultHost, advisoryHost, controlsSection, telemetrySection)));
+
+  const initial = api.getState(); const initD = evaluate(initial);
+  const benchComp = mountOpticalBench(cBench, { objectDistance: initial.objectDistCm, focalLength: 15 });
+  const mirrorComp = mountConcaveMirror(cMirror, { focalLength: -15, objectDistance: initial.objectDistCm, objectHeight: 4, showRays: true });
+  const pinComp = mountOpticalPin(cPin, { positionCm: -initial.objectDistCm, heightCm: 6, isImagePin: true, parallaxOffsetPx: initial.parallaxFault ? 12 : 0 });
+  const rayComp = mountRayTracer2D(cRay, { angle: Math.min(60, Math.max(15, Math.round(initial.objectDistCm))), refractiveIndex: 1.5, n1: 1.0, n2: 1.5 });
+
+  // Build 960×560 SVG Bench
+  const boardSvg = nsEl("svg", { viewBox: "0 0 960 560", preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": "Concave mirror 960 by 560 bench board" });
+  boardSvg.style.cssText = "display:block;width:100%;height:auto;";
+  boardSvg.append(
+    nsEl("rect", { x: 0, y: 0, width: 960, height: 560, fill: "var(--bg-app)" }),
+    nsEl("rect", { x: 0, y: 470, width: 960, height: 90, fill: "#3e2c22" }),
+    nsEl("line", { x1: 0, y1: 470, x2: 960, y2: 470, stroke: "#694c3b", "stroke-width": 2.5 }),
+    // Optical bench rail grounded on wood base
+    nsEl("rect", { x: 56, y: 416, width: 616, height: 22, rx: 4, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+    nsEl("rect", { x: 84, y: 438, width: 22, height: 32, fill: "var(--inst-bezel)" }),
+    nsEl("rect", { x: 622, y: 438, width: 22, height: 32, fill: "var(--inst-bezel)" }),
+    // Rail ruler ticks and labels for P, F, C (zero overlap with needles or rays)
+    nsEl("line", { x1: POLE_X, y1: 416, x2: POLE_X, y2: 424, stroke: "var(--text-primary)", "stroke-width": 1.5 }),
+    nsEl("line", { x1: POLE_X - 15 * PX_PER_CM, y1: 416, x2: POLE_X - 15 * PX_PER_CM, y2: 424, stroke: "var(--accent-amber)", "stroke-width": 1.5 }),
+    nsEl("line", { x1: POLE_X - 30 * PX_PER_CM, y1: 416, x2: POLE_X - 30 * PX_PER_CM, y2: 424, stroke: "var(--accent-primary)", "stroke-width": 1.5 }),
+    nsText("P (0)", { x: POLE_X, y: 434, fill: "var(--text-secondary)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    nsText("F (−15)", { x: POLE_X - 15 * PX_PER_CM, y: 434, fill: "var(--accent-amber)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    nsText("C (−30)", { x: POLE_X - 30 * PX_PER_CM, y: 434, fill: "var(--accent-primary)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    // Principal axis & small dots at F and C
+    nsEl("line", { x1: 56, y1: AXIS_Y, x2: 672, y2: AXIS_Y, stroke: "var(--text-muted)", "stroke-width": 1.4, "stroke-dasharray": "5 4" }),
+    nsEl("circle", { cx: POLE_X - 15 * PX_PER_CM, cy: AXIS_Y, r: 3.5, fill: "var(--accent-amber)" }),
+    nsEl("circle", { cx: POLE_X - 30 * PX_PER_CM, cy: AXIS_Y, r: 3.5, fill: "var(--accent-primary)" }),
+    // Concave mirror at pole POLE_X with brass stand saddle touching mirror base
+    nsEl("path", { d: `M ${POLE_X - 18} 150 Q ${POLE_X + 24} ${AXIS_Y} ${POLE_X - 18} 350`, fill: "none", stroke: "var(--accent-primary)", "stroke-width": 5, "stroke-linecap": "round" }),
+    nsEl("line", { x1: POLE_X - 24, y1: 350, x2: POLE_X - 10, y2: 350, stroke: "var(--inst-brass)", "stroke-width": 4, "stroke-linecap": "round" }),
+    nsEl("line", { x1: POLE_X - 18, y1: 350, x2: POLE_X - 18, y2: 416, stroke: "var(--inst-brass)", "stroke-width": 4 }),
+    nsEl("rect", { x: POLE_X - 28, y: 408, width: 20, height: 10, rx: 2, fill: "var(--inst-brass)" }),
+    nsText("P", { x: POLE_X + 14, y: AXIS_Y - 10, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)" })
+  );
+
+  const imgLine = nsEl("line", { stroke: "var(--accent-success)", "stroke-width": 3.5 });
+  const imgCap = nsText("I", { fill: "var(--accent-success)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const ray1 = nsEl("polyline", { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 2 });
+  const ray2 = nsEl("polyline", { fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2, "stroke-dasharray": "4 3" });
+  boardSvg.append(ray1, ray2, imgLine, imgCap);
+
+  const objHandle = nsEl("g", {
+    "data-interactive-handle": "object-pin-slider", tabindex: "0", role: "slider",
+    "aria-label": "Object needle position", "aria-valuemin": "8", "aria-valuemax": "60", "aria-valuenow": "30",
+    "aria-orientation": "horizontal", style: "cursor: ew-resize;"
+  }, [
+    nsEl("rect", { x: -20, y: AXIS_Y - 82, width: 40, height: 170, fill: "transparent" }),
+    nsEl("line", { x1: 0, y1: AXIS_Y, x2: 0, y2: AXIS_Y - 68, stroke: "var(--accent-amber)", "stroke-width": 4 }),
+    nsEl("circle", { cx: 0, cy: AXIS_Y - 70, r: 6, fill: "var(--accent-amber)" }),
+    nsEl("line", { x1: 0, y1: AXIS_Y, x2: 0, y2: 416, stroke: "var(--inst-brass)", "stroke-width": 2.4 }),
+    nsEl("rect", { x: -8, y: 408, width: 16, height: 10, rx: 2, fill: "var(--inst-brass)" }),
+    nsText("O", { x: 0, y: AXIS_Y - 84, fill: "var(--accent-amber)", "font-size": 12, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" })
+  ]);
+  boardSvg.append(objHandle);
+
+  // Cream r=115 optical loupe
+  const loupeG = nsEl("g", { "data-loupe": "true", "data-loupe-value": "-15.0" });
+  const loupeVal = nsText("f = −15.0 cm", { x: LOUPE.cx, y: 140, fill: "var(--inst-ink)", "font-size": 18, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const loupeSub = nsText("u=−30 · v=−30", { x: LOUPE.cx, y: 168, fill: "var(--inst-ink)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  loupeG.append(
+    nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.r, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
+    nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.inner, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+    nsText("FOCAL READOUT", { x: LOUPE.cx, y: 78, fill: "var(--inst-ink)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": 1.0, opacity: 0.85 }),
+    nsText("×2.0 LOUPE", { x: LOUPE.cx, y: 94, fill: "var(--inst-ink)", "font-size": 8.5, "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.72 }),
+    loupeVal, loupeSub
+  );
+  boardSvg.append(loupeG);
+
+  const cardVal = nsText("v = −30.0 cm", { x: 812, y: 392, fill: "var(--accent-success)", "font-size": 21, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const cardSub = nsText("REAL · INVERTED · m = −1.00", { x: 812, y: 422, fill: "var(--text-secondary)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  boardSvg.append(
+    nsEl("rect", { x: 702, y: 332, width: 220, height: 138, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsText("IMAGE STATUS", { x: 812, y: 356, fill: "var(--text-muted)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    cardVal, cardSub
+  );
+
+  const faultBadgeBg = nsEl("rect", { x: 180, y: 523, width: 600, height: 28, rx: 6, fill: "var(--bg-app)", stroke: "var(--accent-fault)", "stroke-width": 1.6, display: "none" });
+  const faultBadge = nsText("", { x: 480, y: 542, fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  boardSvg.append(faultBadgeBg, faultBadge);
+
+  boardHost.style.position = "relative";
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
+  canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Animated ray pulses and fault indicators");
+  const svgHost = document.createElement("div"); svgHost.style.cssText = "position:relative;z-index:1;";
+  svgHost.append(boardSvg); boardHost.append(canvas, svgHost);
+
+  const drawCanvas = (cvs, cssW, cssH, elapsed) => {
+    const surface = prepareCanvasFrame(cvs, cssW, cssH);
+    const { ctx, width, height } = surface;
+    const scale = Math.min(width / 960, height / 560);
+    ctx.save(); ctx.translate((width - 960 * scale) / 2, (height - 560 * scale) / 2); ctx.scale(scale, scale);
+    ctx.beginPath(); ctx.rect(0, 0, 960, 560); ctx.clip();
+    const state = api.getState(); const d = evaluate(state); const t = (elapsed || 0) / 1000;
+    const ox = objXFor(state.objectDistCm);
+    const primary = getCssVar("--accent-primary", ""); const amber = getCssVar("--accent-amber", ""); const faultCol = getCssVar("--accent-fault", "");
+    ctx.fillStyle = d.isVirtual ? faultCol : amber; ctx.globalAlpha = 0.9;
+    const u = (t * 0.85) % 1;
+    ctx.beginPath(); ctx.arc(ox + (POLE_X - ox) * u, AXIS_Y - 68, 4.2, 0, Math.PI * 2); ctx.fill();
+    if (d.faults.some((f) => f.code === "object_inside_focus_virtual_image")) {
+      ctx.strokeStyle = faultCol; ctx.globalAlpha = 0.45 + 0.4 * Math.sin(t * 8); ctx.lineWidth = 3.2;
+      ctx.strokeRect(POLE_X - 30, 144, 62, 212);
+    }
+    if (d.faults.some((f) => f.code === "parallax_between_pin_and_image" || f.code === "index_error_uncorrected")) {
+      ctx.strokeStyle = amber; ctx.globalAlpha = 0.45 + 0.4 * Math.sin(t * 6); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(LOUPE.cx, LOUPE.cy, LOUPE.r + 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const canvasLifecycle = withCanvasLifecycle(canvas, drawCanvas, { animate: true });
+  const roDisconnect = observeCanvasResize(canvas, () => canvasLifecycle.resize());
+  canvasLifecycle.resize(); canvasLifecycle.start();
+
+  let dragging = false;
+  const svgX = (cx) => { const r = boardSvg.getBoundingClientRect(); return r && r.width > 0 ? ((cx - r.left) / r.width) * 960 : POLE_X - 220; };
+  on(objHandle, "pointerdown", (e) => { if (e.button !== undefined && e.button !== 0) return; dragging = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } e.preventDefault?.(); api.dispatch({ type: "set", key: "objectDistCm", value: magCmForX(svgX(e.clientX)) }); });
+  on(objHandle, "pointermove", (e) => { if (!dragging) return; api.dispatch({ type: "set", key: "objectDistCm", value: magCmForX(svgX(e.clientX)) }); });
+  const endDrag = (e) => { if (!dragging) return; dragging = false; try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ } api.playSound("click"); };
+  on(objHandle, "pointerup", endDrag); on(objHandle, "pointercancel", endDrag);
+  on(objHandle, "keydown", (e) => {
+    const s = e.shiftKey ? 5 : 1;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault?.(); api.dispatch({ type: "object-adjust", delta: s }); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault?.(); api.dispatch({ type: "object-adjust", delta: -s }); }
+    else if (e.key === "Home") { e.preventDefault?.(); api.dispatch({ type: "set", key: "objectDistCm", value: BOUNDS.objectDistCm.min }); }
+    else if (e.key === "End") { e.preventDefault?.(); api.dispatch({ type: "set", key: "objectDistCm", value: BOUNDS.objectDistCm.max }); }
+  });
+
+  let faultResetCleanup = null;
+  function renderFaults(d) {
+    if (faultResetCleanup) { faultResetCleanup(); faultResetCleanup = null; }
+    faultHost.replaceChildren();
+    if (!d.faults.length) return;
+    for (const f of d.faults) faultHost.append(h("div", { class: "cmr-fault", "data-fault": f.code }, h("strong", { text: FAULT_TITLES[f.code] || f.code }), h("p", { text: `${f.message} ${f.hint}` })));
+    const b = h("button", { type: "button", class: "danger", "data-qa": "reset-fault", text: "Reset Faults" });
+    const fn = () => { api.dispatch({ type: "resetFaults" }); api.playSound("click"); api.showToast("Faults cleared"); };
+    b.addEventListener("click", fn); faultResetCleanup = () => b.removeEventListener("click", fn); faultHost.append(b);
+  }
+
+  let prevSig = "";
+  function render(state, pd) {
+    const d = pd || evaluate(state);
+    for (const [k, r] of sliders.entries()) { r.input.value = String(state[k]); r.output.textContent = r.fmt(state[k]); }
+    for (const [k, i] of toggles.entries()) i.checked = Boolean(state[k]);
+    const ox = objXFor(state.objectDistCm);
+    objHandle.setAttribute("transform", `translate(${ox.toFixed(1)}, 0)`);
+    objHandle.setAttribute("aria-valuenow", String(state.objectDistCm));
+
+    const ix = d.isVirtual ? Math.min(660, POLE_X + Math.min(72, Math.abs(d.vTrueCm) * 2.2)) : Math.max(76, POLE_X + d.vTrueCm * PX_PER_CM);
+    const ih = Math.max(24, Math.min(110, 68 * Math.abs(d.magnification)));
+    const iy2 = d.isVirtual ? AXIS_Y - ih : AXIS_Y + ih;
+    imgLine.setAttribute("x1", ix.toFixed(1)); imgLine.setAttribute("x2", ix.toFixed(1));
+    imgLine.setAttribute("y1", String(AXIS_Y)); imgLine.setAttribute("y2", iy2.toFixed(1));
+    imgLine.setAttribute("stroke", d.isVirtual ? "var(--accent-fault)" : "var(--accent-success)");
+    imgLine.setAttribute("stroke-dasharray", d.isVirtual ? "5 4" : "none");
+    imgCap.setAttribute("x", ix.toFixed(1)); imgCap.setAttribute("y", (d.isVirtual ? iy2 - 8 : iy2 + 16).toFixed(1));
+    imgCap.setAttribute("fill", d.isVirtual ? "var(--accent-fault)" : "var(--accent-success)");
+    imgCap.textContent = d.isVirtual ? "I (virt)" : "I";
+    ray1.setAttribute("points", `${ox.toFixed(1)},${AXIS_Y - 68} ${POLE_X},${AXIS_Y - 68} ${ix.toFixed(1)},${iy2.toFixed(1)}`);
+    ray2.setAttribute("points", `${ox.toFixed(1)},${AXIS_Y - 68} ${POLE_X},${AXIS_Y} ${ix.toFixed(1)},${iy2.toFixed(1)}`);
+
+    loupeVal.textContent = `f = ${d.focalLengthCm.toFixed(1)} cm`;
+    loupeSub.textContent = `u=${d.uCm.toFixed(0)} · v=${d.isVirtual ? "virt" : d.vCm.toFixed(0)}`;
+    loupeG.setAttribute("data-loupe-value", d.focalLengthCm.toFixed(1));
+    cardVal.textContent = d.isVirtual ? `v = +${Math.min(999, d.vTrueCm).toFixed(0)} cm` : `v = ${d.vCm.toFixed(1)} cm`;
+    cardVal.setAttribute("fill", d.isVirtual ? "var(--accent-fault)" : "var(--accent-success)");
+    cardSub.textContent = d.isVirtual ? "VIRTUAL · ERECT" : `REAL · INV · m = ${d.magnification.toFixed(2)}`;
+
+    if (d.faults.length) {
+      const f = d.faults[0];
+      const stroke = f.code === "object_inside_focus_virtual_image" ? "var(--accent-fault)" : "var(--accent-amber)";
+      faultBadgeBg.setAttribute("display", "block"); faultBadgeBg.setAttribute("stroke", stroke);
+      faultBadge.setAttribute("fill", stroke); faultBadge.textContent = FAULT_TITLES[f.code] || f.code;
+    } else { faultBadgeBg.setAttribute("display", "none"); faultBadge.textContent = ""; }
+
+    const sig = d.faults.map((f) => f.code).join("|");
+    if (sig && sig !== prevSig) api.playSound("fault");
+    prevSig = sig;
+
+    benchComp.render({ objectDistance: state.objectDistCm, focalLength: 15 });
+    mirrorComp.render({ focalLength: -15, objectDistance: state.objectDistCm, objectHeight: 4, showRays: true });
+    pinComp.render({ positionCm: -state.objectDistCm, heightCm: 6, isImagePin: true, parallaxOffsetPx: state.parallaxFault ? 12 : 0 });
+    rayComp.render({ angle: Math.min(60, Math.max(15, Math.round(state.objectDistCm))), refractiveIndex: 1.5, n1: 1.0, n2: 1.5 });
+
+    tel.get("u").textContent = `${d.uCm.toFixed(1)} cm`;
+    tel.get("v").textContent = d.isVirtual ? "Virtual" : `${d.vCm.toFixed(1)} cm`;
+    tel.get("f").textContent = `${d.focalLengthCm.toFixed(2)} cm`;
+    tel.get("m").textContent = d.magnification.toFixed(2);
+    statusEl.textContent = d.isVirtual ? `VIRTUAL IMAGE (|u| ≤ 15 cm)` : `u=${d.uCm.toFixed(0)} · v=${d.vCm.toFixed(1)} cm · f=${d.focalLengthCm.toFixed(1)} cm`;
+    renderFaults(d);
+    advisoryHost.replaceChildren();
+    for (const msg of [...(d.advisories || []), ...(d.logBlockReason && !d.canLog ? [d.logBlockReason] : [])]) advisoryHost.append(h("p", { class: "cmr-advisory", text: msg }));
+  }
+
+  render(initial, initD);
+  return {
+    render,
+    resize() { benchComp.resize?.(); mirrorComp.resize?.(); pinComp.resize?.(); rayComp.resize?.(); try { canvasLifecycle.resize(); } catch (_) { /* ignore */ } },
+    destroy() {
+      if (faultResetCleanup) { faultResetCleanup(); faultResetCleanup = null; }
+      for (const [n, t, fn] of listeners.splice(0)) try { n.removeEventListener(t, fn); } catch (_) { /* ignore */ }
+      try { canvasLifecycle.destroy(); } catch (_) { /* ignore */ }
+      try { roDisconnect(); } catch (_) { /* ignore */ }
+      benchComp.destroy?.(); mirrorComp.destroy?.(); pinComp.destroy?.(); rayComp.destroy?.();
+      style.remove(); root.remove();
+    }
+  };
+}

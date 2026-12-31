@@ -1,0 +1,97 @@
+{
+  "id": "chem-12-salt-analysis",
+  "title": "Systematic Qualitative Salt Analysis (1 Cation + 1 Anion Wet/Dry Tests)",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Qualitative Analysis",
+  "aim": "To systematically identify one cation (Group 0 to V) and one anion using dry flame tests and selective wet-test group precipitation governed by K_sp rules.",
+  "sign_convention": "Salt cations are tested strictly in order from Group 0 through Group V; more negative log₁₀(K_sp) indicates lower solubility and selective earlier precipitation.",
+  "instruments": [
+    "TestTubeRack",
+    "BunsenBurner",
+    "DropperBottle"
+  ],
+  "constants": {
+    "standard_temp_k": 298.15
+  },
+  "parameters": [
+    { "key": "salt_index", "label": "Salt sample (0..5)", "unit": "idx", "min": 0, "max": 5, "step": 1, "default": 2 },
+    { "key": "skip_group_fault", "label": "Skipped group order (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "excess_nh4oh_fault", "label": "Excess NH₄OH redissolves (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "dirty_wire_fault", "label": "Dirty platinum wire Na⁺ mask (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "group_number", "label": "Cation Group", "unit": "grp", "decimals": 0 },
+    { "key": "log_ksp", "label": "log₁₀(K_sp)", "unit": "idx", "decimals": 1 },
+    { "key": "flame_nm", "label": "Flame λ", "unit": "nm", "decimals": 0 }
+  ],
+  "equations": [
+    { "id": "ksp", "label": "Solubility Product Rule", "latex": "Q_{\\text{ip}} > K_{\\text{sp}} \\Rightarrow \\text{precipitate}", "ascii": "K_sp_precipitation_rules (Group 0 to VI cations; Dil/Conc H2SO4 anions)" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "salt": "CuSO4", "cation_group": 2, "log_ksp": -35.2 },
+      "steps": [
+        "Dilute HCl gives no precipitate (Group I absent).",
+        "Passing H₂S in acidic medium yields black CuS precipitate because Q_ip > K_sp (10⁻³⁵.²).",
+        "Bluish-green flame confirms Cu²⁺; white BaSO₄ precipitate with BaCl₂ confirms SO₄²⁻."
+      ],
+      "final_answer": -35.2,
+      "unit": "log10"
+    },
+    {
+      "given": { "salt": "FeCl3", "cation_group": 3, "log_ksp": -37.4 },
+      "steps": [
+        "Group I and II reagents give no precipitate.",
+        "Adding NH₄Cl + NH₄OH precipitates reddish-brown Fe(OH)₃ (K_sp ≈ 10⁻³⁷.⁴).",
+        "Conc. H₂SO₄ evolves pungent HCl gas giving white NH₄Cl fumes with ammonia, confirming Cl⁻."
+      ],
+      "final_answer": -37.4,
+      "unit": "log10"
+    }
+  ],
+  "faults": [
+    {
+      "code": "skipped_group_order_false_precipitate",
+      "trigger_description": "Adding a later group reagent without removing earlier cations causes multiple interfering precipitates simultaneously.",
+      "severity": "warning",
+      "diagnostic_hint": "Always test Groups 0 → I → II → III → IV → V strictly in sequence and filter before advancing."
+    },
+    {
+      "code": "excess_nh4oh_dissolves_zn_cu",
+      "trigger_description": "Adding excess NH₄OH redissolves Zn(OH)₂ or Cu(OH)₂ precipitates into soluble ammine complexes, hiding the expected precipitate.",
+      "severity": "warning",
+      "diagnostic_hint": "Add NH₄OH dropwise with shaking and check solubility product conditions carefully."
+    },
+    {
+      "code": "dirty_platinum_wire_sodium_masking",
+      "trigger_description": "An uncleaned platinum wire carrying trace Na⁺ produces a bright golden-yellow flame that masks Cu²⁺, Ca²⁺, or K⁺ colours.",
+      "severity": "warning",
+      "diagnostic_hint": "Clean the platinum wire repeatedly in conc. HCl and burn until the non-luminous flame shows no yellow glow."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "salt_index", "header": "Salt #", "unit": "idx", "derived": false, "decimals": 0 },
+      { "key": "group_number", "header": "Group", "unit": "grp", "derived": true, "decimals": 0 },
+      { "key": "log_ksp", "header": "log₁₀(K_sp)", "unit": "idx", "derived": true, "decimals": 1 },
+      { "key": "flame_nm", "header": "Flame λ", "unit": "nm", "derived": true, "decimals": 0 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "group_number",
+    "y_key": "log_ksp",
+    "x_label": "Cation Group Number (0–5)",
+    "y_label": "log₁₀(K_sp) of Precipitate",
+    "fit_type": "none",
+    "slope_meaning": "Highly negative log₁₀(K_sp) precipitates first in acidic Group II/III conditions"
+  },
+  "qa_script_actions": [
+    "select_different_salt_cations",
+    "toggle_skipped_group_order_fault",
+    "toggle_excess_nh4oh_fault",
+    "toggle_dirty_platinum_wire_fault"
+  ]
+}

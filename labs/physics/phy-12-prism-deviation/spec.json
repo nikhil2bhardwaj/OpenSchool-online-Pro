@@ -1,0 +1,101 @@
+{
+  "id": "phy-12-prism-deviation",
+  "title": "Glass Prism: Angle of Minimum Deviation (i-delta Graph) & Refractive Index",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To determine the angle of minimum deviation D_m for a given glass prism by plotting a graph between angle of incidence i and angle of deviation δ, and calculate the refractive index μ of the prism glass.",
+  "sign_convention": "All angles (i, r₁, r₂, e, A, δ) are measured in degrees from face normals as positive magnitudes; internal trigonometric calculations use radians.",
+  "instruments": [
+    "GlassPrism",
+    "OpticalPin",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "PRISM_ANGLE_DEG": { "value": 60.0, "unit": "°", "symbol": "A", "description": "Refracting apex angle of the equilateral crown-glass prism." },
+    "TRUE_MU": { "value": 1.50, "unit": "1", "symbol": "μ", "description": "True refractive index of crown glass." },
+    "MIN_DEVIATION_DEG": { "value": 37.18, "unit": "°", "symbol": "D_m", "description": "Exact minimum deviation angle for A = 60°, μ = 1.50." }
+  },
+  "parameters": [
+    { "key": "angleIncidenceDeg", "label": "Angle of incidence i", "unit": "°", "min": 15, "max": 75, "step": 1, "default": 49, "least_count": 1 },
+    { "key": "insufficientPointsFault", "label": "Few points near D_m (fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "min_deviation_deg", "label": "Minimum deviation D_m", "unit": "°", "precision": 2 },
+    { "key": "measured_mu", "label": "Refractive index μ", "unit": "1", "precision": 3 },
+    { "key": "percent_error", "label": "Percentage error in μ", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "prism-deviation", "expression": "delta = i + e - A", "latex": "\\delta = i + e - A", "variables": ["delta", "i", "e", "A"] },
+    { "id": "prism-ri", "expression": "mu = sin((A + D_m)/2) / sin(A/2)", "latex": "\\mu = \\frac{\\sin\\left(\\frac{A + D_m}{2}\\right)}{\\sin\\left(\\frac{A}{2}\\right)}", "variables": ["mu", "A", "D_m"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Refractive index from minimum deviation",
+      "given": "An equilateral glass prism (A = 60.0°) produces minimum deviation D_m = 37.18°.",
+      "steps": [
+        "(A + D_m) / 2 = (60.0 + 37.18) / 2 = 48.59°.",
+        "μ = sin(48.59°) / sin(30.0°) = 0.7500 / 0.5000 = 1.500."
+      ],
+      "final_answer": "μ = 1.500"
+    },
+    {
+      "title": "Deviation at i = 40.0°",
+      "given": "A ray enters the crown-glass prism (A = 60.0°, μ = 1.50) at i = 40.0°.",
+      "steps": [
+        "sin r₁ = sin(40.0°) / 1.50 = 0.4285 → r₁ = 25.37°, so r₂ = 60.0° − 25.37° = 34.63°.",
+        "sin e = 1.50 × sin(34.63°) = 0.8523 → e = 58.46°.",
+        "δ = i + e − A = 40.0° + 58.46° − 60.0° = 38.46°."
+      ],
+      "final_answer": "δ = 38.46°"
+    }
+  ],
+  "faults": [
+    {
+      "code": "total_internal_reflection_small_i",
+      "trigger_description": "Angle of incidence i is too small (i ≤ 27.9°), making r₂ exceed the critical angle (41.8°) so the ray undergoes total internal reflection at the second face.",
+      "severity": "critical",
+      "diagnostic_hint": "Increase incidence angle i above 30° (ideally sweeping 35°–65°) so the ray emerges cleanly from the second face."
+    },
+    {
+      "code": "insufficient_points_around_minimum",
+      "trigger_description": "Too few readings were sampled around minimum deviation D_m (i ≈ 48.6°), preventing an accurate symmetric trough on the i–δ curve.",
+      "severity": "warning",
+      "diagnostic_hint": "Clear the warning toggle and record readings on both sides of 49° (e.g., 35°, 42°, 49°, 56°, 62°)."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 4,
+    "columns": [
+      { "key": "angle_i_deg", "header": "Incidence i", "unit": "°", "derived": false, "decimals": 1 },
+      { "key": "angle_r1_deg", "header": "Refraction r₁", "unit": "°", "derived": true, "decimals": 2 },
+      { "key": "angle_e_deg", "header": "Emergence e", "unit": "°", "derived": true, "decimals": 2 },
+      { "key": "deviation_deg", "header": "Deviation δ", "unit": "°", "derived": true, "decimals": 2 },
+      { "key": "mu_est", "header": "μ from (A+δ)/2", "unit": "1", "derived": true, "decimals": 3 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "angle_i_deg",
+    "y_key": "deviation_deg",
+    "x_label": "Angle of incidence i (°)",
+    "y_label": "Angle of deviation δ (°)",
+    "fit_type": "none",
+    "slope_meaning": "Trough minimum gives D_m ≈ 37.18° at i = e ≈ 48.59°"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 36 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 49 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 60 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 300 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"angleIncidenceDeg\"]", "value": 20 },
+      { "type": "wait", "ms": 400 }
+    ]
+  }
+}

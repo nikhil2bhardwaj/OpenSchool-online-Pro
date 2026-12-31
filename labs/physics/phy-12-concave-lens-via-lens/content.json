@@ -1,0 +1,120 @@
+{
+  "lab_id": "phy-12-concave-lens-via-lens",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Focal Length of a Concave Lens Using a Convex Lens (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Slide a diverging concave lens into a converging beam from a convex lens — catch the shifted real image further down the bench to measure its negative focal length.",
+    "core_intuition": "Because a concave lens never forms a real image of a real object, we first converge rays toward I₁ using an auxiliary convex lens. Inserting the concave lens between the convex lens and I₁ turns I₁ into a virtual object (u > 0). As long as u < |f_concave|, the emergent rays still converge to a real final image I₂ further along the bench, satisfying 1/f_concave = 1/v − 1/u.",
+    "equation_ids": ["concave-lens-formula"],
+    "sign_convention_note": "Concave lens L₂ optical centre is origin: virtual object distance u = +(x_i1 − x_L2) > 0, real final image v > 0, f_concave < 0.",
+    "key_takeaways": [
+      "Always keep the concave lens close enough to I₁ so 0 < u < |f_concave| (20 cm).",
+      "With u = +10 cm and v = +20 cm, 1/f_c = 1/20 − 1/10 = −1/20 → f_c = −20 cm.",
+      "Plotting 1/v against 1/u yields a straight line of slope +1 with negative intercept 1/f_concave."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Optical bench", "role": "Graduated horizontal rail with uprights", "range_or_spec": "LC 0.1 cm" },
+    { "name": "Convex lens L₁", "role": "Forms converging beam toward virtual object I₁", "range_or_spec": "f₁ = +15.0 cm" },
+    { "name": "Concave lens L₂", "role": "Test diverging lens placed before I₁", "range_or_spec": "f_c = −20.0 cm" }
+  ],
+  "procedure_steps": [
+    "Focus a real inverted image I₁ at position x_i1 using the auxiliary convex lens alone.",
+    "Insert the concave lens L₂ between L₁ and I₁ at position x_L2 so u = x_i1 − x_L2 < 20 cm.",
+    "Locate the shifted real final image I₂ behind L₂ and record v = x_i2 − x_L2.",
+    "Compute f_concave = uv/(u − v) for three separations and verify the mean matches −20.0 cm."
+  ],
+  "precautions": [
+    "Keep x_L2 strictly between L₁ and x_i1 with u < |f_concave| so the beam remains converging.",
+    "Do not move L₁ or the object pin when inserting L₂.",
+    "Align all optical centres along the same principal axis."
+  ],
+  "sources_of_error": [
+    "Residual parallax while locating I₁ and final image I₂.",
+    "Small separation u approaching |f_concave| makes v very large and sensitive to error.",
+    "Uncorrected optical bench index error."
+  ],
+  "worked_example": {
+    "given": { "u_cm": 10.0, "v_cm": 20.0 },
+    "steps": [
+      "1/f_c = 1/v − 1/u = 1/20.0 − 1/10.0 = −1/20.0 cm⁻¹.",
+      "f_c = (10.0)(20.0)/(10.0 − 20.0) = −20.0 cm."
+    ],
+    "final_answer": -20.0,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is an auxiliary convex lens required to measure the focal length of a concave lens on an optical bench?",
+      "expected_concepts": ["diverging lens", "virtual image only", "creates virtual object"],
+      "model_answer": "A concave lens alone always forms a virtual erect image of a real object, which cannot be caught on a screen or located with an image needle. The convex lens creates a real converging beam that acts as a virtual object for the concave lens.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading u = +{{latest.u_virtual_cm}} cm and v = +{{latest.v_image_cm}} cm, verify f_concave = {{latest.f_concave_cm}} cm.",
+      "expected_concepts": ["1/v - 1/u", "negative focal length", "uv/(u-v)"],
+      "model_answer": "With u = +{{latest.u_virtual_cm}} cm and v = +{{latest.v_image_cm}} cm, f_concave = uv/(u − v) = {{latest.f_concave_cm}} cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Across your logged readings, mean f_concave = {{result.mean_f_concave_cm}} cm (error {{result.percent_error}}% vs {{result.true_f_concave_cm}} cm). Why is v always larger than u here?",
+      "expected_concepts": ["diverging action", "reduces convergence", "shifts image further"],
+      "model_answer": "The concave lens partially diverges the converging beam, shifting the focus further back so v > u. This matches your mean f_concave = {{result.mean_f_concave_cm}} cm (true {{result.true_f_concave_cm}} cm).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "At your mean virtual object distance u = {{mean.u_virtual_cm}} cm and final image v = {{mean.v_image_cm}} cm, what happens if u equals |f_concave|?",
+      "expected_concepts": ["parallel emergent rays", "image at infinity", "1/v = 0"],
+      "model_answer": "When u = |f_concave| = 20 cm, 1/v = 1/(−20) + 1/20 = 0, so the emergent rays leave parallel to the principal axis and form the image at infinity instead of v = {{mean.v_image_cm}} cm.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What is the sign of the optical power P = 1/f (in metres) of this concave lens?",
+      "expected_concepts": ["negative power", "dioptre", "-5.0 D"],
+      "model_answer": "Since f_concave = −0.20 m, its optical power is P = 1/(−0.20) = −5.0 D (negative).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "If the concave lens is placed right in contact with the convex lens (f₁ = +15 cm, f₂ = −20 cm), is the combination converging or diverging?",
+      "expected_concepts": ["1/F = 1/f1 + 1/f2", "positive F = +60 cm", "converging"],
+      "model_answer": "1/F = 1/15 − 1/20 = +1/60 cm⁻¹, so F = +60 cm — the combination behaves as a weak converging lens.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Using a negative sign for virtual object distance u.",
+      "correction": "The virtual object I₁ lies to the right of L₂ along the direction of incident light, so u > 0.",
+      "quick_check": "Concave lens via convex lens: u > 0, v > 0, f_c < 0."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming a concave lens can never form a real image under any condition.",
+      "correction": "It forms a real image whenever it intercepts a converging beam with virtual object distance 0 < u < |f_c|.",
+      "quick_check": "0 < u < |f_c| → real image v > u."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Mixing up power sign with concave vs convex lens.",
+      "correction": "Concave (diverging) lenses always have negative focal length and negative power in dioptres.",
+      "quick_check": "Concave: f < 0, P < 0."
+    }
+  ]
+}

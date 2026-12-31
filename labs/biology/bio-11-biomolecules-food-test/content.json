@@ -1,0 +1,137 @@
+{
+  "lab_id": "bio-11-biomolecules-food-test",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Biomolecules",
+    "section": "Biochemical tests for starch, reducing sugars, proteins, and fats (NCERT Class 11 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Four classic reagents turn invisible macromolecules into unmistakable colours — blue-black starch, brick-red glucose, violet protein, and crimson lipids.",
+    "core_intuition": "Biomolecules react selectively with colorimetric reagents: iodine inserts inside coiled amylose starch helices (blue-black), boiling Benedict's reagent reduces Cu²⁺ to brick-red Cu₂O with reducing sugars, Biuret reagent chelates peptide bonds to form violet complexes, and lipophilic Sudan III stains fat droplets crimson red. Skipping the boiling water bath or confusing non-reducing sucrose with glucose causes classic false negatives.",
+    "equation_ids": [
+      "assays"
+    ],
+    "sign_convention_note": "Indicator signal wavelength (nm) and qualitative clarity (%) identify each positive colorimetric assay.",
+    "key_takeaways": [
+      "Iodine + starch → blue-black; Benedict's + heated reducing sugar → brick red; Biuret + protein → violet; Sudan III + lipid → crimson red.",
+      "Benedict's test requires boiling water-bath heating (≥ 80 °C) to reduce Cu²⁺ to insoluble Cu₂O.",
+      "Sucrose is a non-reducing sugar; it stays blue with Benedict's until hydrolysed with dilute HCl.",
+      "At least two peptide bonds are needed for a positive violet Biuret reaction."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Bio-assay test tubes",
+      "role": "Holds food extracts alongside diagnostic colorimetric reagents",
+      "range_or_spec": "4 matched borosilicate tubes (15 × 150 mm) in rack"
+    },
+    {
+      "name": "Bunsen burner & water bath",
+      "role": "Heats Benedict's mixture gently to ≥ 80 °C for reducing-sugar testing",
+      "range_or_spec": "Controlled blue flame under boiling water bath"
+    },
+    {
+      "name": "Dropper bottles (reagents)",
+      "role": "Dispenses Iodine, Benedict's, Biuret, and Sudan III cleanly",
+      "range_or_spec": "Labelled reagent bottles with dedicated droppers"
+    }
+  ],
+  "procedure_steps": [
+    "Transfer 2 mL of the food extract into a clean labelled test tube.",
+    "Add the diagnostic reagent matching the target biomolecule (Iodine, Benedict's, Biuret, or Sudan III).",
+    "For Benedict's test, heat gently in a boiling water bath (≥ 80 °C) for 2 minutes; perform all other tests at room temperature.",
+    "Record the colour transition wavelength (nm) and test clarity across all four assays."
+  ],
+  "precautions": [
+    "Always heat Benedict's reagent in a water bath — never skip heating when screening for glucose.",
+    "Use separate clean droppers for each reagent to prevent cross-contamination.",
+    "Hydrolyse non-reducing sucrose before testing with Benedict's solution."
+  ],
+  "sources_of_error": [
+    "Unheated Benedict's reagent yields a false-negative blue colour even with glucose present.",
+    "Testing intact sucrose directly with Benedict's misclassifies a carbohydrate as absent."
+  ],
+  "worked_example": {
+    "given": {
+      "assay": "Glucose + Benedict's",
+      "bath_temp_c": 90
+    },
+    "steps": [
+      "Heat glucose solution with blue Benedict's reagent at 90 °C.",
+      "Reddish Cu₂O precipitates out, giving brick-red signal near 640 nm."
+    ],
+    "final_answer": 640,
+    "unit": "nm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Which reagent detects starch, and what colour confirms a positive test?",
+      "expected_concepts": ["iodine solution", "blue-black complex", "amylose helix"],
+      "model_answer": "Dilute iodine solution (KI/I₂) turns deep blue-black when triiodide ions slip into the helical amylose chains of starch.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why does sucrose fail to give a brick-red precipitate directly with Benedict's reagent?",
+      "expected_concepts": ["non-reducing sugar", "glycosidic bond", "anomeric carbons locked"],
+      "model_answer": "In sucrose, the α1→β2 glycosidic linkage ties up both anomeric carbons, so it cannot reduce Cu²⁺ unless first hydrolysed into glucose and fructose.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your logged assay wavelength {{latest.indicator_nm}} nm and temperature {{latest.bath_temp_c}} °C, what clarity did you obtain?",
+      "expected_concepts": ["signal wavelength", "clarity percent", "proper temperature"],
+      "model_answer": "At {{latest.bath_temp_c}} °C, the positive assay gave indicator wavelength {{latest.indicator_nm}} nm with {{latest.confidence_pct}}% visual clarity.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean assay clarity {{mean.confidence_pct}}% indicate about reagent technique?",
+      "expected_concepts": ["mean clarity", "mean signal wavelength", "no false negatives"],
+      "model_answer": "Mean clarity of {{mean.confidence_pct}}% (mean λ = {{mean.indicator_nm}} nm) confirms clean, contamination-free execution of the biochemical tests.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What chemical bond does the Biuret test detect in proteins?",
+      "expected_concepts": ["peptide bonds", "violet complex", "alkaline CuSO₄"],
+      "model_answer": "Alkaline copper sulphate coordinates with at least two adjacent peptide bonds (−CONH−) producing a characteristic violet colour.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why is Sudan III used specifically for detecting lipids and fats?",
+      "expected_concepts": ["fat-soluble dye", "non-polar lipids", "crimson red layer"],
+      "model_answer": "Sudan III is a non-polar, fat-soluble dye that partitions exclusively into lipid droplets, staining them bright crimson red.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Benedict's reagent changes colour immediately at room temperature.",
+      "correction": "Benedict's test requires boiling water-bath heating (≥ 80 °C) to drive reduction of Cu²⁺ to brick-red Cu₂O.",
+      "quick_check": "What precipitate forms in a positive heated Benedict's test? (Cu₂O.)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "All disaccharides including sucrose are reducing sugars.",
+      "correction": "Maltose and lactose are reducing, whereas sucrose is non-reducing until acid-hydrolysed.",
+      "quick_check": "Name one common non-reducing disaccharide. (Sucrose.)"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Free single amino acids give a positive violet Biuret test.",
+      "correction": "The Biuret reaction requires a chain containing at least two peptide bonds (tripeptides and larger).",
+      "quick_check": "Does glycine alone turn violet with Biuret reagent? (No.)"
+    }
+  ]
+}

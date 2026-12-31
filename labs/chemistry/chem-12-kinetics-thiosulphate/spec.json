@@ -1,0 +1,99 @@
+{
+  "id": "chem-12-kinetics-thiosulphate",
+  "title": "Chemical Kinetics: Effect of Concentration & Temperature on Na2S2O3 + HCl",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Chemical Kinetics",
+  "aim": "To study the effect of sodium thiosulphate concentration and temperature on the reaction rate of Na₂S₂O₃ + 2HCl by timing the disappearance of a standard cross mark.",
+  "sign_convention": "Reaction rate is taken as proportional to 1/t (s⁻¹), where t is the time taken for precipitated colloidal sulphur to obscure the cross mark beneath the flask.",
+  "instruments": [
+    "BeakerCrossRig",
+    "VolumetricPipette",
+    "ThermometerCalorimeter",
+    "DigitalStopwatch",
+    "BunsenBurner"
+  ],
+  "constants": {
+    "total_volume_ml": 50.0,
+    "hcl_volume_ml": 5.0,
+    "activation_energy_j_mol": 45000.0,
+    "gas_constant_r": 8.314,
+    "ref_time_s": 40.0
+  },
+  "parameters": [
+    { "key": "thiosulphate_vol_ml", "label": "Na₂S₂O₃ volume (total = 50 mL)", "unit": "mL", "min": 10.0, "max": 45.0, "step": 5.0, "default": 30.0 },
+    { "key": "temp_c", "label": "Reaction temperature T", "unit": "°C", "min": 20.0, "max": 50.0, "step": 5.0, "default": 30.0 },
+    { "key": "cross_opacity_fault", "label": "Different cross mark opacity (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "unequal_volume_fault", "label": "Unequal total volume dilution (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "time_s", "label": "Cross-vanish time t", "unit": "s", "decimals": 1 },
+    { "key": "rate_inv_s", "label": "Relative rate (1/t)", "unit": "s⁻¹", "decimals": 4 },
+    { "key": "water_vol_ml", "label": "Distilled water added", "unit": "mL", "decimals": 1 }
+  ],
+  "equations": [
+    { "id": "rate", "label": "Relative Reaction Rate", "latex": "\\text{Rate} \\propto \\frac{1}{t}", "ascii": "Rate proportional to 1/t" },
+    { "id": "arrhenius", "label": "Arrhenius Law", "latex": "k = A \\exp\\!\\left(-\\frac{E_a}{RT}\\right)", "ascii": "k = A * exp(-E_a / (R * T))" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "thiosulphate_vol_ml": 30.0, "temp_c": 30.0, "time_s": 40.0 },
+      "steps": [
+        "Keep total volume fixed at 50.0 mL: add 30.0 mL Na₂S₂O₃ + 15.0 mL water + 5.0 mL HCl.",
+        "Measure cross-disappearance time t = 40.0 s at 30 °C.",
+        "Compute relative rate = 1 / 40.0 = 0.0250 s⁻¹."
+      ],
+      "final_answer": 0.025,
+      "unit": "s⁻¹"
+    },
+    {
+      "given": { "thiosulphate_vol_ml": 15.0, "temp_c": 30.0, "time_s": 80.0 },
+      "steps": [
+        "Halving Na₂S₂O₃ volume to 15.0 mL (plus 30.0 mL water + 5.0 mL HCl) halves concentration.",
+        "First-order dependence doubles disappearance time to t = 80.0 s.",
+        "Compute relative rate = 1 / 80.0 = 0.0125 s⁻¹."
+      ],
+      "final_answer": 0.0125,
+      "unit": "s⁻¹"
+    }
+  ],
+  "faults": [
+    {
+      "code": "different_cross_mark_opacity",
+      "trigger_description": "Changing the thickness or opacity of the drawn cross mark between trials alters the turbidity threshold needed to obscure it.",
+      "severity": "warning",
+      "diagnostic_hint": "Use the exact same paper tile and black cross mark viewed vertically from above for every trial."
+    },
+    {
+      "code": "unequal_total_volume_dilution",
+      "trigger_description": "Failing to top up distilled water to keep total volume at 50.0 mL breaks the proportionality between Na₂S₂O₃ volume and molar concentration.",
+      "severity": "warning",
+      "diagnostic_hint": "Always add distilled water so V(Na₂S₂O₃) + V(H₂O) + V(HCl) = 50.0 mL."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "thiosulphate_vol_ml", "header": "V(Na₂S₂O₃)", "unit": "mL", "derived": false, "decimals": 1 },
+      { "key": "water_vol_ml", "header": "V(H₂O)", "unit": "mL", "derived": true, "decimals": 1 },
+      { "key": "temp_c", "header": "T", "unit": "°C", "derived": false, "decimals": 0 },
+      { "key": "time_s", "header": "Time t", "unit": "s", "derived": true, "decimals": 1 },
+      { "key": "rate_inv_s", "header": "Rate (1/t)", "unit": "s⁻¹", "derived": true, "decimals": 4 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "thiosulphate_vol_ml",
+    "y_key": "rate_inv_s",
+    "x_label": "Volume of Na₂S₂O₃ (mL, proportional to conc.)",
+    "y_label": "Relative Rate 1/t (s⁻¹)",
+    "fit_type": "linear",
+    "slope_meaning": "Linear plot through origin confirms first-order dependence on [S₂O₃²⁻]"
+  },
+  "qa_script_actions": [
+    "reduce_thiosulphate_volume_to_15ml",
+    "raise_temperature_to_45c",
+    "toggle_cross_opacity_fault",
+    "toggle_unequal_volume_fault"
+  ]
+}

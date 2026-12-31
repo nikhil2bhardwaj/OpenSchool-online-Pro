@@ -1,0 +1,158 @@
+{
+  "lab_id": "phy-12-meter-bridge-series",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Current Electricity",
+    "section": "Metre Bridge — verification of law of combination (series) of resistances (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Balance one wire at zero galvanometer deflection and verify directly that resistances in series simply add: R_s = R₁ + R₂.",
+    "core_intuition": "A metre bridge is a practical Wheatstone bridge built along a uniform 100 cm constantan wire. At null deflection (I_G = 0), no current passes through the centre-zero galvanometer, so the potential drops across the left and right arms match exactly: R / X = l / (100 − l). First measure coil R₁ alone, then coil R₂ alone, and finally connect R₁ and R₂ end-to-end in series in the same gap. Keeping the null point inside the middle 30–70 cm window and interchanging the gaps cancels copper-strip end resistance so R_s(exp) matches R₁ + R₂ closely.",
+    "equation_ids": [
+      "bridge-balance-normal",
+      "bridge-balance-interchanged",
+      "series-law",
+      "bridge-ratio",
+      "percentage-error"
+    ],
+    "sign_convention_note": "Measure balancing length l from the left (0 cm) end of the constantan wire. Normal arrangement (R in left gap, unknown X in right gap): X = R(100 − l)/l. After interchanging gaps (X left, R right): X = R·l/(100 − l). Conventional current flows from the positive (+) terminal of the eliminator through the closed plug key.",
+    "key_takeaways": [
+      "At null deflection, the ratio of the gaps equals the ratio of wire lengths: R / X = l / (100 − l).",
+      "For two coils joined end-to-end in series, the theoretical equivalent resistance is R_s = R₁ + R₂.",
+      "Choose known R close to X so the null point lands inside the accurate 30–70 cm middle window.",
+      "Interchange the known and unknown gaps and take the mean to eliminate copper-strip end resistance."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Metre bridge", "role": "Balances unknown resistance against a known box along a 100 cm uniform wire", "range_or_spec": "100 cm constantan wire, 0.1 cm scale LC" },
+    { "name": "Centre-zero galvanometer", "role": "Detects null deflection (zero current across the bridge diagonal)", "range_or_spec": "±30 divisions, centre zero" },
+    { "name": "Decade resistance box (R)", "role": "Provides known precision resistance in the left/right gap", "range_or_spec": "1–150 Ω, 0.5 Ω step" },
+    { "name": "Battery eliminator", "role": "Supplies steady low-voltage DC to the bridge wire", "range_or_spec": "2.0 V DC regulated" },
+    { "name": "One-way plug key (K)", "role": "Connects current only during balance checks to prevent heating", "range_or_spec": "Brass block tapping key" },
+    { "name": "Two resistance coils (R₁, R₂)", "role": "Specimen resistors measured individually and in series", "range_or_spec": "R₁ = 10.0 Ω, R₂ = 15.0 Ω (adjustable 2–30 Ω)" },
+    { "name": "Connecting leads", "role": "Low-resistance colour-coded copper leads with lugs", "range_or_spec": "Red (+) and blue (−) flexible leads" }
+  ],
+  "procedure_steps": [
+    "Set up the metre bridge, connect the 2.0 V DC eliminator through plug key K across the ends of the 100 cm wire, and connect the centre-zero galvanometer between the central brass strip and the jockey.",
+    "Select R₁ only mode, close plug key K, and choose R in the resistance box close to R₁ so the null point falls inside 30–70 cm.",
+    "Tap (never drag) the jockey gently along the wire from left to right until the galvanometer needle settles at zero deflection; log the balanced reading.",
+    "Repeat for at least two more distinct values of R (and optionally interchange the R and X gaps to cancel end error).",
+    "Switch to R₂ only mode and measure R₂ across distinct values of R, logging each balanced reading.",
+    "Switch to Series (R₁ + R₂) mode so the two coils are wired end-to-end inside the unknown gap, choose R near R₁ + R₂, balance the bridge, and log at least three series readings.",
+    "Verify that experimental R_s(exp) agrees with R_s(theo) = R₁ + R₂ and inspect the linear graph of l/(100 − l) versus R (slope = 1/R_s)."
+  ],
+  "precautions": [
+    "Lift and tap the jockey lightly onto the wire — never slide or scrape it, which alters wire thickness and causes heating.",
+    "Keep the plug key closed only while observing deflection so the constantan wire stays at room temperature.",
+    "Choose R such that the balancing length always lies inside the 30–70 cm middle region to minimize end-error sensitivity.",
+    "Tighten all brass binding posts and copper strips firmly to keep contact resistance negligible.",
+    "Interchange the known resistance box and unknown coil gaps to cancel end errors arising from soldered joints."
+  ],
+  "sources_of_error": [
+    "End resistance at the copper strips and solder joints shifts the effective electrical ends away from 0 cm and 100 cm.",
+    "Non-uniform cross-section of the constantan wire causes resistance per unit length to vary slightly along the scale.",
+    "Heating of the resistance wire during prolonged current flow raises its resistance and drifts the null point.",
+    "Loose plug-key or binding-post contacts introduce extra series resistance in one gap."
+  ],
+  "worked_example": {
+    "given": {
+      "R1_ohm": 10.0,
+      "R2_ohm": 15.0,
+      "known_R_ohm": 25.0,
+      "balance_length_cm": 50.0
+    },
+    "steps": [
+      "Theoretical series resistance: R_s(theo) = R₁ + R₂ = 10.0 + 15.0 = 25.00 Ω.",
+      "Complementary length: 100 − l = 100.0 − 50.0 = 50.0 cm.",
+      "Experimental series resistance: R_s(exp) = R · (100 − l) / l = 25.0 × 50.0 / 50.0 = 25.00 Ω.",
+      "Percentage error: |25.00 − 25.00| / 25.00 × 100 = 0.00%."
+    ],
+    "final_answer": 25.0,
+    "unit": "ohm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "On what principle does a metre bridge work?",
+      "expected_concepts": ["balanced Wheatstone bridge", "null deflection", "R/X = l/(100-l)", "zero current in galvanometer"],
+      "model_answer": "A metre bridge works on the principle of a balanced Wheatstone bridge. When the galvanometer shows zero deflection, no current flows through it, and the ratio of resistances in the two gaps equals the ratio of the two wire lengths: R / X = l / (100 − l).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest {{latest.mode_label}} reading with known R = {{latest.R_ohm}} Ω and balancing length l = {{latest.l_cm}} cm (100 − l = {{latest.l_comp_cm}} cm), verify that the measured resistance is {{latest.X_exp_ohm}} Ω against the target {{latest.X_theo_ohm}} Ω.",
+      "expected_concepts": ["X = R(100-l)/l", "substitution", "series law", "unit ohm"],
+      "model_answer": "In {{latest.mode_label}} mode, using R = {{latest.R_ohm}} Ω, l = {{latest.l_cm}} cm, and 100 − l = {{latest.l_comp_cm}} cm yields X_exp = {{latest.X_exp_ohm}} Ω (compared with the theoretical {{latest.X_theo_ohm}} Ω). Any small discrepancy arises from rounding to the 0.1 cm scale least count.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Why should the null point on a metre bridge be obtained close to the middle of the wire (between 30 cm and 70 cm)?",
+      "expected_concepts": ["end resistance", "percentage error minimum at 50 cm", "sensitivity", "dX/X"],
+      "model_answer": "Relative error in X = R(100 − l)/l is proportional to 100 / [l(100 − l)], which reaches its minimum at l = 50 cm. Near the ends (below 15 cm or above 85 cm), copper-strip end resistance and a small reading error produce a much larger percentage error in X.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged trials the mean experimental series resistance is {{result.R_s_exp_ohm}} Ω while the theoretical sum is {{result.R_s_theo_ohm}} Ω ({{result.percent_error}}% error). How does this verify the series combination law?",
+      "expected_concepts": ["R_s = R1 + R2", "agreement within error", "series current identical"],
+      "model_answer": "Because the experimental mean {{result.R_s_exp_ohm}} Ω matches the theoretical sum {{result.R_s_theo_ohm}} Ω within {{result.percent_error}}%, the law R_s = R₁ + R₂ is verified. In series, the same current passes through both coils while their potential drops add up.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "From your l/(100 − l) versus R plot the fitted resistance is {{result.X_fit_ohm}} Ω, while your mean ratio reading is {{mean.X_exp_ohm}} Ω across average R = {{mean.R_ohm}} Ω and l = {{mean.l_cm}} cm. What does the slope represent?",
+      "expected_concepts": ["slope = 1/R_s", "linear fit", "R/X = l/(100-l)"],
+      "model_answer": "Since l/(100 − l) = (1/R_s)·R, the slope of the straight line is 1/R_s, so its reciprocal gives {{result.X_fit_ohm}} Ω. Comparing it with the mean {{mean.X_exp_ohm}} Ω (around mean R = {{mean.R_ohm}} Ω and l = {{mean.l_cm}} cm) cross-checks linearity and rules out systematic end-error drift.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Why is constantan or manganin preferred over copper for the metre-bridge wire?",
+      "expected_concepts": ["high resistivity", "low temperature coefficient", "minimal heating drift"],
+      "model_answer": "Constantan and manganin have high specific resistance (so a 1 m wire gives convenient resistance) and a very low temperature coefficient of resistance, keeping the wire's resistance per unit length uniform even if slight current heating occurs.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v7",
+      "question": "How does interchanging the known resistance box R and unknown series coil X reduce error?",
+      "expected_concepts": ["end error cancellation", "copper strips", "soldered joints", "mean value"],
+      "model_answer": "Interchanging R and X shifts the balance point from l₁ to 100 − l₁, reversing the asymmetry caused by unequal end resistances at the left and right copper strips. Averaging the two calculated values cancels the first-order end error.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Forgetting to swap l and (100 − l) after interchanging the R and X gaps.",
+      "correction": "When R is on the left, X = R(100 − l)/l. After interchanging (X on the left, R on the right), X = R·l/(100 − l). Using the wrong ratio inverts the answer.",
+      "quick_check": "The wire length next to a gap is proportional to the resistance in that gap."
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Recording a balance reading when the plug key is open just because the galvanometer reads zero.",
+      "correction": "An open key means zero current everywhere — a false balance at every point on the wire. Always verify the key is closed and check opposite deflections at the two ends first.",
+      "quick_check": "Opposite deflections at 5 cm and 95 cm confirm a real null point exists."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming the balance point stays unchanged if the two end-resistance corrections are unequal and R is very small.",
+      "correction": "Near l = 7 cm, a +0.5 cm end error shifts X by nearly 7%, whereas at l = 50 cm the same error shifts X by only ~2%. Always tune R so l sits in 30–70 cm.",
+      "quick_check": "Minimum fractional error occurs at l = 50 cm."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Expecting the slope of l/(100 − l) vs R to equal R_s directly.",
+      "correction": "Because l/(100 − l) = R / R_s, the slope equals 1 / R_s (in Ω⁻¹), so R_s = 1 / slope.",
+      "quick_check": "Check units: y is dimensionless, x is Ω, so slope is Ω⁻¹."
+    }
+  ]
+}

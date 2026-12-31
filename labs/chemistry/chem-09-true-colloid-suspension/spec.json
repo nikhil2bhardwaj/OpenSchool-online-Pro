@@ -1,0 +1,112 @@
+{
+  "id": "chem-09-true-colloid-suspension",
+  "title": "Distinguishing True Solution, Colloid & Suspension (Tyndall Effect)",
+  "class": 9,
+  "subject": "chemistry",
+  "chapter": "Is Matter Around Us Pure?",
+  "aim": "To distinguish between a true solution (NaCl), a colloid (starch/milk sol), and a suspension (chalk powder in water) using the Tyndall effect, filtration, and settling stability.",
+  "sign_convention": "Particle diameters are reported in nanometres (nm); scattering percentage runs 0–100% relative to an incident collimated beam.",
+  "instruments": [
+    "TestTubeRack",
+    "DropperBottle",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "true_max_nm": 1,
+    "colloid_max_nm": 1000
+  },
+  "parameters": [
+    {
+      "key": "sample_index",
+      "label": "Sample (0=True, 1=Colloid, 2=Suspension)",
+      "unit": "idx",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "beam_intensity",
+      "label": "Beam intensity",
+      "unit": "%",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "default": 90
+    },
+    {
+      "key": "unstirred_fault",
+      "label": "Unstirred suspension (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    { "key": "particle_size_nm", "label": "Mean particle size", "unit": "nm", "decimals": 1 },
+    { "key": "scattering_pct", "label": "Tyndall scattering", "unit": "%", "decimals": 1 },
+    { "key": "transmittance_pct", "label": "Transmittance", "unit": "%", "decimals": 1 },
+    { "key": "tyndall_ratio", "label": "Scatter / Transmit", "unit": "1", "decimals": 2 }
+  ],
+  "equations": [
+    {
+      "id": "particle-size-classes",
+      "label": "Particle Size Classification",
+      "latex": "\\text{True} < 1\\text{ nm} \\le \\text{Colloid} \\le 1000\\text{ nm} < \\text{Suspension}",
+      "ascii": "ParticleSize: True < 1nm, Colloid 1-1000nm, Suspension > 1000nm"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": { "sample": "Dilute starch sol (colloid)", "particle_size_nm": 180, "beam_intensity": 90 },
+      "steps": [
+        "180 nm lies strictly inside the colloidal range (1–1000 nm).",
+        "Particles stay suspended indefinitely and scatter visible light strongly (~64.8% at 90% beam)."
+      ],
+      "final_answer": 180,
+      "unit": "nm"
+    },
+    {
+      "given": { "sample": "Aqueous NaCl (true solution)", "particle_size_nm": 0.4, "beam_intensity": 90 },
+      "steps": [
+        "Hydrated Na⁺ and Cl⁻ ions measure ~0.4 nm (< 1 nm).",
+        "No Tyndall cone forms; beam transmits nearly straight through (~97% transmittance)."
+      ],
+      "final_answer": 0.4,
+      "unit": "nm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "unstirred_suspension_settled_false_negative",
+      "trigger_description": "A chalk-water suspension is left unstirred so coarse particles (>1000 nm) settle to the bottom, causing the laser beam passing through the clear supernatant to falsely look like a true solution.",
+      "severity": "warning",
+      "diagnostic_hint": "Stir the suspension thoroughly right before shining the Tyndall beam so suspended chalk grains scatter light accurately."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "sample_index", "header": "Sample #", "unit": "idx", "derived": false, "decimals": 0 },
+      { "key": "particle_size_nm", "header": "Size", "unit": "nm", "derived": true, "decimals": 1 },
+      { "key": "scattering_pct", "header": "Scatter", "unit": "%", "derived": true, "decimals": 1 },
+      { "key": "transmittance_pct", "header": "Transmit", "unit": "%", "derived": true, "decimals": 1 },
+      { "key": "tyndall_ratio", "header": "S/T ratio", "unit": "1", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "sample_index",
+    "y_key": "scattering_pct",
+    "x_label": "Sample (0=True, 1=Colloid, 2=Suspension)",
+    "y_label": "Tyndall scattering (%)",
+    "fit_type": "none",
+    "slope_meaning": "Peak scattering appears in the colloid (1–1000 nm) and stirred suspension (>1000 nm)"
+  },
+  "qa_script_actions": [
+    "cycle_true_colloid_suspension_samples",
+    "toggle_unstirred_suspension_fault"
+  ]
+}

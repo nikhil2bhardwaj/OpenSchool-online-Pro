@@ -1,0 +1,88 @@
+{
+  "id": "chem-11-chemical-equilibrium",
+  "title": "Le Chatelier's Principle: Shift in [Fe(SCN)]2+ & [Co(H2O)6]2+ Equilibria",
+  "class": 11,
+  "subject": "chemistry",
+  "chapter": "Equilibrium",
+  "aim": "To study the shift in the reversible equilibrium Fe³⁺(aq) + SCN⁻(aq) ⇌ [Fe(SCN)]²⁺(aq) by varying reactant concentrations and temperature against an unaltered control tube.",
+  "sign_convention": "Equilibrium shifts right (deeper blood-red [Fe(SCN)]²⁺) when reactant concentration increases or temperature falls for this exothermic complexation (ΔH < 0).",
+  "instruments": [
+    "TestTubeRack",
+    "DropperBottle"
+  ],
+  "constants": {
+    "kc_298k_m_inv": 138.0,
+    "delta_h_j_mol": -28000.0,
+    "gas_constant_r": 8.314,
+    "epsilon_l_m_inv": 400.0
+  },
+  "parameters": [
+    { "key": "fe3_conc_mm", "label": "Initial [Fe³⁺]", "unit": "mM", "min": 1.0, "max": 10.0, "step": 0.5, "default": 4.0 },
+    { "key": "scn_conc_mm", "label": "Initial [SCN⁻]", "unit": "mM", "min": 1.0, "max": 10.0, "step": 0.5, "default": 4.0 },
+    { "key": "temp_c", "label": "Bath temperature T", "unit": "°C", "min": 15.0, "max": 45.0, "step": 5.0, "default": 25.0 },
+    { "key": "control_tube_altered_fault", "label": "Reference control tube altered (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "kc_m_inv", "label": "Equilibrium Kc", "unit": "M⁻¹", "decimals": 1 },
+    { "key": "complex_conc_mm", "label": "[Fe(SCN)]²⁺", "unit": "mM", "decimals": 2 },
+    { "key": "absorbance", "label": "Absorbance A", "unit": "AU", "decimals": 3 }
+  ],
+  "equations": [
+    { "id": "kc", "label": "Equilibrium Constant", "latex": "K_c = \\frac{[\\text{Fe(SCN)}^{2+}]}{[\\text{Fe}^{3+}][\\text{SCN}^-]}", "ascii": "Kc = [Fe(SCN)2+] / ([Fe3+][SCN-])" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "fe3_conc_mm": 4.0, "scn_conc_mm": 4.0, "temp_c": 25.0, "kc_m_inv": 138.0 },
+      "steps": [
+        "Convert to molarity: [Fe³⁺]₀ = [SCN⁻]₀ = 0.0040 M and solve K_c(0.0040 − x)² = x.",
+        "Expanding gives 138x² − 2.104x + 0.002208 = 0.",
+        "Taking the physical root yields x = 0.001134 M = 1.13 mM of blood-red [Fe(SCN)]²⁺."
+      ],
+      "final_answer": 1.13,
+      "unit": "mM"
+    },
+    {
+      "given": { "fe3_conc_mm": 8.0, "scn_conc_mm": 4.0, "temp_c": 25.0, "kc_m_inv": 138.0 },
+      "steps": [
+        "Doubling [Fe³⁺]₀ to 0.0080 M stresses the left side of the equilibrium.",
+        "Solve 138(0.0080 − x)(0.0040 − x) = x → 138x² − 2.656x + 0.004416 = 0.",
+        "Equilibrium shifts right, raising [Fe(SCN)]²⁺ to 1.84 mM."
+      ],
+      "final_answer": 1.84,
+      "unit": "mM"
+    }
+  ],
+  "faults": [
+    {
+      "code": "reference_control_tube_altered",
+      "trigger_description": "Adding reagent or heat to the reference control test tube invalidates visual colour comparison of the Le Chatelier shift.",
+      "severity": "warning",
+      "diagnostic_hint": "Keep the reference control tube untouched at 25 °C with equal base concentrations for accurate side-by-side comparison."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "fe3_conc_mm", "header": "[Fe³⁺]₀", "unit": "mM", "derived": false, "decimals": 1 },
+      { "key": "scn_conc_mm", "header": "[SCN⁻]₀", "unit": "mM", "derived": false, "decimals": 1 },
+      { "key": "temp_c", "header": "T", "unit": "°C", "derived": false, "decimals": 0 },
+      { "key": "kc_m_inv", "header": "Kc", "unit": "M⁻¹", "derived": true, "decimals": 1 },
+      { "key": "complex_conc_mm", "header": "[Fe(SCN)]²⁺", "unit": "mM", "derived": true, "decimals": 2 },
+      { "key": "absorbance", "header": "Absorbance", "unit": "AU", "derived": true, "decimals": 3 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "fe3_conc_mm",
+    "y_key": "complex_conc_mm",
+    "x_label": "Initial [Fe³⁺] (mM)",
+    "y_label": "Equilibrium [Fe(SCN)]²⁺ (mM)",
+    "fit_type": "none",
+    "slope_meaning": "Higher [Fe³⁺] shifts equilibrium right, increasing blood-red [Fe(SCN)]²⁺ concentration"
+  },
+  "qa_script_actions": [
+    "increase_fe3_concentration_to_8mm",
+    "lower_temperature_to_15c",
+    "toggle_reference_control_tube_altered"
+  ]
+}

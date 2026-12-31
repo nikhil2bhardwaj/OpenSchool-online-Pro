@@ -1,0 +1,88 @@
+{
+  "id": "bio-12-pollen-germination",
+  "title": "Study of Pollen Germination on a Slide (Sucrose & Boric Acid Medium)",
+  "class": 12,
+  "subject": "biology",
+  "chapter": "Sexual Reproduction in Flowering Plants",
+  "aim": "To study pollen tube germination on a cavity slide containing optimal 10% sucrose + boric acid medium and compute Germination % = (Germinated / Total) × 100.",
+  "sign_convention": "Pollen counts are non-negative integers within the same microscope field; germination percentage spans 0–100%.",
+  "instruments": [
+    "CompoundMicroscope",
+    "SlidePrepTray",
+    "DropperBottle",
+    "DigitalStopwatch"
+  ],
+  "constants": {
+    "optimal_sucrose_pct": 10
+  },
+  "parameters": [
+    { "key": "sucrose_pct", "label": "Sucrose medium concentration", "unit": "%", "min": 2, "max": 24, "step": 2, "default": 10 },
+    { "key": "total_pollen", "label": "Total pollen grains counted", "unit": "count", "min": 10, "max": 40, "step": 5, "default": 20 },
+    { "key": "hypotonic_burst_fault", "label": "Pure water burst (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
+    { "key": "hypertonic_inhibit_fault", "label": "Excess sucrose inhibition (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+  ],
+  "outputs": [
+    { "key": "germinated_pollen", "label": "Germinated pollen", "unit": "count", "decimals": 0 },
+    { "key": "germination_pct", "label": "Germination %", "unit": "%", "decimals": 1 }
+  ],
+  "equations": [
+    { "id": "germ", "label": "Germination Percentage", "latex": "\\text{Germination \\%} = \\frac{\\text{Germinated}}{\\text{Total}} \\times 100", "ascii": "GerminationPercent = (GerminatedPollen / TotalPollen) * 100" }
+  ],
+  "worked_examples": [
+    {
+      "given": { "germinated": 17, "total_pollen": 20, "sucrose_pct": 10 },
+      "steps": [
+        "Count germinated pollen grains bearing distinct pollen tubes (17) out of 20 total grains.",
+        "Calculate Germination % = (17 / 20) × 100 = 85.0%."
+      ],
+      "final_answer": 85.0,
+      "unit": "%"
+    },
+    {
+      "given": { "germinated": 15, "total_pollen": 30, "sucrose_pct": 6 },
+      "steps": [
+        "Count 15 germinated grains out of 30 total grains in suboptimal 6% sucrose.",
+        "Calculate Germination % = (15 / 30) × 100 = 50.0%."
+      ],
+      "final_answer": 50.0,
+      "unit": "%"
+    }
+  ],
+  "faults": [
+    {
+      "code": "pure_water_pollen_burst_hypotonic",
+      "trigger_description": "Placing pollen in pure distilled water (hypotonic) triggers rapid endosmosis that bursts pollen grains before tubes emerge.",
+      "severity": "warning",
+      "diagnostic_hint": "Prepare an osmotic 10% sucrose nutrient solution with trace boric acid."
+    },
+    {
+      "code": "excess_sucrose_hypertonic_inhibition",
+      "trigger_description": "Excessively concentrated sucrose (>20%) creates hypertonic stress that plasmolyses grains and suppresses pollen tube emergence.",
+      "severity": "warning",
+      "diagnostic_hint": "Dilute the nutrient medium back toward 10% sucrose."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "sucrose_pct", "header": "Sucrose (%)", "unit": "%", "derived": false, "decimals": 0 },
+      { "key": "total_pollen", "header": "Total", "unit": "count", "derived": false, "decimals": 0 },
+      { "key": "germinated_pollen", "header": "Germinated", "unit": "count", "derived": true, "decimals": 0 },
+      { "key": "germination_pct", "header": "Germ (%)", "unit": "%", "derived": true, "decimals": 1 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "sucrose_pct",
+    "y_key": "germination_pct",
+    "x_label": "Sucrose Medium (%)",
+    "y_label": "Pollen Germination (%)",
+    "fit_type": "none",
+    "slope_meaning": "Germination peaks sharply near 10% sucrose + boric acid medium"
+  },
+  "qa_script_actions": [
+    "sweep_sucrose_medium_concentration",
+    "toggle_hypotonic_burst_fault",
+    "toggle_hypertonic_inhibit_fault"
+  ]
+}

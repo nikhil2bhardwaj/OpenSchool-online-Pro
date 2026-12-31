@@ -1,0 +1,120 @@
+{
+  "lab_id": "chem-10-chemical-reactions-types",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Chemical Reactions and Equations",
+    "section": "Types of Chemical Reactions (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Drop a bright iron nail into electric-blue CuSO₄ and watch it slowly turn emerald green while glistening red-brown copper plates the iron!",
+    "core_intuition": "Chemical reactions reveal themselves through colour changes, precipitate formation, gas evolution, and temperature shifts. Four core patterns appear here: combination (CaO + H₂O), thermal decomposition (FeSO₄ heating), single displacement driven by the metal reactivity series (Fe > Cu), and double displacement precipitation (BaSO₄↓).",
+    "equation_ids": ["disp", "ddisp"],
+    "sign_convention_note": "Exothermic reactions show positive ΔT relative to 25.0 °C ambient.",
+    "key_takeaways": [
+      "More reactive metals displace less reactive metal ions from aqueous salt solutions.",
+      "Double displacement between Na₂SO₄ and BaCl₂ precipitates white insoluble BaSO₄.",
+      "Always clean iron nails with sandpaper and avoid inhaling SO₂ fumes when heating FeSO₄."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Test tube rack", "role": "Holds reaction mixtures safely", "range_or_spec": "15 mL borosilicate" },
+    { "name": "Bunsen burner", "role": "Provides gentle heat for FeSO₄ decomposition", "range_or_spec": "Blue flame" },
+    { "name": "Thermometer calorimeter", "role": "Tracks ΔT temperature shifts", "range_or_spec": "0–100 °C" }
+  ],
+  "procedure_steps": [
+    "Add distilled water to quicklime (CaO) and note the vigorous exothermic temperature rise.",
+    "Heat green ferrous sulphate gently while pointing the tube away and observe Fe₂O₃ colour and fumes.",
+    "Immerse a polished iron nail in blue CuSO₄ solution and track the green FeSO₄ shift (+5.2 °C).",
+    "Mix Na₂SO₄ and BaCl₂ solutions to observe instant white BaSO₄ precipitate formation."
+  ],
+  "precautions": [
+    "Polish the iron nail thoroughly with sandpaper before placing it in CuSO₄.",
+    "Never inhale SO₂ or SO₃ gases produced while heating ferrous sulphate.",
+    "Point the boiling tube mouth away from yourself and classmates during heating."
+  ],
+  "sources_of_error": [
+    "Rusted iron nail blocking fresh metal contact with CuSO₄ solution.",
+    "Overheating FeSO₄ causing rapid choking SO₂/SO₃ gas release.",
+    "Misreading ambient vs peak reaction temperature."
+  ],
+  "worked_example": {
+    "given": { "reaction": "Fe + CuSO4", "initial_temp_c": 25.0, "final_temp_c": 30.2 },
+    "steps": [
+      "Fe displaces Cu²⁺ forming pale green FeSO₄ and brown Cu.",
+      "ΔT = 30.2 − 25.0 = +5.2 °C."
+    ],
+    "final_answer": 5.2,
+    "unit": "°C"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does an iron nail turn brownish when immersed in blue CuSO₄ solution?",
+      "expected_concepts": ["iron more reactive than copper", "displacement", "copper deposit"],
+      "model_answer": "Iron is more reactive than copper, so it displaces Cu²⁺ ions from solution, depositing reddish-brown copper metal onto the nail while turning the liquid pale green.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reaction (ΔT = {{latest.delta_t_c}} °C, T final = {{latest.final_temp_c}} °C), is it exothermic or endothermic?",
+      "expected_concepts": ["sign of delta T", "heat released or absorbed"],
+      "model_answer": "A temperature shift of {{latest.delta_t_c}} °C reaching {{latest.final_temp_c}} °C shows heat release when ΔT > 0 (exothermic) or heat absorption when ΔT < 0 (endothermic).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "With your mean ΔT {{result.delta_t_c}} °C and mean conversion {{result.progress_pct}}%, what white insoluble solid forms when Na₂SO₄ reacts with BaCl₂?",
+      "expected_concepts": ["barium sulphate", "BaSO4", "double displacement"],
+      "model_answer": "White insoluble barium sulphate (BaSO₄) precipitates instantly by ion exchange (compared to your mean conversion {{result.progress_pct}}%, ΔT {{result.delta_t_c}} °C).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Relative to your mean conversion {{mean.progress_pct}}% and mean ΔT {{mean.delta_t_c}} °C, why should you rub an iron nail with sandpaper before testing?",
+      "expected_concepts": ["oxide layer", "slow reaction", "clean metal surface"],
+      "model_answer": "Rubbing removes the surface rust/oxide coat so Cu²⁺ ions contact bare Fe directly, keeping conversion high near {{mean.progress_pct}}% (ΔT {{mean.delta_t_c}} °C).",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Which pungent gases evolve when ferrous sulphate crystals are heated strongly?",
+      "expected_concepts": ["SO2", "SO3", "sulphur dioxide"],
+      "model_answer": "Thermal decomposition of FeSO₄ releases reddish-brown Fe₂O₃ solid along with pungent sulphur dioxide (SO₂) and sulphur trioxide (SO₃) gases.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Would copper metal displace iron from FeSO₄ solution?",
+      "expected_concepts": ["no reaction", "Cu below Fe", "reactivity series"],
+      "model_answer": "No — copper sits below iron in the reactivity series, so no displacement reaction occurs when copper is added to FeSO₄.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Saying CaO + H₂O is endothermic because water cools down.",
+      "correction": "Slaking of quicklime is strongly EXOTHERMIC — it releases considerable heat (+12.5 °C).",
+      "quick_check": "CaO + H₂O feels hot."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Identifying the white precipitate in Na₂SO₄ + BaCl₂ as NaCl.",
+      "correction": "NaCl remains soluble in water; the white insoluble precipitate is BaSO₄.",
+      "quick_check": "BaSO₄↓ precipitates; NaCl stays aqueous."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Assuming heating FeSO₄ only loses water of crystallisation with no gas odor.",
+      "correction": "Continued heating decomposes anhydrous FeSO₄ into Fe₂O₃ plus choking SO₂ and SO₃ gases.",
+      "quick_check": "Burning-sulphur smell = SO₂."
+    }
+  ]
+}

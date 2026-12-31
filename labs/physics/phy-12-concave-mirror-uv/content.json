@@ -1,0 +1,120 @@
+{
+  "lab_id": "phy-12-concave-mirror-uv",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Focal Length of a Concave Mirror (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Slide an object needle along an optical bench and watch its inverted real reflection swing in to lock tip-to-tip at 2f.",
+    "core_intuition": "By the New Cartesian sign convention, a concave mirror has negative focal length f = −15.0 cm. When an object stands beyond the focus (u < −15 cm), reflected rays converge in front of the mirror to form a real inverted image satisfying 1/f = 1/v + 1/u. Moving inside the focus turns the image virtual and erect behind the mirror.",
+    "equation_ids": ["mirror-formula", "focal-product-sum"],
+    "sign_convention_note": "New Cartesian convention: pole P is origin, light travels left-to-right; u < 0, real v < 0, f < 0.",
+    "key_takeaways": [
+      "At u = 2f (−30 cm), the real inverted image forms at v = −30 cm with unit magnification (m = −1).",
+      "Always remove lateral parallax between the inverted image and image needle tip.",
+      "Always measure and subtract optical bench index error before computing f."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Optical bench", "role": "Rigid rail with centimetre scale and upright sliders", "range_or_spec": "LC 0.1 cm" },
+    { "name": "Concave mirror", "role": "Converging spherical reflector", "range_or_spec": "f = −15.0 cm, R = −30.0 cm" },
+    { "name": "Object & image pins", "role": "Locate object distance u and real inverted image v", "range_or_spec": "Aligned on principal axis" }
+  ],
+  "procedure_steps": [
+    "Mount the concave mirror upright at the pole and verify bench index error is zero.",
+    "Place the object needle beyond focus (e.g., u = −30 cm) and adjust the image needle to eliminate parallax.",
+    "Record corrected object distance u and image distance v for at least three positions (u = −30 cm, −45 cm, −25 cm).",
+    "Compute f = uv/(u + v) for each row and plot 1/u vs 1/v to verify intercepts equal 1/f ≈ −0.067 cm⁻¹."
+  ],
+  "precautions": [
+    "Keep the principal axis parallel to the optical bench.",
+    "Eliminate tip-to-tip parallax by moving the eye sideways while viewing both needles.",
+    "Correct for bench index error in both u and v."
+  ],
+  "sources_of_error": [
+    "Uncorrected optical bench index error.",
+    "Residual lateral parallax during sighting.",
+    "Spherical aberration for wide-aperture beams."
+  ],
+  "worked_example": {
+    "given": { "u_cm": -30.0, "f_cm": -15.0 },
+    "steps": [
+      "1/v = 1/(−15.0) − 1/(−30.0) = −1/30 cm⁻¹ → v = −30.0 cm.",
+      "f = (−30)(−30)/(−60) = −15.0 cm."
+    ],
+    "final_answer": -15.0,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does a concave mirror give a virtual image when the object is placed inside its focal length?",
+      "expected_concepts": ["diverging reflected rays", "behind the mirror", "erect magnified"],
+      "model_answer": "When |u| < |f|, the reflected rays diverge in front of the mirror and appear to meet behind it, forming a virtual, erect, and magnified image.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading u = {{latest.u_cm}} cm and v = {{latest.v_cm}} cm, confirm the calculated focal length f = {{latest.focal_length_cm}} cm and magnification m = {{latest.magnification}}.",
+      "expected_concepts": ["uv/(u+v)", "-v/u", "negative sign"],
+      "model_answer": "Using f = uv/(u+v) with u = {{latest.u_cm}} cm and v = {{latest.v_cm}} cm yields f = {{latest.focal_length_cm}} cm and lateral magnification m = {{latest.magnification}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Across your logged readings, mean focal length is {{result.mean_focal_length_cm}} cm (error {{result.percent_error}}% vs {{result.true_focal_length_cm}} cm). What do the intercepts of the 1/u vs 1/v graph represent?",
+      "expected_concepts": ["1/f", "slope -1", "intercepts equal"],
+      "model_answer": "Both the 1/u and 1/v intercepts equal 1/f, giving f ≈ {{result.mean_focal_length_cm}} cm (true {{result.true_focal_length_cm}} cm, error {{result.percent_error}}%).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "At your mean object distance {{mean.u_cm}} cm and mean image distance {{mean.v_cm}} cm, what is index error and how does it affect f?",
+      "expected_concepts": ["scale zero offset", "observed minus actual", "systematic bias"],
+      "model_answer": "Index error is the difference between the apparent scale separation and the true tip separation of two uprights; ignoring it shifts mean u = {{mean.u_cm}} cm and v = {{mean.v_cm}} cm systematically.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "If the lower half of the concave mirror is covered with opaque black paper, what happens to the real image?",
+      "expected_concepts": ["full image forms", "half intensity", "f unchanged"],
+      "model_answer": "The complete inverted image still forms at the same position because light from every point on the object hits the uncovered upper half, only its brightness drops to roughly half.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What happens to the focal length of a concave mirror when submerged in water?",
+      "expected_concepts": ["unchanged", "reflection independent of medium", "R/2"],
+      "model_answer": "Reflection obeys the law ∠i = ∠r regardless of surrounding refractive index, so the focal length remains f = R/2 unchanged in water.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Forgetting negative signs for u, v, and f in the New Cartesian convention.",
+      "correction": "In front of a concave mirror both u and real image v are negative, giving negative f = −15 cm.",
+      "quick_check": "Real image concave mirror: u < 0, v < 0, f < 0."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Confusing the mirror formula 1/v + 1/u = 1/f with the lens formula 1/v − 1/u = 1/f.",
+      "correction": "Use a plus sign for mirrors (1/f = 1/v + 1/u) and magnification m = −v/u.",
+      "quick_check": "Mirror: +, Lens: −."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Assuming covering half the mirror cuts off half the image.",
+      "correction": "Only image intensity decreases; focal length and full image shape remain intact.",
+      "quick_check": "Half aperture → dimmer full image."
+    }
+  ]
+}

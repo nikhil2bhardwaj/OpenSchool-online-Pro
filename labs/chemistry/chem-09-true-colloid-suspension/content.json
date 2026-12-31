@@ -1,0 +1,120 @@
+{
+  "lab_id": "chem-09-true-colloid-suspension",
+  "ncert_reference": {
+    "class": 9,
+    "chapter": "Is Matter Around Us Pure?",
+    "section": "True Solution, Colloid & Suspension (NCERT Class 9 Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Shine a crisp laser beam across three clear-looking test tubes and watch only the colloid light up like a glowing sunbeam in fog!",
+    "core_intuition": "Particle size controls whether a mixture looks transparent, scatters light, passes through filter paper, or settles on standing. True solutions (<1 nm) never scatter light; colloids (1–1000 nm) remain stable yet scatter light strongly (Tyndall effect); suspensions (>1000 nm) scatter light when stirred, trap residue on filter paper, and settle when left undisturbed.",
+    "equation_ids": ["particle-size-classes"],
+    "sign_convention_note": "Scattering and transmittance percentages are compared relative to the active incident beam intensity.",
+    "key_takeaways": [
+      "Only colloids and freshly stirred suspensions display the Tyndall effect.",
+      "Colloids pass completely through ordinary filter paper and do not settle.",
+      "Letting a suspension settle causes a false-negative Tyndall test in the clear top layer."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Test tube rack (3 tubes)", "role": "Holds NaCl solution, starch sol, chalk suspension", "range_or_spec": "15 mL borosilicate" },
+    { "name": "Dropper bottle", "role": "Prepares dilute colloidal drops cleanly", "range_or_spec": "Glass pipette" },
+    { "name": "Laser / Tyndall beam", "role": "Checks light scattering path", "range_or_spec": "Collimated beam" }
+  ],
+  "procedure_steps": [
+    "Label three clean test tubes A (NaCl true solution), B (dilute starch colloid), and C (chalk suspension).",
+    "Shine the collimated Tyndall beam horizontally through Tube A and record the faint scattering percentage.",
+    "Move the beam to Tube B (colloid) and note the bright glowing light path and particle size range (1–1000 nm).",
+    "Stir Tube C (suspension) thoroughly before testing, then compare filtration residue and settling behavior."
+  ],
+  "precautions": [
+    "Always stir the suspension immediately before shining the Tyndall beam.",
+    "Use clean glass tubes free from smudges that could scatter light on the outer wall.",
+    "Keep beam intensity constant while comparing all three mixtures."
+  ],
+  "sources_of_error": [
+    "Testing an unstirred suspension after chalk grains have settled to the bottom.",
+    "Fingerprints or scratches on the glass tube causing false scattering.",
+    "Using overly concentrated starch sol that blocks the beam instead of showing a cone."
+  ],
+  "worked_example": {
+    "given": { "sample": "Starch sol (colloid)", "particle_size_nm": 180, "beam_intensity": 90 },
+    "steps": [
+      "180 nm falls inside 1–1000 nm (colloidal range).",
+      "Scattering = 0.72 × 90% = 64.8%, giving a clear Tyndall cone."
+    ],
+    "final_answer": 64.8,
+    "unit": "%"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What particle size range defines a colloidal solution?",
+      "expected_concepts": ["1 to 1000 nm", "larger than true solution", "smaller than suspension"],
+      "model_answer": "Colloidal particles range from 1 nm to 1000 nm in diameter — larger than solute ions (<1 nm) yet small enough to stay suspended and pass through filter paper.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest sample (#{{latest.sample_index}}, particle size {{latest.particle_size_nm}} nm), why is Tyndall scattering {{latest.scattering_pct}}%?",
+      "expected_concepts": ["particle size", "light scattering", "Tyndall"],
+      "model_answer": "Particles of size {{latest.particle_size_nm}} nm interact with visible light waves, producing {{latest.scattering_pct}}% scattering at transmittance {{latest.transmittance_pct}}%.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "With your mean scattering {{result.scattering_pct}}% and mean particle size {{result.particle_size_nm}} nm, how can you separate a suspension from a colloid by filtration?",
+      "expected_concepts": ["ordinary filter paper", "residue left", "colloid passes"],
+      "model_answer": "A suspension leaves visible residue on ordinary filter paper while a colloid passes straight through, consistent with your mean particle size {{result.particle_size_nm}} nm and scattering {{result.scattering_pct}}%.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Given your mean transmittance {{mean.transmittance_pct}}% and scattering {{mean.scattering_pct}}%, why must a suspension be stirred before testing?",
+      "expected_concepts": ["settling", "false negative", "supernatant clear"],
+      "model_answer": "Compared to your mean scattering {{mean.scattering_pct}}% (transmittance {{mean.transmittance_pct}}%), an unstirred suspension settles quickly so the clear top layer falsely mimics a true solution.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Which everyday example clearly demonstrates the Tyndall effect in air?",
+      "expected_concepts": ["sunlight through canopy", "dust in dark room", "fog headlights"],
+      "model_answer": "Sunlight streaming through a misty forest canopy or car headlights illuminating fog both demonstrate the Tyndall effect by suspended droplets.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does a true solution of NaCl remain invisible under a laser beam?",
+      "expected_concepts": ["ions < 1 nm", "smaller than wavelength", "no scattering"],
+      "model_answer": "Individual hydrated Na⁺ and Cl⁻ ions measure below 1 nm — far smaller than visible light wavelengths (400–700 nm) — so they cannot scatter light effectively.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Saying a colloid can be separated by ordinary filter paper.",
+      "correction": "Colloidal particles (1–1000 nm) pass through ordinary filter paper; centrifugation or ultrafiltration is required.",
+      "quick_check": "Only suspensions leave filter residue."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Thinking milk is a true solution because it looks uniform.",
+      "correction": "Milk is an emulsion colloid — it looks homogeneous to the eye but is heterogeneous and strongly scatters light.",
+      "quick_check": "Tyndall positive + no settling = colloid."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Assuming suspensions never show the Tyndall effect.",
+      "correction": "Freshly stirred suspensions DO scatter light strongly; they only give a false negative once particles settle out.",
+      "quick_check": "Always stir before testing Tube C."
+    }
+  ]
+}

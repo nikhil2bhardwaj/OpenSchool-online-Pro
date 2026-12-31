@@ -1,0 +1,136 @@
+{
+  "lab_id": "bio-12-mendelian-pedigree",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Principles of Inheritance and Variation",
+    "section": "Mendelian inheritance ratios and pedigree analysis (NCERT Class 12 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Small coin-toss samples wobble wildly — scale up to N = 160 offspring and classic 3:1 and 9:3:3:1 Mendelian ratios snap sharply into focus.",
+    "core_intuition": "Segregation of alleles during gamete formation predicts a 3:1 monohybrid phenotypic ratio, while independent assortment predicts 9:3:3:1 in a dihybrid cross. Pearson's chi-square statistic χ² = Σ((O − E)² / E) quantifies whether deviations between observed (O) and expected (E) counts reflect harmless chance (χ² < critical value at p = 0.05) or a genuine violation such as linkage or small sample drift.",
+    "equation_ids": [
+      "mono",
+      "di",
+      "chi2"
+    ],
+    "sign_convention_note": "χ² is always non-negative (≥ 0); degrees of freedom df = k − 1 (1 for monohybrid, 3 for dihybrid).",
+    "key_takeaways": [
+      "Monohybrid F₂ phenotypic ratio is 3:1 (df = 1, critical χ² = 3.841 at p = 0.05).",
+      "Dihybrid F₂ phenotypic ratio is 9:3:3:1 (df = 3, critical χ² = 7.815 at p = 0.05).",
+      "χ² = Σ((O − E)² / E) tests whether deviations arise from random chance alone.",
+      "Large sample sizes (N ≥ 160) reduce random sampling noise around expected ratios."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Punnett simulation canvas",
+      "role": "Computes allele gamete grids, expected ratios, and live observed vs expected bars",
+      "range_or_spec": "Monohybrid (3:1) and Dihybrid (9:3:3:1); N = 16–400 offspring"
+    },
+    {
+      "name": "Chi-square reference table",
+      "role": "Compares computed χ² against p = 0.05 critical cutoffs for df = 1 and df = 3",
+      "range_or_spec": "Critical values: 3.841 (df = 1), 7.815 (df = 3)"
+    }
+  ],
+  "procedure_steps": [
+    "Choose either a monohybrid (3:1) or dihybrid (9:3:3:1) Mendelian cross.",
+    "Sweep offspring sample size N from small (16) to large (160–400) and observe expected vs observed counts.",
+    "Calculate χ² = Σ((O − E)² / E) and compare with the p = 0.05 critical value for df = k − 1.",
+    "Log at least three runs demonstrating how sample size stabilizes goodness of fit."
+  ],
+  "precautions": [
+    "Use large sample sizes (N ≥ 160) so random sampling drift does not mask true ratios.",
+    "Set degrees of freedom strictly as df = (number of phenotypic classes) − 1.",
+    "Apply χ² to raw integer counts — never to percentages."
+  ],
+  "sources_of_error": [
+    "Small sample sizes exaggerate chance fluctuations and trigger false rejections.",
+    "Substituting percentages instead of raw counts alters χ² scaling drastically."
+  ],
+  "worked_example": {
+    "given": {
+      "cross": "Monohybrid 3:1",
+      "sample_size_N": 160,
+      "observed_dom": 124,
+      "observed_rec": 36
+    },
+    "steps": [
+      "Expected counts for 3:1 out of 160: E_dom = 120, E_rec = 40.",
+      "Compute χ² = (124 − 120)²/120 + (36 − 40)²/40 = 0.53 < 3.841 (accepted)."
+    ],
+    "final_answer": 0.53,
+    "unit": "χ²"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why did Mendel obtain such reliable 3:1 and 9:3:3:1 ratios across his garden pea crosses?",
+      "expected_concepts": ["large sample size", "independent assortment", "pure-breeding lines"],
+      "model_answer": "Mendel scored thousands of offspring from pure-breeding pea lines, minimizing random sampling error so statistical ratios matched segregation and independent assortment.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "How are degrees of freedom (df) determined in a chi-square goodness-of-fit test?",
+      "expected_concepts": ["df = k − 1", "monohybrid df = 1", "dihybrid df = 3"],
+      "model_answer": "Degrees of freedom equal the number of phenotypic categories minus one: df = 2 − 1 = 1 for monohybrid and df = 4 − 1 = 3 for dihybrid.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "With your logged sample size N = {{latest.sample_size}}, what χ² did you obtain?",
+      "expected_concepts": ["χ² value", "dominant count", "critical comparison"],
+      "model_answer": "At N = {{latest.sample_size}} ({{latest.dominant_obs}} dominant observed), χ² = {{latest.chi_square}}, testing whether deviations match expected Mendelian proportions.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean chi-square {{mean.chi_square}} across mean sample size {{mean.sample_size}} indicate?",
+      "expected_concepts": ["goodness of fit", "low χ²", "stabilizing sample size"],
+      "model_answer": "A mean χ² of {{mean.chi_square}} across mean sample size N = {{mean.sample_size}} stays well below the critical threshold, confirming Mendelian inheritance.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why must percentages never be plugged directly into χ² = Σ((O − E)² / E)?",
+      "expected_concepts": ["sample-size dependence", "counts required", "distorted p-value"],
+      "model_answer": "Chi-square depends directly on raw integer counts N; converting to percentages artificially freezes N at 100 and distorts statistical significance.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "In pedigree analysis, what pattern distinguishes an autosomal recessive trait from a dominant trait?",
+      "expected_concepts": ["skips generations", "unaffected carrier parents", "affected child"],
+      "model_answer": "Autosomal recessive traits can skip generations and appear in children of two unaffected heterozygous carrier parents.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "A tiny sample like N = 16 should exactly match 12:4 every time.",
+      "correction": "Small samples experience heavy random drift; large N (≥ 160) is needed for statistical agreement.",
+      "quick_check": "What happens to random sampling error when N increases from 16 to 160?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "A dihybrid cross uses df = 4 in the chi-square table.",
+      "correction": "Always subtract one: df = k − 1 = 4 − 1 = 3 (critical χ² = 7.815 at p = 0.05).",
+      "quick_check": "What is df for a 3:1 monohybrid cross? (df = 1.)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Sex-linked recessive traits pass directly from father to son.",
+      "correction": "Fathers pass their Y chromosome to sons, never an X chromosome; X-linked recessive traits show criss-cross inheritance.",
+      "quick_check": "From which parent does a son inherit an X-linked recessive allele? (Mother.)"
+    }
+  ]
+}

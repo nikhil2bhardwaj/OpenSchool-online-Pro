@@ -1,0 +1,291 @@
+{
+  "id": "phy-12-meter-bridge-series",
+  "title": "Verification of Law of Series Combination of Resistances (Meter Bridge)",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Current Electricity",
+  "aim": "To verify the law of series combination of resistances (R_s = R₁ + R₂) using a metre bridge by measuring two coils individually and then connected in series across the unknown-resistance gap.",
+  "sign_convention": "Balancing length l is measured from the left (zero-cm) end of the 100 cm uniform constantan bridge wire. In the normal arrangement (R in left gap, unknown X in right gap), X = R(100 − l)/l; after interchanging the gaps (X left, R right), X = R·l/(100 − l). Conventional current enters the positive terminal of the eliminator and flows through the closed plug key into the bridge.",
+  "instruments": [
+    "MeterBridge",
+    "CenterZeroGalvanometer",
+    "ResistanceBox",
+    "BatteryEliminator",
+    "PlugKey",
+    "WireRouter"
+  ],
+  "constants": {
+    "BRIDGE_WIRE_LENGTH_CM": {
+      "value": 100,
+      "unit": "cm",
+      "symbol": "L_wire",
+      "description": "Length of the uniform constantan metre-bridge resistance wire between the two brass binding posts."
+    },
+    "GALVANOMETER_RANGE_DIV": {
+      "value": 30,
+      "unit": "div",
+      "symbol": "theta_max",
+      "description": "Full deflection range of the centre-zero galvanometer on either side of zero."
+    },
+    "GALVANOMETER_GAIN_DIV_PER_CM": {
+      "value": 1.2,
+      "unit": "div/cm",
+      "symbol": "k_G",
+      "description": "Approximate deflection sensitivity of the galvanometer near balance."
+    },
+    "NULL_TOLERANCE_CM": {
+      "value": 0.15,
+      "unit": "cm",
+      "symbol": "dl_null",
+      "description": "Maximum distance from the exact null point counted as a balanced bridge reading."
+    },
+    "EXTREME_MIN_CM": {
+      "value": 15,
+      "unit": "cm",
+      "symbol": "l_min",
+      "description": "Lower end-error threshold; balancing lengths below 15 cm are dominated by copper-strip end resistance."
+    },
+    "EXTREME_MAX_CM": {
+      "value": 85,
+      "unit": "cm",
+      "symbol": "l_max",
+      "description": "Upper end-error threshold; balancing lengths above 85 cm are dominated by copper-strip end resistance."
+    },
+    "RECOMMENDED_MIN_CM": {
+      "value": 30,
+      "unit": "cm",
+      "symbol": "l_rec_min",
+      "description": "Lower bound of the accurate middle balancing window (30–70 cm)."
+    },
+    "RECOMMENDED_MAX_CM": {
+      "value": 70,
+      "unit": "cm",
+      "symbol": "l_rec_max",
+      "description": "Upper bound of the accurate middle balancing window (30–70 cm)."
+    },
+    "SUPPLY_VOLTAGE_V": {
+      "value": 2.0,
+      "unit": "V",
+      "symbol": "E",
+      "description": "Nominal DC EMF of the battery eliminator driving the metre bridge."
+    }
+  },
+  "parameters": [
+    {
+      "key": "knownResistance",
+      "label": "Known resistance R (resistance box)",
+      "unit": "ohm",
+      "min": 1,
+      "max": 150,
+      "step": 0.5,
+      "default": 25,
+      "least_count": 0.5
+    },
+    {
+      "key": "balanceLength",
+      "label": "Jockey balancing length l",
+      "unit": "cm",
+      "min": 0,
+      "max": 100,
+      "step": 0.1,
+      "default": 50,
+      "least_count": 0.1
+    },
+    {
+      "key": "r1Ohm",
+      "label": "Unknown coil R₁",
+      "unit": "ohm",
+      "min": 2,
+      "max": 30,
+      "step": 0.5,
+      "default": 10,
+      "least_count": 0.5
+    },
+    {
+      "key": "r2Ohm",
+      "label": "Unknown coil R₂",
+      "unit": "ohm",
+      "min": 2,
+      "max": 30,
+      "step": 0.5,
+      "default": 15,
+      "least_count": 0.5
+    },
+    {
+      "key": "modeIndex",
+      "label": "Unknown gap configuration (0 = R₁, 1 = R₂, 2 = R₁ + R₂ series)",
+      "unit": "1",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 2,
+      "least_count": 1
+    },
+    {
+      "key": "interchangeGaps",
+      "label": "Interchange R and X gaps (end-error check)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "keyClosed",
+      "label": "Plug key closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "least_count": 1
+    },
+    {
+      "key": "endErrorFault",
+      "label": "Extreme end balance / end-error check (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "R_s_exp_ohm",
+      "label": "Experimental series resistance R_s(exp)",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "R_s_theo_ohm",
+      "label": "Theoretical series resistance R₁ + R₂",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "X_fit_ohm",
+      "label": "Series resistance from l/(100 − l) vs R slope",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "percent_error",
+      "label": "Percentage error |R_s(exp) − R_s(theo)| / R_s(theo)",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "bridge-balance-normal",
+      "expression": "X = R * (100 - l) / l",
+      "latex": "X = R \\frac{100 - l}{l}",
+      "variables": ["X", "R", "l"]
+    },
+    {
+      "id": "bridge-balance-interchanged",
+      "expression": "X = R * l / (100 - l)",
+      "latex": "X = R \\frac{l}{100 - l}",
+      "variables": ["X", "R", "l"]
+    },
+    {
+      "id": "series-law",
+      "expression": "R_s = R1 + R2",
+      "latex": "R_s = R_1 + R_2",
+      "variables": ["R_s", "R1", "R2"]
+    },
+    {
+      "id": "bridge-ratio",
+      "expression": "l / (100 - l) = R / X",
+      "latex": "\\frac{l}{100 - l} = \\frac{R}{X}",
+      "variables": ["l", "R", "X"]
+    },
+    {
+      "id": "percentage-error",
+      "expression": "percent_error = |R_s_exp - R_s_theo| / R_s_theo * 100",
+      "latex": "\\%\\,\\text{error} = \\frac{|R_{s,\\text{exp}} - R_{s,\\text{theo}}|}{R_{s,\\text{theo}}} \\times 100",
+      "variables": ["R_s_exp", "R_s_theo"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Verifying R_s = R₁ + R₂ at the mid-wire null point",
+      "given": "Two coils R₁ = 10.0 Ω and R₂ = 15.0 Ω are connected in series in the right gap. With R = 25.0 Ω in the left resistance box, the centre-zero galvanometer shows zero deflection at l = 50.0 cm.",
+      "steps": [
+        "Theoretical series resistance: R_s(theo) = R₁ + R₂ = 10.0 + 15.0 = 25.00 Ω.",
+        "Complementary wire length: 100 − l = 100.0 − 50.0 = 50.0 cm.",
+        "Experimental series resistance: R_s(exp) = R · (100 − l) / l = 25.0 × 50.0 / 50.0 = 25.00 Ω.",
+        "Percentage error: |25.00 − 25.00| / 25.00 × 100 = 0.00% — the law of series combination is verified."
+      ],
+      "final_answer": "R_s(exp) = 25.00 Ω, R_s(theo) = 25.00 Ω (0.00% error)"
+    },
+    {
+      "title": "Gap interchange and sensitivity penalty near the ends",
+      "given": "The same series pair (R_s = 25.00 Ω) is balanced with R = 15.0 Ω. Before interchange l₁ = 37.5 cm; after interchanging R and X, l₂ = 62.5 cm. Compare with an extreme balance at R = 2.0 Ω (l = 7.4 cm) when a +0.5 cm end error shifts the reading.",
+      "steps": [
+        "Before interchange: R_s1 = R · (100 − l₁) / l₁ = 15.0 × (100 − 37.5) / 37.5 = 15.0 × 62.5 / 37.5 = 25.00 Ω.",
+        "After interchange: R_s2 = R · l₂ / (100 − l₂) = 15.0 × 62.5 / (100 − 62.5) = 25.00 Ω; mean R_s(exp) = 25.00 Ω.",
+        "At R = 2.0 Ω, the true null lies at l = 100 × 2.0 / (2.0 + 25.0) = 7.4 cm. A +0.5 cm end error reads 7.9 cm, yielding R_s′ = 2.0 × 92.1 / 7.9 = 23.32 Ω (−6.7% error).",
+        "At the middle (l = 50.0 cm, R = 25.0 Ω), the same +0.5 cm error reads 50.5 cm, yielding 25.0 × 49.5 / 50.5 = 24.50 Ω (−2.0% error) — over three times more accurate."
+      ],
+      "final_answer": "Mean R_s(exp) = 25.00 Ω with interchange; +0.5 cm end error causes −6.7% error at l = 7.4 cm vs −2.0% at l = 50.0 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "end_error_extreme_balance_point",
+      "trigger_description": "Balancing length lies outside 15–85 cm (or the Extreme End-Error toggle is active), so copper-strip end resistance and reading error dominate the ratio.",
+      "severity": "warning",
+      "diagnostic_hint": "Adjust the known resistance R in the resistance box so the null point falls inside the middle 30–70 cm window, and repeat with the gaps interchanged to cancel end error."
+    },
+    {
+      "code": "galvanometer_pegged_one_side",
+      "trigger_description": "The jockey is far from the null point (≥25 cm off balance) with the key closed, driving the centre-zero galvanometer to its ±30 division stop.",
+      "severity": "warning",
+      "diagnostic_hint": "Lift the jockey and test closer to the opposite end; if deflection reverses, the null lies between the two points. Slide in smaller steps until deflection is zero."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "mode_label", "header": "Configuration", "unit": "—", "derived": false, "decimals": 0 },
+      { "key": "R_ohm", "header": "Known R", "unit": "Ω", "derived": false, "decimals": 1 },
+      { "key": "l_cm", "header": "Balancing length ℓ", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "l_comp_cm", "header": "100 − ℓ", "unit": "cm", "derived": true, "decimals": 1 },
+      { "key": "ratio", "header": "ℓ / (100 − ℓ)", "unit": "1", "derived": true, "decimals": 3 },
+      { "key": "X_exp_ohm", "header": "Measured X", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "X_theo_ohm", "header": "Theoretical X", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "percent_error", "header": "Error", "unit": "%", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "R_ohm",
+    "y_key": "ratio",
+    "x_label": "Known resistance R (Ω)",
+    "y_label": "Balance ratio l / (100 − l)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = 1 / R_s (Ω⁻¹), so R_s = 1 / slope"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"knownResistance\"]", "value": 15 },
+      { "type": "set_input", "selector": "[data-control=\"balanceLength\"]", "value": 37.5 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"knownResistance\"]", "value": 30 },
+      { "type": "set_input", "selector": "[data-control=\"balanceLength\"]", "value": 54.5 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"endErrorFault\"]" },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}
