@@ -25,12 +25,28 @@ export function clampNumber(value, min, max, fallback = min) {
 }
 
 export function calculateLensImageDistance(objectDistance, focalLength) {
+  const rawFocal = finiteNumber(focalLength, 0);
   const distance = Math.abs(finiteNumber(objectDistance, 0));
-  const focal = Math.abs(finiteNumber(focalLength, 0));
-  if (distance <= 0 || focal <= 0) return { u: 0, v: null, atFocus: false, invalid: true };
+  if (distance <= 0 || rawFocal === 0) return { u: 0, v: null, atFocus: false, invalid: true };
   const u = -distance;
-  // NCERT New Cartesian lens convention: 1/v - 1/u = 1/f.
-  const denominator = 1 / focal + 1 / u;
+  const f = rawFocal;
+  // NCERT New Cartesian lens equation: 1/v - 1/u = 1/f.
+  // Signed f supports convex (f > 0) and concave (f < 0) lenses.
+  const denominator = 1 / f + 1 / u;
+  if (Math.abs(denominator) < 1e-12) return { u, v: null, atFocus: true, invalid: false };
+  const v = 1 / denominator;
+  return { u, v: Number.isFinite(v) ? v : null, atFocus: false, invalid: false };
+}
+
+export function calculateMirrorImageDistance(objectDistance, focalLength) {
+  const rawFocal = finiteNumber(focalLength, 0);
+  const distance = Math.abs(finiteNumber(objectDistance, 0));
+  if (distance <= 0 || rawFocal === 0) return { u: 0, v: null, atFocus: false, invalid: true };
+  const u = -distance;
+  const f = rawFocal;
+  // NCERT New Cartesian mirror convention: 1/v + 1/u = 1/f, so 1/v = 1/f - 1/u.
+  // Concave mirror has f < 0; convex mirror has f > 0.
+  const denominator = 1 / f - 1 / u;
   if (Math.abs(denominator) < 1e-12) return { u, v: null, atFocus: true, invalid: false };
   const v = 1 / denominator;
   return { u, v: Number.isFinite(v) ? v : null, atFocus: false, invalid: false };

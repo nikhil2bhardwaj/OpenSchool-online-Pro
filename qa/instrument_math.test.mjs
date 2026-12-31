@@ -7,6 +7,7 @@ import {
   buretteYForVolume,
   calculateBuretteGeometry,
   calculateLensImageDistance,
+  calculateMirrorImageDistance,
   calculateMeterBridge,
   calculateMicroscopeReading,
   calculateOsmometerRise,
@@ -31,6 +32,62 @@ test("convex lens uses the New Cartesian sign convention", () => {
   const virtual = calculateLensImageDistance(10, 15);
   assert.equal(virtual.u, -10);
   closeTo(virtual.v, -30);
+});
+
+test("concave lens (f < 0) returns virtual erect diminished image", () => {
+  const result = calculateLensImageDistance(30, -15);
+  assert.equal(result.u, -30);
+  closeTo(result.v, -10);
+  assert.equal(result.atFocus, false);
+  assert.equal(result.invalid, false);
+  closeTo(result.v / result.u, 1 / 3);
+
+  // A diverging lens with negative focal length never images a real object at infinity.
+  const atFocalLength = calculateLensImageDistance(15, -15);
+  assert.equal(atFocalLength.u, -15);
+  closeTo(atFocalLength.v, -7.5);
+  assert.equal(atFocalLength.atFocus, false);
+  assert.equal(atFocalLength.invalid, false);
+
+  const closeObject = calculateLensImageDistance(5, -15);
+  assert.equal(closeObject.u, -5);
+  closeTo(closeObject.v, -3.75);
+  assert.ok(Math.abs(closeObject.v) < Math.abs(closeObject.u), "concave lens must always form a diminished virtual image");
+
+  assert.deepEqual(calculateLensImageDistance(0, -15), { u: 0, v: null, atFocus: false, invalid: true });
+  assert.deepEqual(calculateLensImageDistance(30, 0), { u: 0, v: null, atFocus: false, invalid: true });
+});
+
+test("mirror equation supports concave (f < 0) and convex (f > 0) mirrors", () => {
+  // Concave mirror: 1/v + 1/u = 1/f, m = -v/u.
+  const realAtC = calculateMirrorImageDistance(30, -15);
+  assert.equal(realAtC.u, -30);
+  closeTo(realAtC.v, -30);
+  assert.equal(realAtC.atFocus, false);
+  assert.equal(realAtC.invalid, false);
+  closeTo(-realAtC.v / realAtC.u, -1);
+
+  const magnifiedVirtual = calculateMirrorImageDistance(10, -15);
+  assert.equal(magnifiedVirtual.u, -10);
+  closeTo(magnifiedVirtual.v, 30);
+  assert.equal(magnifiedVirtual.atFocus, false);
+  closeTo(-magnifiedVirtual.v / magnifiedVirtual.u, 3);
+
+  const concaveAtFocus = calculateMirrorImageDistance(15, -15);
+  assert.equal(concaveAtFocus.u, -15);
+  assert.equal(concaveAtFocus.v, null);
+  assert.equal(concaveAtFocus.atFocus, true);
+  assert.equal(concaveAtFocus.invalid, false);
+
+  // Convex mirror: virtual erect diminished image behind the mirror.
+  const convex = calculateMirrorImageDistance(30, 15);
+  assert.equal(convex.u, -30);
+  closeTo(convex.v, 10);
+  closeTo(-convex.v / convex.u, 1 / 3);
+  assert.equal(convex.atFocus, false);
+
+  assert.deepEqual(calculateMirrorImageDistance(0, -15), { u: 0, v: null, atFocus: false, invalid: true });
+  assert.deepEqual(calculateMirrorImageDistance(30, 0), { u: 0, v: null, atFocus: false, invalid: true });
 });
 
 test("lens focus and invalid-input boundaries are explicit", () => {
