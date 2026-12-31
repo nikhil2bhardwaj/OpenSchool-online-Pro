@@ -15,22 +15,78 @@
     "standard_temp_k": 298.15
   },
   "parameters": [
-    { "key": "salt_index", "label": "Salt sample (0..5)", "unit": "idx", "min": 0, "max": 5, "step": 1, "default": 2 },
-    { "key": "skip_group_fault", "label": "Skipped group order (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "excess_nh4oh_fault", "label": "Excess NH₄OH redissolves (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "dirty_wire_fault", "label": "Dirty platinum wire Na⁺ mask (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "salt_index",
+      "label": "Salt sample (0..5)",
+      "unit": "idx",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "skip_group_fault",
+      "label": "Skipped group order (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "excess_nh4oh_fault",
+      "label": "Excess NH₄OH redissolves (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "dirty_wire_fault",
+      "label": "Dirty platinum wire Na⁺ mask (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "group_number", "label": "Cation Group", "unit": "grp", "decimals": 0 },
-    { "key": "log_ksp", "label": "log₁₀(K_sp)", "unit": "idx", "decimals": 1 },
-    { "key": "flame_nm", "label": "Flame λ", "unit": "nm", "decimals": 0 }
+    {
+      "key": "group_number",
+      "label": "Cation Group",
+      "unit": "grp",
+      "decimals": 0
+    },
+    {
+      "key": "log_ksp",
+      "label": "log₁₀(K_sp)",
+      "unit": "idx",
+      "decimals": 1
+    },
+    {
+      "key": "flame_nm",
+      "label": "Flame λ",
+      "unit": "nm",
+      "decimals": 0
+    }
   ],
   "equations": [
-    { "id": "ksp", "label": "Solubility Product Rule", "latex": "Q_{\\text{ip}} > K_{\\text{sp}} \\Rightarrow \\text{precipitate}", "ascii": "K_sp_precipitation_rules (Group 0 to VI cations; Dil/Conc H2SO4 anions)" }
+    {
+      "id": "ksp",
+      "label": "Solubility Product Rule",
+      "latex": "Q_{\\text{ip}} > K_{\\text{sp}} \\Rightarrow \\text{precipitate}",
+      "ascii": "K_sp_precipitation_rules (Group 0 to VI cations; Dil/Conc H2SO4 anions)"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "salt": "CuSO4", "cation_group": 2, "log_ksp": -35.2 },
+      "given": {
+        "salt": "CuSO4",
+        "cation_group": 2,
+        "log_ksp": -35.2
+      },
       "steps": [
         "Dilute HCl gives no precipitate (Group I absent).",
         "Passing H₂S in acidic medium yields black CuS precipitate because Q_ip > K_sp (10⁻³⁵.²).",
@@ -40,7 +96,11 @@
       "unit": "log10"
     },
     {
-      "given": { "salt": "FeCl3", "cation_group": 3, "log_ksp": -37.4 },
+      "given": {
+        "salt": "FeCl3",
+        "cation_group": 3,
+        "log_ksp": -37.4
+      },
       "steps": [
         "Group I and II reagents give no precipitate.",
         "Adding NH₄Cl + NH₄OH precipitates reddish-brown Fe(OH)₃ (K_sp ≈ 10⁻³⁷.⁴).",
@@ -73,10 +133,34 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "salt_index", "header": "Salt #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "group_number", "header": "Group", "unit": "grp", "derived": true, "decimals": 0 },
-      { "key": "log_ksp", "header": "log₁₀(K_sp)", "unit": "idx", "derived": true, "decimals": 1 },
-      { "key": "flame_nm", "header": "Flame λ", "unit": "nm", "derived": true, "decimals": 0 }
+      {
+        "key": "salt_index",
+        "header": "Salt #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "group_number",
+        "header": "Group",
+        "unit": "grp",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "log_ksp",
+        "header": "log₁₀(K_sp)",
+        "unit": "idx",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "flame_nm",
+        "header": "Flame λ",
+        "unit": "nm",
+        "derived": true,
+        "decimals": 0
+      }
     ]
   },
   "graph": {
@@ -88,10 +172,38 @@
     "fit_type": "none",
     "slope_meaning": "Highly negative log₁₀(K_sp) precipitates first in acidic Group II/III conditions"
   },
-  "qa_script_actions": [
-    "select_different_salt_cations",
-    "toggle_skipped_group_order_fault",
-    "toggle_excess_nh4oh_fault",
-    "toggle_dirty_platinum_wire_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"FeCl₃\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"dirty_wire_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

@@ -17,22 +17,76 @@
     "vant_hoff_sucrose": 1
   },
   "parameters": [
-    { "key": "sucrose_molarity_m", "label": "Sucrose solution molarity M", "unit": "M", "min": 0.1, "max": 1.0, "step": 0.1, "default": 0.5 },
-    { "key": "boiled_potato_fault", "label": "Boiled dead potato cup (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "isotonic_fault", "label": "Equal isotonic concentration (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "sucrose_molarity_m",
+      "label": "Sucrose solution molarity M",
+      "unit": "M",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.1,
+      "default": 0.5
+    },
+    {
+      "key": "boiled_potato_fault",
+      "label": "Boiled dead potato cup (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "isotonic_fault",
+      "label": "Equal isotonic concentration (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "osmotic_pressure_bar", "label": "Osmotic pressure Π", "unit": "bar", "decimals": 2 },
-    { "key": "solute_potential_bar", "label": "Solute potential Ψ_s", "unit": "bar", "decimals": 2 },
-    { "key": "level_rise_mm", "label": "Liquid rise Δh", "unit": "mm", "decimals": 1 }
+    {
+      "key": "osmotic_pressure_bar",
+      "label": "Osmotic pressure Π",
+      "unit": "bar",
+      "decimals": 2
+    },
+    {
+      "key": "solute_potential_bar",
+      "label": "Solute potential Ψ_s",
+      "unit": "bar",
+      "decimals": 2
+    },
+    {
+      "key": "level_rise_mm",
+      "label": "Liquid rise Δh",
+      "unit": "mm",
+      "decimals": 1
+    }
   ],
   "equations": [
-    { "id": "psi", "label": "Water Potential", "latex": "\\Psi_w = \\Psi_s + \\Psi_p", "ascii": "Psi_w = Psi_s + Psi_p" },
-    { "id": "pi", "label": "van 't Hoff Osmotic Pressure", "latex": "\\Pi = i M R T", "ascii": "Pi = i * M * R * T" }
+    {
+      "id": "psi",
+      "label": "Water Potential",
+      "latex": "\\Psi_w = \\Psi_s + \\Psi_p",
+      "ascii": "Psi_w = Psi_s + Psi_p"
+    },
+    {
+      "id": "pi",
+      "label": "van 't Hoff Osmotic Pressure",
+      "latex": "\\Pi = i M R T",
+      "ascii": "Pi = i * M * R * T"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "molarity_M": 0.5, "i": 1, "R_L_bar": 0.08314, "T_K": 298.15 },
+      "given": {
+        "molarity_M": 0.5,
+        "i": 1,
+        "R_L_bar": 0.08314,
+        "T_K": 298.15
+      },
       "steps": [
         "Apply van 't Hoff equation: Π = i M R T = 1 × 0.5 × 0.08314 × 298.15.",
         "Calculate Π = 12.39 bar; solute potential Ψ_s = −12.39 bar."
@@ -41,7 +95,12 @@
       "unit": "bar"
     },
     {
-      "given": { "molarity_M": 1.0, "i": 1, "R_L_bar": 0.08314, "T_K": 298.15 },
+      "given": {
+        "molarity_M": 1,
+        "i": 1,
+        "R_L_bar": 0.08314,
+        "T_K": 298.15
+      },
       "steps": [
         "Apply van 't Hoff equation: Π = 1 × 1.0 × 0.08314 × 298.15.",
         "Calculate Π = 24.79 bar; solute potential Ψ_s = −24.79 bar."
@@ -67,24 +126,77 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "sucrose_molarity_m", "header": "Sucrose M", "unit": "M", "derived": false, "decimals": 1 },
-      { "key": "osmotic_pressure_bar", "header": "Π (bar)", "unit": "bar", "derived": true, "decimals": 2 },
-      { "key": "solute_potential_bar", "header": "Ψ_s (bar)", "unit": "bar", "derived": true, "decimals": 2 },
-      { "key": "level_rise_mm", "header": "Rise (mm)", "unit": "mm", "derived": true, "decimals": 1 }
+      {
+        "key": "sucrose_molarity_m",
+        "header": "Sucrose M",
+        "unit": "M",
+        "derived": false,
+        "decimals": 1
+      },
+      {
+        "key": "osmotic_pressure_bar",
+        "header": "Π (bar)",
+        "unit": "bar",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "solute_potential_bar",
+        "header": "Ψ_s (bar)",
+        "unit": "bar",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "level_rise_mm",
+        "header": "Rise (mm)",
+        "unit": "mm",
+        "derived": true,
+        "decimals": 1
+      }
     ]
   },
   "graph": {
     "enabled": true,
     "x_key": "sucrose_molarity_m",
     "y_key": "osmotic_pressure_bar",
-    "x_label": "Sucrose Molarity M (mol/L)",
-    "y_label": "Osmotic Pressure Π (bar)",
+    "x_label": "Sucrose Molarity",
+    "y_label": "Osmotic Pressure Π",
     "fit_type": "linear",
     "slope_meaning": "Slope equals i R T ≈ 24.79 L·bar/mol at 25 °C"
   },
-  "qa_script_actions": [
-    "sweep_sucrose_molarity",
-    "toggle_boiled_potato_fault",
-    "toggle_isotonic_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"1.0 M\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"boiled_potato_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

@@ -45,10 +45,30 @@
     }
   ],
   "outputs": [
-    { "key": "particle_size_nm", "label": "Mean particle size", "unit": "nm", "decimals": 1 },
-    { "key": "scattering_pct", "label": "Tyndall scattering", "unit": "%", "decimals": 1 },
-    { "key": "transmittance_pct", "label": "Transmittance", "unit": "%", "decimals": 1 },
-    { "key": "tyndall_ratio", "label": "Scatter / Transmit", "unit": "1", "decimals": 2 }
+    {
+      "key": "particle_size_nm",
+      "label": "Mean particle size",
+      "unit": "nm",
+      "decimals": 1
+    },
+    {
+      "key": "scattering_pct",
+      "label": "Tyndall scattering",
+      "unit": "%",
+      "decimals": 1
+    },
+    {
+      "key": "transmittance_pct",
+      "label": "Transmittance",
+      "unit": "%",
+      "decimals": 1
+    },
+    {
+      "key": "tyndall_ratio",
+      "label": "Scatter / Transmit",
+      "unit": "1",
+      "decimals": 2
+    }
   ],
   "equations": [
     {
@@ -60,7 +80,11 @@
   ],
   "worked_examples": [
     {
-      "given": { "sample": "Dilute starch sol (colloid)", "particle_size_nm": 180, "beam_intensity": 90 },
+      "given": {
+        "sample": "Dilute starch sol (colloid)",
+        "particle_size_nm": 180,
+        "beam_intensity": 90
+      },
       "steps": [
         "180 nm lies strictly inside the colloidal range (1–1000 nm).",
         "Particles stay suspended indefinitely and scatter visible light strongly (~64.8% at 90% beam)."
@@ -69,7 +93,11 @@
       "unit": "nm"
     },
     {
-      "given": { "sample": "Aqueous NaCl (true solution)", "particle_size_nm": 0.4, "beam_intensity": 90 },
+      "given": {
+        "sample": "Aqueous NaCl (true solution)",
+        "particle_size_nm": 0.4,
+        "beam_intensity": 90
+      },
       "steps": [
         "Hydrated Na⁺ and Cl⁻ ions measure ~0.4 nm (< 1 nm).",
         "No Tyndall cone forms; beam transmits nearly straight through (~97% transmittance)."
@@ -89,11 +117,41 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "sample_index", "header": "Sample #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "particle_size_nm", "header": "Size", "unit": "nm", "derived": true, "decimals": 1 },
-      { "key": "scattering_pct", "header": "Scatter", "unit": "%", "derived": true, "decimals": 1 },
-      { "key": "transmittance_pct", "header": "Transmit", "unit": "%", "derived": true, "decimals": 1 },
-      { "key": "tyndall_ratio", "header": "S/T ratio", "unit": "1", "derived": true, "decimals": 2 }
+      {
+        "key": "sample_index",
+        "header": "Sample #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "particle_size_nm",
+        "header": "Size",
+        "unit": "nm",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "scattering_pct",
+        "header": "Scatter",
+        "unit": "%",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "transmittance_pct",
+        "header": "Transmit",
+        "unit": "%",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "tyndall_ratio",
+        "header": "S/T ratio",
+        "unit": "1",
+        "derived": true,
+        "decimals": 2
+      }
     ]
   },
   "graph": {
@@ -101,12 +159,50 @@
     "x_key": "sample_index",
     "y_key": "scattering_pct",
     "x_label": "Sample (0=True, 1=Colloid, 2=Suspension)",
-    "y_label": "Tyndall scattering (%)",
+    "y_label": "Tyndall scattering",
     "fit_type": "none",
     "slope_meaning": "Peak scattering appears in the colloid (1–1000 nm) and stirred suspension (>1000 nm)"
   },
-  "qa_script_actions": [
-    "cycle_true_colloid_suspension_samples",
-    "toggle_unstirred_suspension_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"True (A)\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Susp. (C)\")"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"unstirred_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

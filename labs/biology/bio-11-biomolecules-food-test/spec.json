@@ -15,21 +15,71 @@
     "benedicts_min_temp_c": 80
   },
   "parameters": [
-    { "key": "assay_index", "label": "Biomolecule assay (0=Starch, 1=Sugar, 2=Protein, 3=Lipid)", "unit": "idx", "min": 0, "max": 3, "step": 1, "default": 1 },
-    { "key": "bath_temp_c", "label": "Water bath temperature", "unit": "°C", "min": 25, "max": 100, "step": 5, "default": 90 },
-    { "key": "unheated_benedicts_fault", "label": "Unheated Benedict's test (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "sucrose_confusion_fault", "label": "Sucrose non-reducing confusion (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "assay_index",
+      "label": "Biomolecule assay (0=Starch, 1=Sugar, 2=Protein, 3=Lipid)",
+      "unit": "idx",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "bath_temp_c",
+      "label": "Water bath temperature",
+      "unit": "°C",
+      "min": 25,
+      "max": 100,
+      "step": 5,
+      "default": 90
+    },
+    {
+      "key": "unheated_benedicts_fault",
+      "label": "Unheated Benedict's test (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "sucrose_confusion_fault",
+      "label": "Sucrose non-reducing confusion (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "indicator_nm", "label": "Signal wavelength λ", "unit": "nm", "decimals": 0 },
-    { "key": "confidence_pct", "label": "Test clarity", "unit": "%", "decimals": 0 }
+    {
+      "key": "indicator_nm",
+      "label": "Signal wavelength λ",
+      "unit": "nm",
+      "decimals": 0
+    },
+    {
+      "key": "confidence_pct",
+      "label": "Test clarity",
+      "unit": "%",
+      "decimals": 0
+    }
   ],
   "equations": [
-    { "id": "assays", "label": "Biomolecule Reagents", "latex": "\\text{Starch (I}_2\\text{)} \\to \\text{Blue-Black},\\; \\text{Glucose (Benedict's)} \\to \\text{Brick Red},\\; \\text{Protein (Biuret)} \\to \\text{Violet},\\; \\text{Lipid (Sudan III)} \\to \\text{Red}", "ascii": "Iodine (Starch -> Blue-Black), Benedict's (Glucose -> Brick Red), Biuret (Protein -> Violet), Sudan III (Lipid -> Red)" }
+    {
+      "id": "assays",
+      "label": "Biomolecule Reagents",
+      "latex": "\\text{Starch (I}_2\\text{)} \\to \\text{Blue-Black},\\; \\text{Glucose (Benedict's)} \\to \\text{Brick Red},\\; \\text{Protein (Biuret)} \\to \\text{Violet},\\; \\text{Lipid (Sudan III)} \\to \\text{Red}",
+      "ascii": "Iodine (Starch -> Blue-Black), Benedict's (Glucose -> Brick Red), Biuret (Protein -> Violet), Sudan III (Lipid -> Red)"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "assay": "Glucose + Benedict's", "bath_temp_c": 90 },
+      "given": {
+        "assay": "Glucose + Benedict's",
+        "bath_temp_c": 90
+      },
       "steps": [
         "Heat reducing sugar with blue alkaline CuSO₄ (Benedict's reagent) at 90 °C.",
         "Cu²⁺ reduces to insoluble Cu₂O precipitate, giving brick-red signal near 640 nm (100% clarity)."
@@ -38,7 +88,10 @@
       "unit": "nm"
     },
     {
-      "given": { "assay": "Starch + Iodine", "bath_temp_c": 25 },
+      "given": {
+        "assay": "Starch + Iodine",
+        "bath_temp_c": 25
+      },
       "steps": [
         "Add dilute iodine-KI solution directly to starch extract at room temperature.",
         "I₃⁻ inserts inside the amylose helix yielding deep blue-black colour near 460 nm."
@@ -64,10 +117,34 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "assay_index", "header": "Assay #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "bath_temp_c", "header": "Temp (°C)", "unit": "°C", "derived": false, "decimals": 0 },
-      { "key": "indicator_nm", "header": "Signal λ (nm)", "unit": "nm", "derived": true, "decimals": 0 },
-      { "key": "confidence_pct", "header": "Clarity (%)", "unit": "%", "derived": true, "decimals": 0 }
+      {
+        "key": "assay_index",
+        "header": "Assay #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "bath_temp_c",
+        "header": "Temp (°C)",
+        "unit": "°C",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "indicator_nm",
+        "header": "Signal λ (nm)",
+        "unit": "nm",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "confidence_pct",
+        "header": "Clarity (%)",
+        "unit": "%",
+        "derived": true,
+        "decimals": 0
+      }
     ]
   },
   "graph": {
@@ -75,13 +152,42 @@
     "x_key": "assay_index",
     "y_key": "indicator_nm",
     "x_label": "Assay Index (0=Starch..3=Lipid)",
-    "y_label": "Dominant Signal Wavelength (nm)",
+    "y_label": "Dominant Signal Wavelength",
     "fit_type": "none",
     "slope_meaning": "Each biomolecule reagent yields a distinct colorimetric emission signature"
   },
-  "qa_script_actions": [
-    "cycle_biomolecule_assays_and_temp",
-    "toggle_unheated_benedicts_fault",
-    "toggle_sucrose_confusion_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Starch\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"unheated_benedicts_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

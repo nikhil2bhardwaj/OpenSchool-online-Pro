@@ -17,44 +17,123 @@
     "oxalic_acid_molarity_m": 0.05,
     "oxalic_basicity": 2,
     "naoh_acidity": 1,
-    "naoh_molar_mass_g_mol": 40.0,
-    "pipette_volume_ml": 20.0
+    "naoh_molar_mass_g_mol": 40,
+    "pipette_volume_ml": 20
   },
   "parameters": [
-    { "key": "titrant_volume_ml", "label": "Burette NaOH volume V₂", "unit": "mL", "min": 0.0, "max": 40.0, "step": 0.1, "default": 20.0 },
-    { "key": "pipette_volume_ml", "label": "Pipette oxalic acid V₁", "unit": "mL", "min": 10.0, "max": 25.0, "step": 5.0, "default": 20.0 },
-    { "key": "wrong_indicator_fault", "label": "Use methyl orange (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "air_bubble_fault", "label": "Air bubble in burette nozzle (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "endpoint_overshoot_fault", "label": "Overshoot endpoint (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "titrant_volume_ml",
+      "label": "Burette NaOH volume V₂",
+      "unit": "mL",
+      "min": 0,
+      "max": 40,
+      "step": 0.1,
+      "default": 20
+    },
+    {
+      "key": "pipette_volume_ml",
+      "label": "Pipette oxalic acid V₁",
+      "unit": "mL",
+      "min": 10,
+      "max": 25,
+      "step": 5,
+      "default": 20
+    },
+    {
+      "key": "wrong_indicator_fault",
+      "label": "Use methyl orange (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "air_bubble_fault",
+      "label": "Air bubble in burette nozzle (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "endpoint_overshoot_fault",
+      "label": "Overshoot endpoint (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "naoh_molarity_m", "label": "NaOH Molarity M₂", "unit": "M", "decimals": 3 },
-    { "key": "naoh_strength_gl", "label": "NaOH Strength", "unit": "g/L", "decimals": 2 },
-    { "key": "flask_ph", "label": "Flask pH", "unit": "pH", "decimals": 2 }
+    {
+      "key": "naoh_molarity_m",
+      "label": "NaOH Molarity M₂",
+      "unit": "M",
+      "decimals": 3
+    },
+    {
+      "key": "naoh_strength_gl",
+      "label": "NaOH Strength",
+      "unit": "g/L",
+      "decimals": 2
+    },
+    {
+      "key": "flask_ph",
+      "label": "Flask pH",
+      "unit": "pH",
+      "decimals": 2
+    }
   ],
   "equations": [
-    { "id": "molarity", "label": "Volumetric Equivalence", "latex": "a_1 M_1 V_1 = a_2 M_2 V_2", "ascii": "a1 * M1 * V1 = a2 * M2 * V2" },
-    { "id": "strength", "label": "Solution Strength", "latex": "\\text{Strength} = M_2 \\times M_{\\text{NaOH}}", "ascii": "Strength (g/L) = Molarity * MolarMass" }
+    {
+      "id": "molarity",
+      "label": "Volumetric Equivalence",
+      "latex": "a_1 M_1 V_1 = a_2 M_2 V_2",
+      "ascii": "a1 * M1 * V1 = a2 * M2 * V2"
+    },
+    {
+      "id": "strength",
+      "label": "Solution Strength",
+      "latex": "\\text{Strength} = M_2 \\times M_{\\text{NaOH}}",
+      "ascii": "Strength (g/L) = Molarity * MolarMass"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "M1": 0.05, "V1_ml": 20.0, "a1": 2, "a2": 1, "V2_ml": 20.0, "molar_mass_g_mol": 40.0 },
+      "given": {
+        "M1": 0.05,
+        "V1_ml": 20,
+        "a1": 2,
+        "a2": 1,
+        "V2_ml": 20,
+        "molar_mass_g_mol": 40
+      },
       "steps": [
         "Apply a₁·M₁·V₁ = a₂·M₂·V₂ → 2 × 0.050 × 20.0 = 1 × M₂ × 20.0.",
         "Solve M₂ = 2.00 / 20.0 = 0.100 M.",
         "Multiply by molar mass of NaOH: Strength = 0.100 × 40.0 = 4.00 g/L."
       ],
-      "final_answer": 4.0,
+      "final_answer": 4,
       "unit": "g/L"
     },
     {
-      "given": { "M1": 0.05, "V1_ml": 25.0, "a1": 2, "a2": 1, "V2_ml": 20.0, "molar_mass_g_mol": 40.0 },
+      "given": {
+        "M1": 0.05,
+        "V1_ml": 25,
+        "a1": 2,
+        "a2": 1,
+        "V2_ml": 20,
+        "molar_mass_g_mol": 40
+      },
       "steps": [
         "Apply a₁·M₁·V₁ = a₂·M₂·V₂ → 2 × 0.050 × 25.0 = 1 × M₂ × 20.0.",
         "Solve M₂ = 2.50 / 20.0 = 0.125 M.",
         "Multiply by molar mass of NaOH: Strength = 0.125 × 40.0 = 5.00 g/L."
       ],
-      "final_answer": 5.0,
+      "final_answer": 5,
       "unit": "g/L"
     }
   ],
@@ -81,26 +160,84 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "pipette_volume_ml", "header": "V₁ (acid)", "unit": "mL", "derived": false, "decimals": 1 },
-      { "key": "titrant_volume_ml", "header": "V₂ (NaOH)", "unit": "mL", "derived": false, "decimals": 1 },
-      { "key": "naoh_molarity_m", "header": "M₂", "unit": "M", "derived": true, "decimals": 3 },
-      { "key": "naoh_strength_gl", "header": "Strength", "unit": "g/L", "derived": true, "decimals": 2 },
-      { "key": "flask_ph", "header": "pH", "unit": "pH", "derived": true, "decimals": 2 }
+      {
+        "key": "pipette_volume_ml",
+        "header": "V₁ (acid)",
+        "unit": "mL",
+        "derived": false,
+        "decimals": 1
+      },
+      {
+        "key": "titrant_volume_ml",
+        "header": "V₂ (NaOH)",
+        "unit": "mL",
+        "derived": false,
+        "decimals": 1
+      },
+      {
+        "key": "naoh_molarity_m",
+        "header": "M₂",
+        "unit": "M",
+        "derived": true,
+        "decimals": 3
+      },
+      {
+        "key": "naoh_strength_gl",
+        "header": "Strength",
+        "unit": "g/L",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "flask_ph",
+        "header": "pH",
+        "unit": "pH",
+        "derived": true,
+        "decimals": 2
+      }
     ]
   },
   "graph": {
     "enabled": true,
     "x_key": "titrant_volume_ml",
     "y_key": "flask_ph",
-    "x_label": "NaOH Volume Added V₂ (mL)",
-    "y_label": "Solution pH",
+    "x_label": "NaOH Volume Added V₂",
+    "y_label": "Solution",
     "fit_type": "none",
     "slope_meaning": "Sharp vertical pH jump around equivalence (pH ≈ 8.7) indicates faint-pink phenolphthalein endpoint"
   },
-  "qa_script_actions": [
-    "drag_burette_volume_to_25ml",
-    "toggle_wrong_indicator_fault",
-    "toggle_air_bubble_fault",
-    "toggle_endpoint_overshoot"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"15.0 mL\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "button:has-text(\"24.0 mL\")"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

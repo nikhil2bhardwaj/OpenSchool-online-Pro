@@ -12,29 +12,93 @@
     "VolumetricPipette"
   ],
   "constants": {
-    "water_mass_g": 100.0,
+    "water_mass_g": 100,
     "specific_heat_j_g_c": 4.184,
-    "calorimeter_w_j_c": 20.0,
-    "initial_temp_c": 25.0
+    "calorimeter_w_j_c": 20,
+    "initial_temp_c": 25
   },
   "parameters": [
-    { "key": "sample_index", "label": "System (0=CuSO₄, 1=KNO₃, 2=HCl+NaOH)", "unit": "idx", "min": 0, "max": 2, "step": 1, "default": 0 },
-    { "key": "mass_solute_g", "label": "Solute mass m (for 0/1)", "unit": "g", "min": 2.0, "max": 8.0, "step": 0.5, "default": 4.0 },
-    { "key": "open_lid_fault", "label": "Open lid heat loss (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "forgot_w_fault", "label": "Forgot calorimeter W (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "sample_index",
+      "label": "System (0=CuSO₄, 1=KNO₃, 2=HCl+NaOH)",
+      "unit": "idx",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "mass_solute_g",
+      "label": "Solute mass m (for 0/1)",
+      "unit": "g",
+      "min": 2,
+      "max": 8,
+      "step": 0.5,
+      "default": 4
+    },
+    {
+      "key": "open_lid_fault",
+      "label": "Open lid heat loss (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "forgot_w_fault",
+      "label": "Forgot calorimeter W (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "delta_t_c", "label": "Temp change ΔT", "unit": "°C", "decimals": 2 },
-    { "key": "heat_q_j", "label": "Heat exchanged q", "unit": "J", "decimals": 0 },
-    { "key": "enthalpy_kj_mol", "label": "Enthalpy ΔH", "unit": "kJ/mol", "decimals": 1 }
+    {
+      "key": "delta_t_c",
+      "label": "Temp change ΔT",
+      "unit": "°C",
+      "decimals": 2
+    },
+    {
+      "key": "heat_q_j",
+      "label": "Heat exchanged q",
+      "unit": "J",
+      "decimals": 0
+    },
+    {
+      "key": "enthalpy_kj_mol",
+      "label": "Enthalpy ΔH",
+      "unit": "kJ/mol",
+      "decimals": 1
+    }
   ],
   "equations": [
-    { "id": "q_cal", "label": "Calorimeter Heat Balance", "latex": "q = (m c + W)\\,\\Delta T", "ascii": "q = (m * c + W) * dT" },
-    { "id": "dh", "label": "Molar Enthalpy", "latex": "\\Delta H = -\\frac{q}{n}", "ascii": "dH = -q / n" }
+    {
+      "id": "q_cal",
+      "label": "Calorimeter Heat Balance",
+      "latex": "q = (m c + W)\\,\\Delta T",
+      "ascii": "q = (m * c + W) * dT"
+    },
+    {
+      "id": "dh",
+      "label": "Molar Enthalpy",
+      "latex": "\\Delta H = -\\frac{q}{n}",
+      "ascii": "dH = -q / n"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "sample": "CuSO4", "mass_g": 4.0, "molar_mass": 159.61, "m_water_g": 100.0, "W_j_c": 20.0, "delta_t_c": 3.8 },
+      "given": {
+        "sample": "CuSO4",
+        "mass_g": 4,
+        "molar_mass": 159.61,
+        "m_water_g": 100,
+        "W_j_c": 20,
+        "delta_t_c": 3.8
+      },
       "steps": [
         "Moles n = 4.0 / 159.61 = 0.02506 mol.",
         "Heat absorbed by solution and calorimeter: q = (100 × 4.184 + 20.0) × 3.80 = 1666 J.",
@@ -44,7 +108,14 @@
       "unit": "kJ/mol"
     },
     {
-      "given": { "sample": "KNO3", "mass_g": 4.0, "molar_mass": 101.1, "m_water_g": 100.0, "W_j_c": 20.0, "delta_t_c": -3.15 },
+      "given": {
+        "sample": "KNO3",
+        "mass_g": 4,
+        "molar_mass": 101.1,
+        "m_water_g": 100,
+        "W_j_c": 20,
+        "delta_t_c": -3.15
+      },
       "steps": [
         "Moles n = 4.0 / 101.10 = 0.03956 mol.",
         "Heat change: q = 438.4 × (−3.15) = −1381 J.",
@@ -71,25 +142,84 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "sample_index", "header": "System #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "mass_solute_g", "header": "Mass m", "unit": "g", "derived": false, "decimals": 1 },
-      { "key": "delta_t_c", "header": "ΔT", "unit": "°C", "derived": true, "decimals": 2 },
-      { "key": "heat_q_j", "header": "q", "unit": "J", "derived": true, "decimals": 0 },
-      { "key": "enthalpy_kj_mol", "header": "ΔH", "unit": "kJ/mol", "derived": true, "decimals": 1 }
+      {
+        "key": "sample_index",
+        "header": "System #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "mass_solute_g",
+        "header": "Mass m",
+        "unit": "g",
+        "derived": false,
+        "decimals": 1
+      },
+      {
+        "key": "delta_t_c",
+        "header": "ΔT",
+        "unit": "°C",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "heat_q_j",
+        "header": "q",
+        "unit": "J",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "enthalpy_kj_mol",
+        "header": "ΔH",
+        "unit": "kJ/mol",
+        "derived": true,
+        "decimals": 1
+      }
     ]
   },
   "graph": {
     "enabled": true,
     "x_key": "mass_solute_g",
     "y_key": "delta_t_c",
-    "x_label": "Solute mass m (g)",
-    "y_label": "Temperature change ΔT (°C)",
+    "x_label": "Solute mass m",
+    "y_label": "Temperature change ΔT",
     "fit_type": "linear",
     "slope_meaning": "Linear scaling of ΔT with solute mass confirms constant molar enthalpy ΔH"
   },
-  "qa_script_actions": [
-    "switch_to_endothermic_kno3",
-    "toggle_heat_loss_open_lid",
-    "toggle_forgot_calorimeter_w"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"KNO₃ (dissol.)\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"open_lid_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

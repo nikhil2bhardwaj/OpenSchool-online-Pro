@@ -15,21 +15,71 @@
     "standard_epidermal_count": 40
   },
   "parameters": [
-    { "key": "stomata_count", "label": "Stomata count (S)", "unit": "count", "min": 4, "max": 28, "step": 1, "default": 12 },
-    { "key": "epidermal_count", "label": "Epidermal cell count (E)", "unit": "count", "min": 20, "max": 80, "step": 5, "default": 40 },
-    { "key": "upper_epidermis_fault", "label": "Upper dicot epidermis (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "dried_mount_fault", "label": "Dried mount missing glycerine (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "stomata_count",
+      "label": "Stomata count (S)",
+      "unit": "count",
+      "min": 4,
+      "max": 28,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "key": "epidermal_count",
+      "label": "Epidermal cell count (E)",
+      "unit": "count",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "default": 40
+    },
+    {
+      "key": "upper_epidermis_fault",
+      "label": "Upper dicot epidermis (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "dried_mount_fault",
+      "label": "Dried mount missing glycerine (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "stomatal_index_pct", "label": "Stomatal index (SI)", "unit": "%", "decimals": 1 },
-    { "key": "total_cells", "label": "Total cells (E + S)", "unit": "count", "decimals": 0 }
+    {
+      "key": "stomatal_index_pct",
+      "label": "Stomatal index (SI)",
+      "unit": "%",
+      "decimals": 1
+    },
+    {
+      "key": "total_cells",
+      "label": "Total cells (E + S)",
+      "unit": "count",
+      "decimals": 0
+    }
   ],
   "equations": [
-    { "id": "si", "label": "Stomatal Index", "latex": "SI = \\frac{S}{E + S} \\times 100", "ascii": "StomatalIndex = (S / (E + S)) * 100" }
+    {
+      "id": "si",
+      "label": "Stomatal Index",
+      "latex": "SI = \\frac{S}{E + S} \\times 100",
+      "ascii": "StomatalIndex = (S / (E + S)) * 100"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "stomata_S": 12, "epidermal_E": 40 },
+      "given": {
+        "stomata_S": 12,
+        "epidermal_E": 40
+      },
       "steps": [
         "Sum total cells in field: E + S = 40 + 12 = 52.",
         "Calculate SI = (12 / 52) × 100 = 23.1%."
@@ -38,12 +88,15 @@
       "unit": "%"
     },
     {
-      "given": { "stomata_S": 20, "epidermal_E": 60 },
+      "given": {
+        "stomata_S": 20,
+        "epidermal_E": 60
+      },
       "steps": [
         "Sum total cells in field: E + S = 60 + 20 = 80.",
         "Calculate SI = (20 / 80) × 100 = 25.0%."
       ],
-      "final_answer": 25.0,
+      "final_answer": 25,
       "unit": "%"
     }
   ],
@@ -64,10 +117,34 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "stomata_count", "header": "S (Stomata)", "unit": "count", "derived": false, "decimals": 0 },
-      { "key": "epidermal_count", "header": "E (Epidermal)", "unit": "count", "derived": false, "decimals": 0 },
-      { "key": "total_cells", "header": "E + S", "unit": "count", "derived": true, "decimals": 0 },
-      { "key": "stomatal_index_pct", "header": "SI (%)", "unit": "%", "derived": true, "decimals": 1 }
+      {
+        "key": "stomata_count",
+        "header": "S (Stomata)",
+        "unit": "count",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "epidermal_count",
+        "header": "E (Epidermal)",
+        "unit": "count",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "total_cells",
+        "header": "E + S",
+        "unit": "count",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "stomatal_index_pct",
+        "header": "SI (%)",
+        "unit": "%",
+        "derived": true,
+        "decimals": 1
+      }
     ]
   },
   "graph": {
@@ -75,13 +152,42 @@
     "x_key": "stomata_count",
     "y_key": "stomatal_index_pct",
     "x_label": "Stomata Count S",
-    "y_label": "Stomatal Index SI (%)",
+    "y_label": "Stomatal Index SI",
     "fit_type": "linear",
     "slope_meaning": "Higher stomatal density raises the stomatal index SI"
   },
-  "qa_script_actions": [
-    "adjust_stomata_and_epidermal_counts",
-    "toggle_upper_epidermis_fault",
-    "toggle_dried_mount_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"E = 60\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"dried_mount_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

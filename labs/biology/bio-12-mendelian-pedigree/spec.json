@@ -14,23 +14,84 @@
     "critical_chi2_di_p05": 7.815
   },
   "parameters": [
-    { "key": "sample_size", "label": "Total offspring sample size N", "unit": "count", "min": 16, "max": 400, "step": 16, "default": 160 },
-    { "key": "cross_index", "label": "Cross type (0=Monohybrid 3:1, 1=Dihybrid 9:3:3:1)", "unit": "idx", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "small_sample_fault", "label": "Small sample χ² drift (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "sample_size",
+      "label": "Total offspring sample size N",
+      "unit": "count",
+      "min": 16,
+      "max": 400,
+      "step": 16,
+      "default": 160
+    },
+    {
+      "key": "cross_index",
+      "label": "Cross type (0=Monohybrid 3:1, 1=Dihybrid 9:3:3:1)",
+      "unit": "idx",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "small_sample_fault",
+      "label": "Small sample χ² drift (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "dominant_obs", "label": "Observed dominant", "unit": "count", "decimals": 0 },
-    { "key": "recessive_obs", "label": "Observed recessive", "unit": "count", "decimals": 0 },
-    { "key": "chi_square", "label": "Chi-square χ²", "unit": "χ²", "decimals": 2 }
+    {
+      "key": "dominant_obs",
+      "label": "Observed dominant",
+      "unit": "count",
+      "decimals": 0
+    },
+    {
+      "key": "recessive_obs",
+      "label": "Observed recessive",
+      "unit": "count",
+      "decimals": 0
+    },
+    {
+      "key": "chi_square",
+      "label": "Chi-square χ²",
+      "unit": "χ²",
+      "decimals": 2
+    }
   ],
   "equations": [
-    { "id": "mono", "label": "Monohybrid Ratio", "latex": "3 : 1", "ascii": "Monohybrid 3:1" },
-    { "id": "di", "label": "Dihybrid Ratio", "latex": "9 : 3 : 3 : 1", "ascii": "Dihybrid 9:3:3:1" },
-    { "id": "chi2", "label": "Chi-Square Test", "latex": "\\chi^2 = \\sum \\frac{(O - E)^2}{E}", "ascii": "ChiSquare = sum((O - E)^2 / E)" }
+    {
+      "id": "mono",
+      "label": "Monohybrid Ratio",
+      "latex": "3 : 1",
+      "ascii": "Monohybrid 3:1"
+    },
+    {
+      "id": "di",
+      "label": "Dihybrid Ratio",
+      "latex": "9 : 3 : 3 : 1",
+      "ascii": "Dihybrid 9:3:3:1"
+    },
+    {
+      "id": "chi2",
+      "label": "Chi-Square Test",
+      "latex": "\\chi^2 = \\sum \\frac{(O - E)^2}{E}",
+      "ascii": "ChiSquare = sum((O - E)^2 / E)"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "cross": "Monohybrid 3:1", "sample_size_N": 160, "expected_dom": 120, "expected_rec": 40, "observed_dom": 124, "observed_rec": 36 },
+      "given": {
+        "cross": "Monohybrid 3:1",
+        "sample_size_N": 160,
+        "expected_dom": 120,
+        "expected_rec": 40,
+        "observed_dom": 124,
+        "observed_rec": 36
+      },
       "steps": [
         "Compute expected counts for 3:1 ratio: E_dom = 120, E_rec = 40.",
         "Evaluate χ² = (124 − 120)² / 120 + (36 − 40)² / 40 = 16/120 + 16/40 = 0.53 (df = 1, critical 3.84 → fit accepted)."
@@ -39,7 +100,22 @@
       "unit": "χ²"
     },
     {
-      "given": { "cross": "Dihybrid 9:3:3:1", "sample_size_N": 160, "expected": [90, 30, 30, 10], "observed": [94, 28, 29, 9] },
+      "given": {
+        "cross": "Dihybrid 9:3:3:1",
+        "sample_size_N": 160,
+        "expected": [
+          90,
+          30,
+          30,
+          10
+        ],
+        "observed": [
+          94,
+          28,
+          29,
+          9
+        ]
+      },
       "steps": [
         "Expected counts for 9:3:3:1 ratio out of 160: 90, 30, 30, 10.",
         "Sum (O − E)² / E = 16/90 + 4/30 + 1/30 + 1/10 = 0.44 (df = 3, critical 7.82 → fit accepted)."
@@ -59,10 +135,34 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "cross_index", "header": "Cross #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "sample_size", "header": "Sample N", "unit": "count", "derived": false, "decimals": 0 },
-      { "key": "dominant_obs", "header": "Obs. Dom", "unit": "count", "derived": true, "decimals": 0 },
-      { "key": "chi_square", "header": "χ²", "unit": "χ²", "derived": true, "decimals": 2 }
+      {
+        "key": "cross_index",
+        "header": "Cross #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "sample_size",
+        "header": "Sample N",
+        "unit": "count",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "dominant_obs",
+        "header": "Obs. Dom",
+        "unit": "count",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "chi_square",
+        "header": "χ²",
+        "unit": "χ²",
+        "derived": true,
+        "decimals": 2
+      }
     ]
   },
   "graph": {
@@ -70,12 +170,42 @@
     "x_key": "sample_size",
     "y_key": "chi_square",
     "x_label": "Sample Size N",
-    "y_label": "Chi-Square χ²",
+    "y_label": "Chi-Square",
     "fit_type": "none",
     "slope_meaning": "Larger sample sizes stabilize χ² safely below the p = 0.05 critical threshold"
   },
-  "qa_script_actions": [
-    "sweep_sample_size_and_cross",
-    "toggle_small_sample_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Dihybrid (9:3:3:1)\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"small_sample_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

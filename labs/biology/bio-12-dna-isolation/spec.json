@@ -15,21 +15,71 @@
     "ideal_ethanol_temp_c": 4
   },
   "parameters": [
-    { "key": "ethanol_temp_c", "label": "Chilled ethanol temperature", "unit": "°C", "min": 0, "max": 28, "step": 2, "default": 4 },
-    { "key": "sample_index", "label": "Plant material (0=Spinach, 1=Pea, 2=Papaya)", "unit": "idx", "min": 0, "max": 2, "step": 1, "default": 1 },
-    { "key": "warm_ethanol_fault", "label": "Warm ethanol poor precipitation (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 },
-    { "key": "shear_dna_fault", "label": "Vigorous stirring shears DNA (fault)", "unit": "bool", "min": 0, "max": 1, "step": 1, "default": 0 }
+    {
+      "key": "ethanol_temp_c",
+      "label": "Chilled ethanol temperature",
+      "unit": "°C",
+      "min": 0,
+      "max": 28,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "key": "sample_index",
+      "label": "Plant material (0=Spinach, 1=Pea, 2=Papaya)",
+      "unit": "idx",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "warm_ethanol_fault",
+      "label": "Warm ethanol poor precipitation (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "shear_dna_fault",
+      "label": "Vigorous stirring shears DNA (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
   ],
   "outputs": [
-    { "key": "dna_yield_mg", "label": "DNA yield", "unit": "mg", "decimals": 2 },
-    { "key": "strand_integrity_pct", "label": "Strand integrity", "unit": "%", "decimals": 0 }
+    {
+      "key": "dna_yield_mg",
+      "label": "DNA yield",
+      "unit": "mg",
+      "decimals": 2
+    },
+    {
+      "key": "strand_integrity_pct",
+      "label": "Strand integrity",
+      "unit": "%",
+      "decimals": 0
+    }
   ],
   "equations": [
-    { "id": "lysis", "label": "DNA Isolation Steps", "latex": "\\text{Detergent (lysis)} + \\text{NaCl (PO}_4^-\\text{ shielding)} + \\text{Chilled Ethanol (precipitation)}", "ascii": "Detergent (lyses lipid membrane) + NaCl (shields DNA PO4-) + Chilled Ethanol (precipitates DNA)" }
+    {
+      "id": "lysis",
+      "label": "DNA Isolation Steps",
+      "latex": "\\text{Detergent (lysis)} + \\text{NaCl (PO}_4^-\\text{ shielding)} + \\text{Chilled Ethanol (precipitation)}",
+      "ascii": "Detergent (lyses lipid membrane) + NaCl (shields DNA PO4-) + Chilled Ethanol (precipitates DNA)"
+    }
   ],
   "worked_examples": [
     {
-      "given": { "sample": "Green pea", "ethanol_temp_c": 4 },
+      "given": {
+        "sample": "Green pea",
+        "ethanol_temp_c": 4
+      },
       "steps": [
         "Crush soft pea tissue with detergent + NaCl buffer to lyse membranes and shield PO₄⁻ backbone.",
         "Layer ice-chilled ethanol at 4 °C slowly along the tube wall.",
@@ -39,7 +89,10 @@
       "unit": "mg"
     },
     {
-      "given": { "sample": "Green pea", "ethanol_temp_c": 16 },
+      "given": {
+        "sample": "Green pea",
+        "ethanol_temp_c": 16
+      },
       "steps": [
         "Higher ethanol temperature (16 °C) raises DNA solubility in the alcohol layer.",
         "Precipitated yield falls significantly to ~1.76 mg."
@@ -65,24 +118,77 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "sample_index", "header": "Plant #", "unit": "idx", "derived": false, "decimals": 0 },
-      { "key": "ethanol_temp_c", "header": "Ethanol °C", "unit": "°C", "derived": false, "decimals": 0 },
-      { "key": "dna_yield_mg", "header": "Yield (mg)", "unit": "mg", "derived": true, "decimals": 2 },
-      { "key": "strand_integrity_pct", "header": "Integrity (%)", "unit": "%", "derived": true, "decimals": 0 }
+      {
+        "key": "sample_index",
+        "header": "Plant #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "ethanol_temp_c",
+        "header": "Ethanol °C",
+        "unit": "°C",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "dna_yield_mg",
+        "header": "Yield (mg)",
+        "unit": "mg",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "strand_integrity_pct",
+        "header": "Integrity (%)",
+        "unit": "%",
+        "derived": true,
+        "decimals": 0
+      }
     ]
   },
   "graph": {
     "enabled": true,
     "x_key": "ethanol_temp_c",
     "y_key": "dna_yield_mg",
-    "x_label": "Ethanol Temperature (°C)",
-    "y_label": "Precipitated DNA Yield (mg)",
+    "x_label": "Ethanol Temperature",
+    "y_label": "Precipitated DNA Yield",
     "fit_type": "linear",
     "slope_meaning": "Warmer ethanol decreases precipitated DNA yield"
   },
-  "qa_script_actions": [
-    "adjust_ethanol_temp_and_sample",
-    "toggle_warm_ethanol_fault",
-    "toggle_shear_dna_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Spinach\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"warm_ethanol_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }

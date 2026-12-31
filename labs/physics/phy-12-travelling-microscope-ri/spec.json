@@ -11,7 +11,7 @@
     "GlassSlab"
   ],
   "constants": {
-    "base_reading_r1_cm": 2.0,
+    "base_reading_r1_cm": 2,
     "true_mu": 1.5,
     "backlash_offset_cm": 0.25,
     "vernier_lc_cm": 0.001
@@ -21,19 +21,19 @@
       "key": "slab_thickness_cm",
       "label": "Slab thickness t",
       "unit": "cm",
-      "min": 3.0,
-      "max": 9.0,
+      "min": 3,
+      "max": 9,
       "step": 0.5,
-      "default": 6.0
+      "default": 6
     },
     {
       "key": "microscope_height_cm",
       "label": "Microscope focus height h",
       "unit": "cm",
-      "min": 1.0,
-      "max": 12.0,
+      "min": 1,
+      "max": 12,
       "step": 0.1,
-      "default": 4.0
+      "default": 4
     },
     {
       "key": "backlash_error",
@@ -55,14 +55,54 @@
     }
   ],
   "outputs": [
-    { "key": "r1_cm", "label": "R1 (paper mark)", "unit": "cm", "decimals": 2 },
-    { "key": "r2_cm", "label": "R2 (through slab)", "unit": "cm", "decimals": 2 },
-    { "key": "r3_cm", "label": "R3 (powder top)", "unit": "cm", "decimals": 2 },
-    { "key": "real_depth_cm", "label": "Real depth (R3 - R1)", "unit": "cm", "decimals": 2 },
-    { "key": "apparent_depth_cm", "label": "Apparent depth (R3 - R2)", "unit": "cm", "decimals": 2 },
-    { "key": "normal_shift_cm", "label": "Normal shift (R2 - R1)", "unit": "cm", "decimals": 2 },
-    { "key": "measured_mu", "label": "Refractive index μ", "unit": "1", "decimals": 3 },
-    { "key": "percent_error", "label": "% error vs 1.500", "unit": "%", "decimals": 2 }
+    {
+      "key": "r1_cm",
+      "label": "R1 (paper mark)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "r2_cm",
+      "label": "R2 (through slab)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "r3_cm",
+      "label": "R3 (powder top)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "real_depth_cm",
+      "label": "Real depth (R3 - R1)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "apparent_depth_cm",
+      "label": "Apparent depth (R3 - R2)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "normal_shift_cm",
+      "label": "Normal shift (R2 - R1)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "measured_mu",
+      "label": "Refractive index μ",
+      "unit": "1",
+      "decimals": 3
+    },
+    {
+      "key": "percent_error",
+      "label": "% error vs 1.500",
+      "unit": "%",
+      "decimals": 2
+    }
   ],
   "equations": [
     {
@@ -80,7 +120,11 @@
   ],
   "worked_examples": [
     {
-      "given": { "R1_cm": 2.0, "R2_cm": 4.0, "R3_cm": 8.0 },
+      "given": {
+        "R1_cm": 2,
+        "R2_cm": 4,
+        "R3_cm": 8
+      },
       "steps": [
         "Real depth = R3 − R1 = 8.00 − 2.00 = 6.00 cm.",
         "Apparent depth = R3 − R2 = 8.00 − 4.00 = 4.00 cm.",
@@ -90,7 +134,11 @@
       "unit": "dimensionless"
     },
     {
-      "given": { "R1_cm": 1.5, "R2_cm": 3.0, "R3_cm": 6.0 },
+      "given": {
+        "R1_cm": 1.5,
+        "R2_cm": 3,
+        "R3_cm": 6
+      },
       "steps": [
         "Real depth = R3 − R1 = 6.00 − 1.50 = 4.50 cm.",
         "Apparent depth = R3 − R2 = 6.00 − 3.00 = 3.00 cm.",
@@ -117,27 +165,104 @@
   "observation_table": {
     "min_rows": 3,
     "columns": [
-      { "key": "slab_thickness_cm", "header": "t", "unit": "cm", "derived": false, "decimals": 2 },
-      { "key": "r1_cm", "header": "R1", "unit": "cm", "derived": false, "decimals": 2 },
-      { "key": "r2_cm", "header": "R2", "unit": "cm", "derived": false, "decimals": 2 },
-      { "key": "r3_cm", "header": "R3", "unit": "cm", "derived": false, "decimals": 2 },
-      { "key": "real_depth_cm", "header": "R3-R1", "unit": "cm", "derived": true, "decimals": 2 },
-      { "key": "apparent_depth_cm", "header": "R3-R2", "unit": "cm", "derived": true, "decimals": 2 },
-      { "key": "measured_mu", "header": "μ", "unit": "1", "derived": true, "decimals": 3 }
+      {
+        "key": "slab_thickness_cm",
+        "header": "t",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r1_cm",
+        "header": "R1",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r2_cm",
+        "header": "R2",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r3_cm",
+        "header": "R3",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "real_depth_cm",
+        "header": "R3-R1",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "apparent_depth_cm",
+        "header": "R3-R2",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "measured_mu",
+        "header": "μ",
+        "unit": "1",
+        "derived": true,
+        "decimals": 3
+      }
     ]
   },
   "graph": {
     "enabled": true,
     "x_key": "apparent_depth_cm",
     "y_key": "real_depth_cm",
-    "x_label": "Apparent depth R3 − R2 (cm)",
-    "y_label": "Real depth R3 − R1 (cm)",
+    "x_label": "Apparent depth R3 − R2",
+    "y_label": "Real depth R3 − R1",
     "fit_type": "linear",
     "slope_meaning": "Slope = μ (refractive index of glass slab ≈ 1.50)"
   },
-  "qa_script_actions": [
-    "drag_microscope_carriage_to_r1_r2_r3",
-    "toggle_backlash_error_fault",
-    "toggle_swapped_r2_r3_fault"
-  ]
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"slab_thickness_cm\"]",
+        "value": 7.5
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"microscope_height_cm\"]",
+        "value": 9.5
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"swap_r2_r3\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
 }
