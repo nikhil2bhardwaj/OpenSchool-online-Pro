@@ -320,6 +320,30 @@ async function main() {
     } else {
       pass(`${label}:getCssVar_fallback`);
     }
+
+    const rawCanvasColors = findMatchingLines(
+      src,
+      /\bctx\.(?:fillStyle|strokeStyle|shadowColor)\s*=\s*(?:[^;\n]*?["'`]\s*(?:#[0-9A-Fa-f]{3,8}|rgba?\s*\(|var\s*\(--))/
+    );
+    if (rawCanvasColors.length) {
+      fail(
+        `${label}:canvas_raw_color`,
+        `Raw hex/rgb(a)/var(--) color assigned to Canvas 2D context (use getCssVar(token, "")): ${rawCanvasColors.map((h) => `L${h.line}`).join(", ")}`
+      );
+    } else {
+      pass(`${label}:canvas_raw_color`);
+    }
+  }
+
+  // 2b. Reject CSS aspect-ratio: 960/560 hacks that desync Canvas overlay from SVG
+  const aspectRatioHackHits = findMatchingLines(viewSrc, /aspect-ratio\s*:\s*960\s*\/\s*560\b/i);
+  if (aspectRatioHackHits.length) {
+    fail(
+      `${relLab}/view.js:no_aspect_ratio_960_560`,
+      `Use position:relative SVG/Canvas 1:1 alignment instead of aspect-ratio: 960/560 (${aspectRatioHackHits.map((h) => `L${h.line}`).join(", ")})`
+    );
+  } else {
+    pass(`${relLab}/view.js:no_aspect_ratio_960_560`);
   }
 
   // 3. hostTwoUp single-panel check
