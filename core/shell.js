@@ -5,7 +5,7 @@ export function mountShell(container, options = {}) {
     stages = [],
     activeStage: initialStage = stages[0]?.id || "",
     onStageChange = () => {},
-    status = "Local workspace",
+    status = "Local notebook",
     homeHref = "./index.html",
     homeLabel = "← All Labs",
     muted = false,
@@ -21,6 +21,19 @@ export function mountShell(container, options = {}) {
   const header = document.createElement("header");
   header.className = "app-header";
 
+  const lockup = document.createElement("div");
+  lockup.className = "app-brand-lockup";
+
+  const brandMark = homeHref ? document.createElement("a") : document.createElement("span");
+  brandMark.className = "brand-mark";
+  brandMark.textContent = "OS";
+  if (homeHref) {
+    brandMark.href = homeHref;
+    brandMark.setAttribute("aria-label", "OpenSchool home");
+  } else {
+    brandMark.setAttribute("aria-hidden", "true");
+  }
+
   const heading = document.createElement("div");
   heading.className = "app-heading";
 
@@ -31,19 +44,10 @@ export function mountShell(container, options = {}) {
   const titleNode = document.createElement("h1");
   titleNode.textContent = title;
   heading.append(eyebrowNode, titleNode);
+  lockup.append(brandMark, heading);
 
   const actions = document.createElement("div");
   actions.className = "app-header-actions";
-
-  let homeLink = null;
-  if (homeHref) {
-    homeLink = document.createElement("a");
-    homeLink.className = "shell-home-link";
-    homeLink.href = homeHref;
-    homeLink.setAttribute("data-qa", "shell-home");
-    homeLink.textContent = homeLabel;
-    actions.append(homeLink);
-  }
 
   const onlineNode = document.createElement("span");
   onlineNode.className = "status-pill online-pill";
@@ -57,6 +61,11 @@ export function mountShell(container, options = {}) {
   };
   updateOnlineIndicator();
   actions.append(onlineNode);
+
+  const statusNode = document.createElement("span");
+  statusNode.className = "shell-status-text";
+  statusNode.textContent = status;
+  actions.append(statusNode);
 
   let muteButton = null;
   const syncMuteButton = () => {
@@ -103,12 +112,17 @@ export function mountShell(container, options = {}) {
     actions.append(fullscreenButton);
   }
 
-  const statusNode = document.createElement("span");
-  statusNode.className = "status-pill";
-  statusNode.textContent = status;
-  actions.append(statusNode);
+  let homeLink = null;
+  if (homeHref) {
+    homeLink = document.createElement("a");
+    homeLink.className = "shell-home-link";
+    homeLink.href = homeHref;
+    homeLink.setAttribute("data-qa", "shell-home");
+    homeLink.textContent = homeLabel;
+    actions.append(homeLink);
+  }
 
-  header.append(heading, actions);
+  header.append(lockup, actions);
 
   const nav = document.createElement("nav");
   nav.className = "stage-nav";

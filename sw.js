@@ -2,7 +2,7 @@
 // The application is a static, zero-dependency ES-module site. Precache every
 // runtime module, manifest, icon, and implemented lab file so the hub,
 // instrument gallery, and any implemented lab work reliably offline.
-const CACHE_NAME = "openschool-runtime-v13";
+const CACHE_NAME = "openschool-runtime-v15";
 const CORE_PRECACHE = [
   "./",
   "./index.html",

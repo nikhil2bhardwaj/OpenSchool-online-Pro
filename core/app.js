@@ -135,6 +135,59 @@ function formatSmart(value) {
   return String(Number(num.toFixed(4)));
 }
 
+function createHeroHorizonSvg() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 1200 320");
+  svg.setAttribute("preserveAspectRatio", "xMidYMax slice");
+  svg.setAttribute("class", "hub-hero-bg");
+  svg.setAttribute("aria-hidden", "true");
+  const curves = [
+    ["M -40 245 Q 280 120 620 198 T 1240 142", "rgba(217, 164, 65, 0.14)", "1.2"],
+    ["M -40 278 Q 340 175 720 228 T 1240 184", "rgba(67, 179, 161, 0.10)", "1"],
+    ["M -40 304 Q 420 218 820 264 T 1240 226", "rgba(242, 239, 231, 0.06)", "1"]
+  ];
+  for (const [d, stroke, width] of curves) {
+    const p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke", stroke);
+    p.setAttribute("stroke-width", width);
+    svg.append(p);
+  }
+  const axis = document.createElementNS(SVG_NS, "line");
+  axis.setAttribute("x1", "0");
+  axis.setAttribute("y1", "292");
+  axis.setAttribute("x2", "1200");
+  axis.setAttribute("y2", "292");
+  axis.setAttribute("stroke", "rgba(217, 164, 65, 0.09)");
+  axis.setAttribute("stroke-dasharray", "3 9");
+  svg.append(axis);
+  return svg;
+}
+
+function formatConstantLabel(constant, key) {
+  const raw = (constant?.symbol || key || "").trim();
+  const explicit = {
+    L_wire: "L (wire)",
+    theta_range: "θ range",
+    d_wire: "d (wire)",
+    rho_true: "ρ (true)",
+    X_true: "X (true)",
+    R_std: "R (std)",
+    LC: "Least count"
+  };
+  if (explicit[key]) return explicit[key];
+  if (explicit[raw]) return explicit[raw];
+  return raw
+    .replace(/\btheta\b/gi, "θ")
+    .replace(/\brho\b/gi, "ρ")
+    .replace(/\bomega\b/gi, "ω")
+    .replace(/\blambda\b/gi, "λ")
+    .replace(/\bmu\b/gi, "μ")
+    .replace(/\bdelta\b/gi, "Δ")
+    .replace(/_/g, " ");
+}
+
 function prettyGivenKey(key) {
   const units = { cm: "cm", mm: "mm", ohm: "Ω", ml: "mL", m: "m", s: "s", g: "g", degC: "°C" };
   const match = /^(.*)_([a-zA-Z]+)$/.exec(key);
@@ -283,29 +336,35 @@ async function renderHub(host) {
       const vivaScore = Number.isFinite(prog?.vivaScore) ? prog.vivaScore : null;
 
       return h("article", { class: `hub-card${isImpl ? "" : " planned"}`, "data-lab-id": lab.id },
-        h("div", { class: "bench-toolbar-info" },
-          h("span", { class: "badge teal", text: `Class ${lab.class}` }),
-          h("span", { class: "badge", text: SUBJECT_LABEL[lab.subject] || lab.subject }),
-          lab.type ? h("span", { class: "badge", text: TYPE_LABEL[lab.type] || lab.type }) : null,
-          h("span", { class: `badge ${isImpl ? "good" : "amber"}`, text: isImpl ? "Offline-ready" : `Wave ${lab.wave ?? "?"}` }),
-          vivaScore !== null ? h("span", { class: "badge teal", text: `Viva ${vivaScore}%` }) : null
+        h("div", { class: "hub-card-top" },
+          h("span", {
+            class: "hub-card-meta",
+            text: [`Class ${lab.class}`, SUBJECT_LABEL[lab.subject] || lab.subject, lab.type ? (TYPE_LABEL[lab.type] || lab.type) : ""].filter(Boolean).join(" · ")
+          }),
+          h("span", {
+            class: `hub-card-status${isImpl ? " is-ready" : ""}`,
+            text: isImpl ? "Ready" : `Wave ${lab.wave ?? "?"}`
+          })
         ),
         h("h2", { text: lab.title }),
-        h("p", { class: "eyebrow", text: lab.chapter || "" }),
+        lab.chapter ? h("p", { class: "hub-card-chapter", text: lab.chapter }) : null,
+        lab.primary_equations?.length
+          ? h("p", { class: "hub-card-eq", text: lab.primary_equations.slice(0, 2).join("  ·  ") })
+          : null,
         isImpl
           ? h("div", { class: "stage-dots", "aria-label": `${doneCount} of 5 stages completed` },
               [0, 1, 2, 3, 4].map((idx) => h("span", {
                 class: `stage-dot${stages[idx] ? " done" : ""}`,
                 title: `${STAGES[idx].label}: ${stages[idx] ? "Complete" : "Pending"}`
               })),
-              h("span", { class: "stage-dots-label", text: `${doneCount}/5${trialCount ? ` · ${trialCount} trials` : ""}` })
+              h("span", {
+                class: "stage-dots-label",
+                text: `${doneCount}/5${trialCount ? ` · ${trialCount} trial${trialCount === 1 ? "" : "s"}` : ""}${vivaScore !== null ? ` · Viva ${vivaScore}%` : ""}`
+              })
             )
           : null,
-        lab.primary_equations?.length
-          ? h("p", { text: lab.primary_equations.slice(0, 2).join("  ·  ") })
-          : null,
         isImpl
-          ? h("a", { href: `./index.html?lab=${lab.id}&stage=bench`, text: "Open Lab Bench →" })
+          ? h("a", { class: "hub-card-cta", href: `./index.html?lab=${lab.id}&stage=bench`, text: "Open Lab Bench →" })
           : h("span", { class: "hub-planned-pill", text: `Planned · Curriculum Wave ${lab.wave ?? "TBD"}` })
       );
     }));
@@ -317,35 +376,99 @@ async function renderHub(host) {
   }
   renderCards();
 
-  host.replaceChildren(h("div", { class: "app-shell" },
-    h("header", { class: "app-header" },
-      h("div", { class: "app-heading" },
-        h("p", { class: "eyebrow", text: "OpenSchool-online · CBSE Class 9–12 Virtual Science Laboratory" }),
-        h("h1", { text: "Curriculum Explorer" })
+  const plannedCount = labs.length - implementedLabs.length;
+  const disciplineRows = ["physics", "chemistry", "biology"].map((subj) => {
+    const group = labs.filter((l) => l.subject === subj);
+    const ready = group.filter((l) => l.status === "implemented").length;
+    const pct = group.length > 0 ? Math.round((ready / group.length) * 100) : 0;
+    return h("div", { class: "ledger-row" },
+      h("div", { class: "ledger-row-head" },
+        h("span", { class: "ledger-subject", text: SUBJECT_LABEL[subj] }),
+        h("span", { class: "ledger-count", text: `${ready} / ${group.length}` })
+      ),
+      h("div", { class: "ledger-track", "aria-hidden": "true" },
+        h("span", { class: "ledger-fill", style: `width:${pct}%` })
+      )
+    );
+  });
+
+  const heroTitle = h("h1", { class: "hub-hero-title" },
+    "Virtual ",
+    h("em", { text: "STEM" }),
+    h("br"),
+    "Laboratory"
+  );
+
+  host.replaceChildren(h("div", { class: "app-shell hub-shell" },
+    h("header", { class: "app-header hub-header" },
+      h("div", { class: "app-brand-lockup" },
+        h("span", { class: "brand-mark", "aria-hidden": "true", text: "OS" }),
+        h("div", { class: "app-heading" },
+          h("p", { class: "eyebrow", text: "NCERT Virtual Science Laboratory" }),
+          h("h1", { text: "OpenSchool" })
+        )
       ),
       h("div", { class: "hub-actions" },
         onlineBadge,
-        h("a", { class: "shell-home-link", href: "./instruments/gallery.html", text: "Instrument Gallery →" }),
+        h("a", { class: "shell-home-link", href: "./instruments/gallery.html", text: "Instrument Gallery" }),
         exportBtn,
         importBtn,
         fileInput
       )
     ),
-    h("section", { class: "hub-summary-bar" },
-      h("div", { class: "hub-mastery" },
-        createMasteryRingSvg(masteryFraction),
-        h("div", {},
-          h("strong", { text: `${Math.round(masteryFraction * 100)}% Mastery` }),
-          h("span", { text: `${completedLabsCount} / ${implementedLabs.length} ready labs mastered · ${completedStagesTotal} / ${totalStagesPossible} stages` })
+    h("section", { class: "hub-hero" },
+      createHeroHorizonSvg(),
+      h("div", { class: "hub-hero-main" },
+        h("p", { class: "hub-kicker", text: "Class IX–XII · Offline-First · Zero-Build" }),
+        heroTitle,
+        h("div", { class: "brass-rule", "aria-hidden": "true" }, h("span", { class: "brass-diamond" })),
+        h("p", {
+          class: "hub-hero-sub",
+          text: "Tactile, NCERT-aligned practicals built with precision SVG apparatus, HiDPI Canvas phenomena, and local-first observation notebooks."
+        }),
+        h("div", { class: "hub-hero-ctas" },
+          h("a", { class: "hub-cta-primary", href: "#catalog", text: "Browse the catalog ↓" }),
+          h("a", { class: "hub-cta-secondary", href: "./instruments/gallery.html", text: "Inspect instruments →" })
+        ),
+        h("div", { class: "hub-hero-stats" },
+          h("div", { class: "hero-stat" }, h("strong", { text: String(labs.length) }), h("span", { text: "total experiments" })),
+          h("div", { class: "hero-stat" }, h("strong", { text: String(implementedLabs.length) }), h("span", { text: "ready offline" })),
+          h("div", { class: "hero-stat" }, h("strong", { text: "4" }), h("span", { text: "classes IX–XII" })),
+          h("div", { class: "hero-stat" }, h("strong", { text: String(plannedCount) }), h("span", { text: "planned" }))
         )
       ),
-      h("span", { class: "status-pill", text: `${implementedLabs.length} ready · ${labs.length - implementedLabs.length} planned` })
+      h("aside", { class: "field-ledger", "aria-label": "Field Ledger curriculum overview" },
+        h("div", { class: "field-ledger-head" },
+          h("span", { class: "eyebrow", text: "Field Ledger" }),
+          h("span", { class: "field-ledger-vol", text: "Vol. IX–XII" })
+        ),
+        h("div", { class: "ledger-rows" }, disciplineRows),
+        h("div", { class: "field-ledger-foot" },
+          h("span", { text: "Storage" }),
+          h("strong", { text: "IndexedDB local notebook" })
+        )
+      )
     ),
-    h("section", { class: "hub-filters", "aria-label": "Filter curriculum" },
-      searchInput, classSelect, subjectSelect, typeSelect, statusSelect, countNode
-    ),
-    grid,
-    h("p", { class: "hub-note", text: "Every observation, graph, checklist and viva score is stored locally in your browser with IndexedDB. Export a .openschool.json backup anytime to move progress across devices." })
+    h("section", { id: "catalog", class: "catalog-section" },
+      h("div", { class: "catalog-head" },
+        h("div", {},
+          h("p", { class: "eyebrow", text: "Index of Practicals" }),
+          h("h2", { class: "catalog-title", text: "Curriculum Explorer" })
+        ),
+        h("div", { class: "hub-mastery" },
+          h("div", { class: "hub-mastery-text" },
+            h("strong", { text: `${Math.round(masteryFraction * 100)}% Mastery` }),
+            h("span", { text: `${completedLabsCount} / ${implementedLabs.length} ready labs · ${completedStagesTotal} / ${totalStagesPossible} stages` })
+          ),
+          createMasteryRingSvg(masteryFraction)
+        )
+      ),
+      h("section", { class: "hub-filters", "aria-label": "Filter curriculum" },
+        searchInput, classSelect, subjectSelect, typeSelect, statusSelect, countNode
+      ),
+      grid,
+      h("p", { class: "hub-note", text: "Every observation, graph, checklist and viva score is stored locally in your browser with IndexedDB. Export a .openschool.json backup anytime to move progress across devices." })
+    )
   ));
 }
 
@@ -461,7 +584,7 @@ async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = []
     stages: STAGES,
     activeStage: initialStage,
     onStageChange: (stage) => { if (shell) handleStage(stage.id); },
-    status: "Saved locally",
+    status: "Local notebook",
     homeHref: "./index.html",
     muted: !savedAudioEnabled,
     onMuteToggle: (nextMuted) => {
@@ -550,8 +673,8 @@ async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = []
 
   function updatePill() {
     const text = trials.length
-      ? `Saved locally · ${trials.length} trial${trials.length === 1 ? "" : "s"}`
-      : "Offline · Local storage";
+      ? `${trials.length} trial${trials.length === 1 ? "" : "s"} logged`
+      : "Local notebook";
     shell.setStatus(text);
   }
 
@@ -1015,16 +1138,22 @@ function buildProcedurePanel(panel, spec, content, { initialState = {}, onChange
     .filter(([key]) => !key.startsWith("TRUE_"))
     .map(([key, constant]) =>
       h("div", { class: "calib-cell", title: constant.description || key },
-        h("span", { text: constant.symbol || key }),
-        h("strong", { text: `${formatSmart(constant.value)} ${constant.unit || ""}` })
+        h("div", { class: "calib-meta" },
+          h("span", { class: "calib-symbol", text: formatConstantLabel(constant, key) }),
+          constant.description ? h("small", { class: "calib-desc", text: constant.description }) : null
+        ),
+        h("strong", { class: "calib-value", text: `${formatSmart(constant.value)}${constant.unit ? ` ${constant.unit}` : ""}` })
       )
     );
 
   const faultRows = (spec.faults || []).map((fault) =>
     h("div", { class: `fault-row${fault.severity === "critical" ? " critical" : ""}` },
-      h("strong", { text: `${fault.code.replace(/_/g, " ").toUpperCase()} · ${fault.severity}` }),
-      h("span", { text: fault.trigger_description }),
-      h("span", { text: `Fix: ${fault.diagnostic_hint}` })
+      h("div", { class: "fault-row-head" },
+        h("strong", { text: fault.code.replace(/_/g, " ").toUpperCase() }),
+        h("span", { class: `fault-sev${fault.severity === "critical" ? " is-critical" : ""}`, text: String(fault.severity || "warning").toUpperCase() })
+      ),
+      h("span", { class: "fault-desc", text: fault.trigger_description }),
+      h("span", { class: "fault-fix", text: `Fix: ${fault.diagnostic_hint}` })
     )
   );
 

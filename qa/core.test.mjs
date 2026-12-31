@@ -315,8 +315,8 @@ test("mountShell provides home link, online indicator, mute/fullscreen toggles, 
     const galleryCss = fs.readFileSync(path.join(REPO_ROOT, "core", "gallery.css"), "utf8");
     assert.doesNotMatch(tokensCss, /\.gallery-header|\.instrument-card/);
     assert.match(galleryCss, /\.gallery-header/);
-    assert.equal((tokensCss.match(/#0B0F14/gi) || []).length, 1, "only :root --bg-app should use #0B0F14");
-    assert.doesNotMatch(appCss, /#0B0F14/i);
+    assert.equal((tokensCss.match(/#0C1110/gi) || []).length, 1, "only :root --bg-app should use #0C1110");
+    assert.doesNotMatch(appCss, /#0C1110/i);
     assert.match(appCss, /\.stage-nav::after\s*\{[^}]*var\(--bg-app\)/);
     assert.doesNotMatch(appCss, /\.toast\s*\{[^}]*max-width:\s*none/);
   } finally {
@@ -652,8 +652,8 @@ test("PWA manifest.webmanifest, local PNG icons, and HTML links are valid", () =
   const manifestPath = path.join(REPO_ROOT, "manifest.webmanifest");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.equal(manifest.display, "standalone");
-  assert.equal(manifest.theme_color, "#0B0F14");
-  assert.equal(manifest.background_color, "#0B0F14");
+  assert.equal(manifest.theme_color, "#0C1110");
+  assert.equal(manifest.background_color, "#0C1110");
   assert.equal(manifest.start_url, "./index.html");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
 
@@ -670,13 +670,13 @@ test("PWA manifest.webmanifest, local PNG icons, and HTML links are valid", () =
 
   const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
   assert.match(indexHtml, /rel="manifest"\s+href="\.\/manifest\.webmanifest"/);
-  assert.match(indexHtml, /name="theme-color"\s+content="#0B0F14"/);
+  assert.match(indexHtml, /name="theme-color"\s+content="#0C1110"/);
   assert.match(indexHtml, /rel="icon"/);
   assert.match(indexHtml, /rel="apple-touch-icon"/);
 
   const galleryHtml = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.html"), "utf8");
   assert.match(galleryHtml, /rel="manifest"\s+href="\.\.\/manifest\.webmanifest"/);
-  assert.match(galleryHtml, /name="theme-color"\s+content="#0B0F14"/);
+  assert.match(galleryHtml, /name="theme-color"\s+content="#0C1110"/);
 
   const galleryJs = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.js"), "utf8");
   assert.match(galleryJs, /serviceWorker\.register\("\.\.\/sw\.js"/);
@@ -762,7 +762,7 @@ test("sw.js serves static assets cache-first, precaches manifest/icons, and prun
   listeners.get("activate")({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(cacheNames.has("openschool-runtime-v4"), false);
-  assert.equal(cacheNames.has("openschool-runtime-v13"), true);
+  assert.equal(cacheNames.has("openschool-runtime-v15"), true);
 
   // Cache-first returns cached response immediately without waiting on hung fetch
   let respondedWith;
