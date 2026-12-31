@@ -157,6 +157,7 @@ export function mount(container, api) {
 
   const initial = api.getState(); const initD = evaluate(initial);
   const burComp = mountGraduatedBurette(cBur, { volume: initD.titrant_volume_ml, capacity: 50, colored: false });
+  cBur.querySelectorAll("[data-loupe]").forEach((node) => node.removeAttribute?.("data-loupe"));
   const flkComp = mountConicalFlask(cFlk, { fillLevel: 0.5, swirl: 0 });
   const pipComp = mountVolumetricPipette(cPip, { volume: initD.pipette_volume_ml, delivered: true });
   const drpComp = mountDropperBottle(cDrp, { label: "PHENOLPHTHALEIN", fillLevel: 0.72 });
@@ -208,10 +209,25 @@ export function mount(container, api) {
   const loupeVal = nsText("20.0 mL", { x: LOUPE.cx, y: 192, fill: "var(--inst-ink)", "font-size": 21, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const loupeSub = nsText("M₂ = 0.100 M", { x: LOUPE.cx, y: 220, fill: "var(--inst-ink)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const loupeStr = nsText("4.00 g/L · pH 8.70", { x: LOUPE.cx, y: 244, fill: "var(--inst-ink)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.78 });
+  const loupeMeniscusLine = nsEl("path", { d: `M ${LOUPE.cx - 46} 152 Q ${LOUPE.cx} 162 ${LOUPE.cx + 46} 152`, fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2.4 });
+  const loupeMeniscusFill = nsEl("rect", { x: LOUPE.cx - 46, y: 155, width: 92, height: 14, fill: "var(--accent-primary)", opacity: 0.24 });
+  const loupeScaleG = nsEl("g", {});
+  loupeScaleG.append(
+    nsEl("rect", { x: LOUPE.cx - 48, y: 136, width: 96, height: 34, rx: 3, fill: "none", stroke: "var(--inst-ink)", "stroke-width": 1.3 }),
+    loupeMeniscusFill,
+    loupeMeniscusLine,
+    nsEl("line", { x1: LOUPE.cx - 56, y1: 157, x2: LOUPE.cx + 56, y2: 157, stroke: "var(--accent-fault)", "stroke-width": 1.2, "stroke-dasharray": "3 2" })
+  );
+  for (let i = 0; i < 6; i += 1) {
+    const ty = 139 + i * 5.2;
+    const major = i % 2 === 0;
+    loupeScaleG.append(nsEl("line", { x1: LOUPE.cx - 46, y1: ty.toFixed(1), x2: LOUPE.cx - (major ? 30 : 37), y2: ty.toFixed(1), stroke: "var(--inst-ink)", "stroke-width": major ? 1.4 : 0.9 }));
+  }
   loupeG.append(
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.r, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.inner, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
-    nsText("MENISCUS LOUPE", { x: LOUPE.cx, y: 124, fill: "var(--inst-ink)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.85 }),
+    nsText("MENISCUS LOUPE", { x: LOUPE.cx, y: 122, fill: "var(--inst-ink)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.85 }),
+    loupeScaleG,
     loupeVal, loupeSub, loupeStr
   );
   boardSvg.append(loupeG);
@@ -317,7 +333,12 @@ export function mount(container, api) {
     const sig = d.faults.map((f) => f.code).join("|");
     if (sig && sig !== prevSig) api.playSound?.("fault");
     prevSig = sig;
+    const mY = 140 + (d.titrant_volume_ml % 1) * 18;
+    loupeMeniscusLine.setAttribute("d", `M ${LOUPE.cx - 46} ${mY.toFixed(1)} Q ${LOUPE.cx} ${(mY + 9).toFixed(1)} ${LOUPE.cx + 46} ${mY.toFixed(1)}`);
+    loupeMeniscusFill.setAttribute("y", (mY + 3).toFixed(1));
+    loupeMeniscusFill.setAttribute("height", Math.max(2, 169 - (mY + 3)).toFixed(1));
     burComp.render?.({ volume: d.titrant_volume_ml, capacity: 50, colored: false });
+    cBur.querySelectorAll("[data-loupe]").forEach((node) => node.removeAttribute?.("data-loupe"));
     flkComp.render?.({ fillLevel: Math.min(0.85, 0.35 + d.titrant_volume_ml / 90), swirl: 0.25 });
     pipComp.render?.({ volume: d.pipette_volume_ml, delivered: true });
     tel.get("v2").textContent = `${d.titrant_volume_ml.toFixed(1)} mL`;

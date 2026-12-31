@@ -625,20 +625,6 @@ export function mount(container, api) {
     nsEl("line", { x1: LOUPE.cx - 90, y1: 128, x2: LOUPE.cx + 90, y2: 128, stroke: "var(--inst-ink)", "stroke-width": 1.6 })
   );
   const loupeScaleTrack = nsEl("g");
-  for (let cm = 0; cm <= 100; cm += 1) {
-    const tx = cm * LOUPE_PX_PER_CM;
-    const major = cm % 5 === 0;
-    loupeScaleTrack.append(nsEl("line", {
-      x1: tx, y1: 128, x2: tx, y2: major ? 148 : 139,
-      stroke: "var(--inst-ink)", "stroke-width": major ? 1.8 : 1.0
-    }));
-    if (major) {
-      loupeScaleTrack.append(nsText(String(cm), {
-        x: tx, y: 164, fill: "var(--inst-ink)", "font-size": "12",
-        "font-family": "var(--font-mono)", "font-weight": "700", "text-anchor": "middle"
-      }));
-    }
-  }
   loupeViewportG.append(loupeScaleTrack);
   loupeG.append(loupeViewportG);
   // Fixed red hairline strictly inside tick band (y = 114..150) — clear of title (84), numerals (164), readout (190)
@@ -979,8 +965,26 @@ export function mount(container, api) {
 
   function updateLoupe(lengthCm) {
     const l = clamp(Number(lengthCm) || 0, 0, 100);
-    const shiftX = LOUPE.cx - l * LOUPE_PX_PER_CM;
-    loupeScaleTrack.setAttribute("transform", `translate(${shiftX.toFixed(2)}, 0)`);
+    const halfSpan = LOUPE.clip - 6;
+    const lo = Math.max(0, Math.floor(l - halfSpan / LOUPE_PX_PER_CM));
+    const hi = Math.min(100, Math.ceil(l + halfSpan / LOUPE_PX_PER_CM));
+    const nodes = [];
+    for (let cm = lo; cm <= hi; cm += 1) {
+      const tx = LOUPE.cx + (cm - l) * LOUPE_PX_PER_CM;
+      if (Math.abs(tx - LOUPE.cx) > halfSpan) continue;
+      const major = cm % 5 === 0;
+      nodes.push(nsEl("line", {
+        x1: tx.toFixed(2), y1: 128, x2: tx.toFixed(2), y2: major ? 148 : 139,
+        stroke: "var(--inst-ink)", "stroke-width": major ? 1.8 : 1.0
+      }));
+      if (major && Math.abs(tx - LOUPE.cx) <= halfSpan - 10) {
+        nodes.push(nsText(String(cm), {
+          x: tx.toFixed(2), y: 164, fill: "var(--inst-ink)", "font-size": "12",
+          "font-family": "var(--font-mono)", "font-weight": "700", "text-anchor": "middle"
+        }));
+      }
+    }
+    loupeScaleTrack.replaceChildren(...nodes);
     loupeReadout.textContent = `${l.toFixed(1)} cm`;
     loupeG.setAttribute("data-loupe-value", l.toFixed(1));
   }

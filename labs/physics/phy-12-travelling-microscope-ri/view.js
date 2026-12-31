@@ -197,6 +197,7 @@ export function mount(container, api) {
   const initial = api.getState();
   const initD = evaluate(initial);
   const microComp = mountTravellingMicroscope(cMicro, { magnification: 40, focus: initD.microscope_height_cm - 4.0 });
+  cMicro.querySelectorAll("[data-loupe]").forEach((node) => node.removeAttribute?.("data-loupe"));
   const slabComp = mountGlassSlab(cSlab, { thicknessCm: initD.slab_thickness_cm, refractiveIndex: 1.5, angleIncidenceDeg: 28 });
 
   // 960×560 SVG bench
@@ -254,9 +255,24 @@ export function mount(container, api) {
   const loupeTitle = nsText("EYEPIECE · R2", { x: LOUPE.cx, y: 122, fill: "var(--inst-ink)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": 1.0, opacity: 0.85 });
   const loupeVal = nsText("μ = 1.500", { x: LOUPE.cx, y: 262, fill: "var(--inst-ink)", "font-size": 16, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const loupeSub = nsText("h = 4.00 cm", { x: LOUPE.cx, y: 282, fill: "var(--inst-ink)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const loupeReticleG = nsEl("g", { opacity: 0.72 });
+  loupeReticleG.append(
+    nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: 54, fill: "none", stroke: "var(--inst-ink)", "stroke-width": 1.2 }),
+    nsEl("line", { x1: LOUPE.cx - 54, y1: LOUPE.cy, x2: LOUPE.cx + 54, y2: LOUPE.cy, stroke: "var(--inst-ink)", "stroke-width": 1 }),
+    nsEl("line", { x1: LOUPE.cx, y1: LOUPE.cy - 54, x2: LOUPE.cx, y2: LOUPE.cy + 54, stroke: "var(--inst-ink)", "stroke-width": 1 })
+  );
+  for (let i = -3; i <= 3; i += 1) {
+    if (i === 0) continue;
+    const d = i * 14;
+    loupeReticleG.append(
+      nsEl("line", { x1: LOUPE.cx + d, y1: LOUPE.cy - 4, x2: LOUPE.cx + d, y2: LOUPE.cy + 4, stroke: "var(--inst-ink)", "stroke-width": 1 }),
+      nsEl("line", { x1: LOUPE.cx - 4, y1: LOUPE.cy + d, x2: LOUPE.cx + 4, y2: LOUPE.cy + d, stroke: "var(--inst-ink)", "stroke-width": 1 })
+    );
+  }
   loupeG.append(
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.r, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.inner, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+    loupeReticleG,
     loupeTitle, loupeVal, loupeSub
   );
   boardSvg.append(loupeG);
@@ -505,6 +521,7 @@ export function mount(container, api) {
     prevSig = sig;
 
     microComp.render?.({ magnification: 40, focus: Number((d.microscope_height_cm - 4.0).toFixed(2)) });
+    cMicro.querySelectorAll("[data-loupe]").forEach((node) => node.removeAttribute?.("data-loupe"));
     slabComp.render?.({ thicknessCm: d.slab_thickness_cm, refractiveIndex: 1.5, angleIncidenceDeg: 28 });
 
     tel.get("r1").textContent = `${d.r1_cm.toFixed(2)} cm`;

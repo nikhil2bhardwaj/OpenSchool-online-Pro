@@ -234,12 +234,27 @@ export function mount(container, api) {
   const loupeG = nsEl("g", { "data-loupe": "true", "data-loupe-value": "-15.0" });
   const loupeVal = nsText("f = −15.0 cm", { x: LOUPE.cx, y: 140, fill: "var(--inst-ink)", "font-size": 18, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const loupeSub = nsText("u=−30 · v=−30", { x: LOUPE.cx, y: 168, fill: "var(--inst-ink)", "font-size": 12, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const loupeScaleG = nsEl("g", {});
+  loupeScaleG.append(
+    nsEl("line", { x1: LOUPE.cx - 68, y1: 196, x2: LOUPE.cx + 68, y2: 196, stroke: "var(--inst-ink)", "stroke-width": 1.4 }),
+    nsEl("path", { d: `M ${LOUPE.cx + 52} 178 Q ${LOUPE.cx + 64} 196 ${LOUPE.cx + 52} 214`, fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2.4 }),
+    nsEl("line", { x1: LOUPE.cx, y1: 184, x2: LOUPE.cx, y2: 208, stroke: "var(--accent-fault)", "stroke-width": 1.4 })
+  );
+  for (let i = -4; i <= 4; i += 1) {
+    const tx = LOUPE.cx + i * 14;
+    const major = i % 2 === 0;
+    loupeScaleG.append(nsEl("line", { x1: tx, y1: 196, x2: tx, y2: major ? 208 : 203, stroke: "var(--inst-ink)", "stroke-width": major ? 1.5 : 1 }));
+  }
+  loupeScaleG.append(
+    nsEl("circle", { cx: LOUPE.cx - 28, cy: 196, r: 3, fill: "var(--accent-amber)" }),
+    nsEl("circle", { cx: LOUPE.cx - 56, cy: 196, r: 3, fill: "var(--accent-primary)" })
+  );
   loupeG.append(
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.r, fill: "var(--bg-panel)", stroke: "var(--inst-bezel-light)", "stroke-width": 4 }),
     nsEl("circle", { cx: LOUPE.cx, cy: LOUPE.cy, r: LOUPE.inner, fill: "var(--inst-face)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
     nsText("FOCAL READOUT", { x: LOUPE.cx, y: 78, fill: "var(--inst-ink)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": 1.0, opacity: 0.85 }),
     nsText("×2.0 LOUPE", { x: LOUPE.cx, y: 94, fill: "var(--inst-ink)", "font-size": 8.5, "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.72 }),
-    loupeVal, loupeSub
+    loupeVal, loupeSub, loupeScaleG
   );
   boardSvg.append(loupeG);
 
