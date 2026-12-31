@@ -195,7 +195,7 @@
 - [x] `S3-04` Upgrade `instruments/biology/instruments.js` (3 existing): fix `CompoundMicroscope` scale-bar overlap (`268..288` vs `276`), replace ASCII `um`/`x` with `µm`/`×`, preserve explicit `overstained`/`bubble` flags on partial `render()`, stop `scope.replaceChildren()` inline-style reset, fix `SlidePrepTray` subtitle size (`20px` > `18px`), add drag-to-pan FOV. — commit: `feat(S3-04)` (OpenCode `a0442fb` + Antigravity review fix) | vision: approved (3/3 biology cards + `bio-12-onion-mitosis` verified clean)
 
 ### 3B. Build Missing 21 Registered Instruments & Verify Gallery
-- [ ] `S3-05` Electrical (2 missing): `DiodeTestRig`, `ACSonometer`.
+- [R] `S3-05` Electrical (2 missing): `DiodeTestRig`, `ACSonometer`. — appended `computeDiodeCurrentMa`, `mountDiodeTestRig`, `computeSonometerDerived`, `mountACSonometer` to `instruments/electrical/instruments.js` (960×560 SVG, forward/reverse diode bench + I–V plot, AC sonometer resonance at `2f` + HiDPI Canvas standing wave/lifecycle, drag+keyboard handles); added S3-05 tests in `qa/electrical_instruments.test.mjs`; `npm --prefix qa run verify` exit `0` (`364/364` core, `263/263` sims, smoke `failed_count: 0`).
 - [ ] `S3-06` Optics (8 missing): `ConcaveLens`, `ConcaveMirror`, `ConvexMirror`, `GlassPrism`, `GlassSlab`, `OpticalPin`, `Screen`, `SlitDiffractionRig`. *(Plus standalone `ConvexLens` from `S3-02` and `calculateLensImageDistance` support for concave `f < 0` in `instrument_math.js`.)*
 - [ ] `S3-07` Chemistry (5 missing): `pHStripComparator`, `DigitalBalance`, `ThermometerCalorimeter`, `ChromatographyJar`, `BeakerCrossRig`.
 - [ ] `S3-08` Biology (5 missing): `GanongPotometer`, `Respirometer`, `PetriDish`, `TestTubeBioAssay`, `PunnettSimCanvas`.
