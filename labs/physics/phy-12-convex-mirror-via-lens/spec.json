@@ -88,7 +88,7 @@
       { "type": "wait", "ms": 300 }
     ],
     "fault_state": [
-      { "type": "set_input", "selector": "[data-control=\"lensMirrorGapCm\"]", "value": 34 },
+      { "type": "set_input", "selector": "[data-control=\"lensMirrorGapCm\"]", "value": 40 },
       { "type": "wait", "ms": 400 }
     ]
   }

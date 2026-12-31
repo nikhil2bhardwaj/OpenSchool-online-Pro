@@ -52,6 +52,14 @@ test("faults trigger accurately for missing multiplier and miscalculated shunt, 
   assert.ok(shuntErr.faults.some((f) => f.code === "shunt_length_miscalculation"));
   assert.ok(!shuntErr.faults.some((f) => f.code === "missing_series_multiplier_burnout"));
 
+  // Regression: toggling missingMultiplierFault ON from ammeter mode switches to voltmeter mode
+  // so it always fires the real burnout fault instead of silently acting as a no-op.
+  const fromAmmeter = step({ modeIndex: 1, appliedV: 2.4 }, { type: "toggle", key: "missingMultiplierFault" });
+  assert.equal(fromAmmeter.modeIndex, 0);
+  assert.equal(fromAmmeter.missingMultiplierFault, 1);
+  assert.ok(evaluate(fromAmmeter).faults.some((f) => f.code === "missing_series_multiplier_burnout"));
+  assert.equal(evaluate(fromAmmeter).canLog, false);
+
   const cleared = step({ modeIndex: 0, missingMultiplierFault: 1, shuntFault: 1, seriesBoxOhm: 0 }, { type: "resetFaults" });
   assert.equal(cleared.missingMultiplierFault, 0);
   assert.equal(cleared.shuntFault, 0);

@@ -35,6 +35,24 @@ test("u=-45 cm gives v=+22.5 cm and m=-0.50; faults trigger and reset cleanly", 
   assert.equal(evaluate(sFixed).canLog, true);
 });
 
+test("signConventionFault at default u=30 cm guards u-v=0 (never Infinity or NaN)", () => {
+  const sDefaultFault = step(createInitialState(), { type: "toggle", key: "signConventionFault" });
+  const dDefaultFault = evaluate(sDefaultFault);
+  assert.equal(dDefaultFault.uCm, 30);
+  assert.equal(dDefaultFault.vCm, 30);
+  assert.equal(dDefaultFault.focalLengthCm, null);
+  assert.notEqual(dDefaultFault.focalLengthCm, Infinity);
+  assert.equal(Number.isNaN(dDefaultFault.focalLengthCm), false);
+  assert.ok(dDefaultFault.faults.some((f) => f.code === "sign_convention_error_positive_u"));
+  assert.equal(dDefaultFault.canLog, false);
+  assert.equal(captureReading(sDefaultFault), null);
+
+  const s25Fault = step(step(createInitialState(), { type: "set", key: "objectDistCm", value: 25 }), { type: "toggle", key: "signConventionFault" });
+  const d25Fault = evaluate(s25Fault);
+  assert.equal(d25Fault.focalLengthCm, -75);
+  assert.equal(Number.isFinite(d25Fault.focalLengthCm), true);
+});
+
 test("step(null) resets safely and invalid values snap/clamp symmetrically", () => {
   const r = step(null, { type: "reset" });
   assert.equal(r.objectDistCm, 30);

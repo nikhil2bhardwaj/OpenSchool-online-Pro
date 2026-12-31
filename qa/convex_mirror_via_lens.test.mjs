@@ -105,6 +105,19 @@ test("bench mounts 960x560 SVG, r=115 loupe, 5 companions, drag guard, clean des
   for (const c of [...ctx._fills, ...ctx._strokes]) assert.ok(!String(c).includes("var(--") && (c === "" || allowed.has(String(c))));
   h.api.dispatch({ type: "set", key: "lensMirrorGapCm", value: 34 }); ctx._strokeRects.length = 0; stepFrame(750);
   assert.ok(ctx._strokeRects.some((r) => r[4] === "#F43F5E"));
+  // Regression: spec fault_state gap must exceed active_state u=25 image distance (x_i=37.5 cm)
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const faultGap = spec.qa_script_actions.fault_state.find((a) => a.selector === '[data-control="lensMirrorGapCm"]')?.value;
+  const activeEval = simMod.evaluate({ objectDistCm: 25, lensMirrorGapCm: faultGap });
+  assert.ok(activeEval.faults.some((f) => f.code === "lens_mirror_gap_exceeds_image_distance"));
+  // Regression: I (lens) caption sits below the dashed marker (y > 290), clear of MIRROR (y=154)
+  const imgLabel = h.container.querySelectorAll("text").find((n) => n.textContent === "I (lens)");
+  assert.ok(imgLabel && Number(imgLabel.getAttribute("y")) > 290);
+  // Regression: photon dot tracks rayTop segment 1 strictly (y === AXIS_Y - 64 = 186) at start of cycle
+  h.api.dispatch({ type: "set", key: "lensMirrorGapCm", value: 10 });
+  ctx._arcs.length = 0; stepFrame(100);
+  const dotY = ctx._arcs[0][1];
+  assert.ok(Math.abs(dotY - 186) < 0.5, `Expected photon on horizontal ray y=186, got ${dotY}`);
   h.mounted.destroy();
   assert.equal(activeListenerCount, 0); assert.ok(roDisconnectCount > 0); assert.ok(rafCancelCount > 0);
 });

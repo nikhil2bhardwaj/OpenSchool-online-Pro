@@ -250,6 +250,8 @@
       { "type": "wait", "ms": 350 }
     ],
     "fault_state": [
+      { "type": "click", "selector": "[data-mode=\"0\"]" },
+      { "type": "wait", "ms": 150 },
       { "type": "click", "selector": "[data-control=\"missingMultiplierFault\"]" },
       { "type": "wait", "ms": 450 }
     ]

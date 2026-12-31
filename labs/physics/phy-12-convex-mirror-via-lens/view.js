@@ -197,7 +197,7 @@ export function mount(container, api) {
 
   const imgMarker = nsEl("line", { y1: AXIS_Y - 40, y2: AXIS_Y + 40, stroke: "var(--accent-success)", "stroke-width": 2.8, "stroke-dasharray": "4 3" });
   const imgTick = nsText("x_i", { y: 434, fill: "var(--accent-success)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
-  const imgCap = nsText("I (lens)", { y: AXIS_Y - 48, fill: "var(--accent-success)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const imgCap = nsText("I (lens)", { y: AXIS_Y + 54, fill: "var(--accent-success)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const rayTop = nsEl("polyline", { fill: "none", stroke: "var(--accent-amber)", "stroke-width": 2 });
   const rayExt = nsEl("line", { stroke: "var(--accent-success)", "stroke-width": 1.8, "stroke-dasharray": "4 3" });
   const rayAxis = nsEl("line", { stroke: "var(--accent-primary)", "stroke-width": 1.8, "stroke-dasharray": "4 3" });
@@ -273,10 +273,23 @@ export function mount(container, api) {
     const state = api.getState(); const d = evaluate(state); const t = (elapsed || 0) / 1000;
     const ox = Math.max(76, LENS_X - state.objectDistCm * 4.2);
     const mx = mirrorXFor(state.lensMirrorGapCm);
+    const ix = Math.min(656, LENS_X + d.xImageCm * PX_PER_CM);
+    const hitY = AXIS_Y - 64 + Math.min(54, ((mx - LENS_X) / Math.max(10, ix - LENS_X)) * 64);
     const amber = getCssVar("--accent-amber", ""); const faultCol = getCssVar("--accent-fault", "");
     const u = (t * 0.9) % 1;
-    const px = ox + (mx - ox) * u;
-    const py = AXIS_Y - 64 + (u > 0.55 ? ((u - 0.55) / 0.45) * 40 : 0);
+    // Track exact two-segment SVG rayTop polyline: (ox, AXIS_Y-64) -> (LENS_X, AXIS_Y-64) -> (mx, hitY)
+    const seg1 = Math.max(1, LENS_X - ox);
+    const seg2 = Math.hypot(mx - LENS_X, hitY - (AXIS_Y - 64));
+    const dist = u * (seg1 + seg2);
+    let px; let py;
+    if (dist <= seg1) {
+      px = ox + dist;
+      py = AXIS_Y - 64;
+    } else {
+      const f = seg2 > 1e-6 ? (dist - seg1) / seg2 : 0;
+      px = LENS_X + (mx - LENS_X) * f;
+      py = (AXIS_Y - 64) + (hitY - (AXIS_Y - 64)) * f;
+    }
     ctx.fillStyle = d.faults.length ? faultCol : amber; ctx.globalAlpha = 0.9;
     ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
     if (d.faults.some((f) => f.code === "lens_mirror_gap_exceeds_image_distance")) {

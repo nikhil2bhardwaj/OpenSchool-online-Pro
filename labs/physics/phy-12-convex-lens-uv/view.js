@@ -376,9 +376,10 @@ export function mount(container, api) {
     ray2.setAttribute("points", `${ox.toFixed(1)},${tipY.toFixed(1)} ${LENS_X},${AXIS_Y} ${ix.toFixed(1)},${iy2.toFixed(1)}`);
 
     const hasSignFault = d.faults.some((f) => f.code === "sign_convention_error_positive_u");
-    loupeVal.textContent = `f = ${d.focalLengthCm >= 0 ? "+" : ""}${d.focalLengthCm.toFixed(1)} cm`;
+    const hasFiniteF = d.focalLengthCm !== null && Number.isFinite(d.focalLengthCm);
+    loupeVal.textContent = hasFiniteF ? `f = ${d.focalLengthCm >= 0 ? "+" : ""}${d.focalLengthCm.toFixed(1)} cm` : "f = ∞ (error)";
     loupeSub.textContent = `u=${d.uCm.toFixed(0)} · v=+${d.vCm.toFixed(0)}`;
-    loupeG.setAttribute("data-loupe-value", d.focalLengthCm.toFixed(1));
+    loupeG.setAttribute("data-loupe-value", hasFiniteF ? d.focalLengthCm.toFixed(1) : "inf");
     cardVal.textContent = `v = +${d.vCm.toFixed(1)} cm`;
     cardVal.setAttribute("fill", hasSignFault ? "var(--accent-fault)" : "var(--accent-success)");
     cardSub.textContent = hasSignFault ? "SIGN ERROR · u > 0" : `REAL · INV · m = ${d.magnification.toFixed(2)}`;
@@ -402,9 +403,9 @@ export function mount(container, api) {
 
     tel.get("u").textContent = `${d.uCm >= 0 ? "+" : ""}${d.uCm.toFixed(1)} cm`;
     tel.get("v").textContent = `+${d.vCm.toFixed(1)} cm`;
-    tel.get("f").textContent = `${d.focalLengthCm >= 0 ? "+" : ""}${d.focalLengthCm.toFixed(2)} cm`;
+    tel.get("f").textContent = hasFiniteF ? `${d.focalLengthCm >= 0 ? "+" : ""}${d.focalLengthCm.toFixed(2)} cm` : "∞ (undef.)";
     tel.get("m").textContent = d.magnification.toFixed(2);
-    statusEl.textContent = hasSignFault ? "SIGN ERROR: u treated as positive" : `u=${d.uCm.toFixed(0)} · v=+${d.vCm.toFixed(1)} cm · f=+${d.focalLengthCm.toFixed(1)} cm`;
+    statusEl.textContent = hasSignFault ? "SIGN ERROR: u treated as positive" : `u=${d.uCm.toFixed(0)} · v=+${d.vCm.toFixed(1)} cm · f=${hasFiniteF ? `+${d.focalLengthCm.toFixed(1)}` : "∞"} cm`;
     renderFaults(d);
     advisoryHost.replaceChildren();
     for (const msg of [...(d.advisories || []), ...(d.logBlockReason && !d.canLog ? [d.logBlockReason] : [])]) advisoryHost.append(h("p", { class: "cvl-advisory", text: msg }));

@@ -102,14 +102,26 @@ export function step(state, action = {}) {
         return normalizeState(next);
       }
       if (key === "missingMultiplierFault" || key === "shuntFault") {
-        return normalizeState({ ...base, [key]: normalizeFlag(value, base[key]) });
+        const flag = normalizeFlag(value, base[key]);
+        const next = { ...base, [key]: flag };
+        // Switching on the voltmeter series-multiplier fault in ammeter mode activates voltmeter mode
+        // so the checkbox can never silently appear enabled as a no-op.
+        if (key === "missingMultiplierFault" && flag === 1 && next.modeIndex !== 0) {
+          next.modeIndex = 0;
+        }
+        return normalizeState(next);
       }
       return base;
     }
     case "toggle": {
       const { key } = action;
       if (key === "missingMultiplierFault" || key === "shuntFault") {
-        return normalizeState({ ...base, [key]: base[key] ? 0 : 1 });
+        const flag = base[key] ? 0 : 1;
+        const next = { ...base, [key]: flag };
+        if (key === "missingMultiplierFault" && flag === 1 && next.modeIndex !== 0) {
+          next.modeIndex = 0;
+        }
+        return normalizeState(next);
       }
       return base;
     }

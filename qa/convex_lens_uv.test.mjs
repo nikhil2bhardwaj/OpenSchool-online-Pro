@@ -105,6 +105,11 @@ test("bench mounts 960x560 SVG, r=115 loupe, 5 companions, drag guard, clean des
   for (const c of [...ctx._fills, ...ctx._strokes]) assert.ok(!String(c).includes("var(--") && (c === "" || allowed.has(String(c))));
   h.api.dispatch({ type: "toggle", key: "signConventionFault" }); ctx._strokeRects.length = 0; stepFrame(750);
   assert.ok(ctx._strokeRects.some((r) => r[4] === "#F43F5E"));
+  // Regression: default u=30 cm with signConventionFault must render finite/safe text, never Infinity/NaN
+  h.api.dispatch({ type: "set", key: "objectDistCm", value: 30 });
+  const loupeTexts = h.container.querySelector('[data-loupe="true"]').querySelectorAll("text").map((n) => n.textContent);
+  assert.ok(loupeTexts.some((t) => t.includes("f = ∞ (error)")));
+  assert.ok(!loupeTexts.some((t) => /Infinity|NaN/.test(t)));
   h.mounted.destroy();
   assert.equal(activeListenerCount, 0); assert.ok(roDisconnectCount > 0); assert.ok(rafCancelCount > 0);
 });

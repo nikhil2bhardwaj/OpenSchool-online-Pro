@@ -78,7 +78,8 @@ export function evaluate(rawState = {}) {
   // Reported quantities reflect student fault errors if active
   const uReportedCm = signError ? Math.abs(uTrueCm) : uTrueCm;
   const vReportedCm = Number(vTrueCm.toFixed(2));
-  const fCalcCm = (uReportedCm * vReportedCm) / (uReportedCm - vReportedCm);
+  const fDenom = uReportedCm - vReportedCm;
+  const fCalcCm = Math.abs(fDenom) > 1e-6 ? (uReportedCm * vReportedCm) / fDenom : null;
   const magnification = vTrueCm / uTrueCm;
   const invU = 1 / uReportedCm;
   const invV = 1 / vReportedCm;
@@ -123,7 +124,7 @@ export function evaluate(rawState = {}) {
     vTrueCm: vReportedCm,
     invU: Number(invU.toFixed(4)),
     invV: Number(invV.toFixed(4)),
-    focalLengthCm: Number(fCalcCm.toFixed(2)),
+    focalLengthCm: fCalcCm === null || !Number.isFinite(fCalcCm) ? null : Number(fCalcCm.toFixed(2)),
     trueFocalLengthCm: CONSTANTS.TRUE_F_CM,
     magnification: Number(magnification.toFixed(2)),
     effectiveOffsetCm: Number(effectiveOffsetCm.toFixed(1)),
