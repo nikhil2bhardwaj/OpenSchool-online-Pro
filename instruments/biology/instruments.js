@@ -1,4 +1,4 @@
-import { rect, circle, line, path, text, svgRoot, clamp, instrumentTitle } from "../instrument_utils.js";
+import { group, rect, circle, line, path, text, svgRoot, clamp, lerp, instrumentTitle } from "../instrument_utils.js";
 import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../core/canvas_utils.js";
 import { calculateMicroscopeReading, calculateOsmometerRise, clampNumber, finiteNumber } from "../instrument_math.js";
 
@@ -826,4 +826,685 @@ export function mountPotatoOsmometer(container, initialState = {}) {
   }
   render();
   return { element: host, render, resize() {}, destroy() { host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
+}
+
+// =========================================================================
+// S3-08: Missing Biology Instruments (5)
+// =========================================================================
+
+function bioCssVar(name, fallback = "") {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function bioSvgPoint(svg, clientX, clientY) {
+  if (!svg || typeof svg.getBoundingClientRect !== "function") return null;
+  const b = svg.getBoundingClientRect();
+  if (!b || !b.width || !b.height) return null;
+  return { x: ((clientX - b.left) / b.width) * 960, y: ((clientY - b.top) / b.height) * 560 };
+}
+
+function bioListenerBag() {
+  const entries = [];
+  return {
+    on(target, type, fn, opts) {
+      if (!target || typeof target.addEventListener !== "function") return;
+      target.addEventListener(type, fn, opts);
+      entries.push([target, type, fn, opts]);
+    },
+    clear() {
+      while (entries.length) {
+        const [t, ty, fn, opts] = entries.pop();
+        if (t && typeof t.removeEventListener === "function") t.removeEventListener(ty, fn, opts);
+      }
+    }
+  };
+}
+
+function bioDragController() {
+  let active = null;
+  const doc = typeof document !== "undefined" ? document : null;
+  const stop = (e) => {
+    if (!active) return;
+    const { target, onMove, onEnd, captureEl } = active;
+    active = null;
+    if (target && typeof target.removeEventListener === "function") {
+      target.removeEventListener("pointermove", onMove);
+      target.removeEventListener("pointerup", onEnd);
+      target.removeEventListener("pointercancel", onEnd);
+    }
+    try { captureEl?.releasePointerCapture?.(e?.pointerId); } catch { /* ignore */ }
+  };
+  return {
+    start({ handle, getSvg, onDrag, event }) {
+      stop();
+      const startPt = bioSvgPoint(getSvg(), event.clientX, event.clientY);
+      const target = doc && typeof doc.addEventListener === "function" ? doc : handle;
+      const onMove = (e) => {
+        if (!active) return;
+        const pt = bioSvgPoint(getSvg(), e.clientX, e.clientY);
+        if (pt && active.onDrag) active.onDrag(pt, e);
+      };
+      const onEnd = (e) => stop(e);
+      active = { target, onMove, onEnd, onDrag, captureEl: event.currentTarget || handle };
+      if (target && typeof target.addEventListener === "function") {
+        target.addEventListener("pointermove", onMove);
+        target.addEventListener("pointerup", onEnd);
+        target.addEventListener("pointercancel", onEnd);
+      }
+      try { active.captureEl?.setPointerCapture?.(event?.pointerId); } catch { /* ignore */ }
+      if (startPt && onDrag) onDrag(startPt, event);
+    },
+    destroy: stop
+  };
+}
+
+function bindBioSlider(bag, drag, handle, getSvg, { onDrag, onKeyStep, step = 1, coarseStep = step * 5 }) {
+  if (!handle) return;
+  bag.on(handle, "pointerdown", (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault?.();
+    drag.start({ handle, getSvg, onDrag, event: e });
+  });
+  bag.on(handle, "keydown", (e) => {
+    if (!onKeyStep) return;
+    const amt = e.shiftKey ? coarseStep : step;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault?.(); onKeyStep(amt); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault?.(); onKeyStep(-amt); }
+  });
+}
+
+export function mountGanongPotometer(container, initialState = {}) {
+  let state = { lightIntensity: 0.65, humidityPct: 45, timeMin: 10, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas potometer-canvas";
+  canvas.setAttribute("aria-label", "Ganong potometer air bubble movement");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+  container.append(host);
+
+  const bag = bioListenerBag();
+  const drag = bioDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const computeRate = () => {
+    const light = clampNumber(state.lightIntensity, 0, 1, 0.65);
+    const hum = clampNumber(state.humidityPct, 10, 95, 45);
+    return Math.max(0.2, 0.6 + light * 5.2 * (1 - hum / 120));
+  };
+
+  const drawCanvas = (target = canvas, rawW, rawH, elapsedMs = 0) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || target.clientWidth || 960);
+    const cssH = Math.max(70, rawH || target.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(target, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    const rate = computeRate();
+    const travel = ((state.timeMin * rate * 1.4) + ((elapsedMs || 0) / 1000) * rate * 1.8) % 340;
+    const bubbleX = 686 - travel;
+    const accent = bioCssVar("--accent-primary", "#38bdf8");
+    const face = bioCssVar("--inst-face", "#f0f4f8");
+    // Water shimmer inside capillary
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(306, 304, 412, 14);
+    // Air bubble
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.ellipse(bubbleX, 311, 10, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h, e) => drawCanvas(t, w, h, e), { animate: true });
+  const stopRO = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.lightIntensity = clampNumber(state.lightIntensity, 0, 1, 0.65);
+    state.humidityPct = clampNumber(state.humidityPct, 10, 95, 45);
+    state.timeMin = clampNumber(state.timeMin, 0, 60, 10);
+    const rate = computeRate();
+    state = { ...state, rateMmMin: rate };
+
+    const trackX1 = 310, trackX2 = 650, trackY = 474;
+    const knobX = lerp(trackX1, trackX2, state.lightIntensity);
+    const handleG = group({
+      "data-interactive-handle": "potometer-light",
+      tabindex: "0", role: "slider", "aria-label": "Light intensity",
+      "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(state.lightIntensity * 100)),
+      style: "cursor: ew-resize;"
+    }, [
+      rect(trackX1, trackY - 4, trackX2 - trackX1, 8, { rx: 4, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      line(trackX1, trackY, knobX, trackY, { stroke: "var(--accent-amber)", "stroke-width": 4, "stroke-linecap": "round" }),
+      circle(knobX, trackY, 11, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 })
+    ]);
+
+    const setLight = (v) => {
+      const clamped = Math.round(clampNumber(v, 0, 1, 0.65) * 20) / 20;
+      if (Math.abs(clamped - state.lightIntensity) < 1e-9) return;
+      render({ lightIntensity: clamped });
+    };
+    bindBioSlider(bag, drag, handleG, () => currentSvg, {
+      step: 0.05, coarseStep: 0.1,
+      onDrag(pt) { setLight((pt.x - trackX1) / (trackX2 - trackX1)); },
+      onKeyStep(d) { setLight(state.lightIntensity + d); }
+    });
+
+    const ticks = Array.from({ length: 11 }, (_, i) => {
+      const tx = 318 + i * 35;
+      return group({}, [
+        line(tx, 326, tx, 338, { stroke: "var(--text-secondary)", "stroke-width": 1.3 }),
+        text(String(i), tx, 354, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" })
+      ]);
+    });
+
+    const root = svgRoot("0 0 960 560", `Ganong potometer rate ${rate.toFixed(2)} mm/min`);
+    currentSvg = root;
+    root.append(
+      instrumentTitle("GANONG POTOMETER", "TRANSPIRATION RATE • AIR BUBBLE CAPILLARY"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`Rate = ${rate.toFixed(2)} mm/min   •   Light = ${Math.round(state.lightIntensity * 100)}%   •   Humidity = ${Math.round(state.humidityPct)}%`, 480, 96, {
+        fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Wooden support base & cradles
+      rect(140, 412, 680, 26, { rx: 8, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      rect(246, 326, 16, 86, { rx: 3, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 1.5 }),
+      rect(504, 320, 12, 92, { rx: 3, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 1.5 }),
+      // Leafy twig at left
+      rect(220, 250, 14, 72, { rx: 4, fill: "#6b4f35" }),
+      path("M 227 254 Q 178 214 198 184 Q 232 204 227 254 Z", { fill: "#22c55e", opacity: 0.85 }),
+      path("M 227 250 Q 272 204 256 176 Q 222 198 227 250 Z", { fill: "#16a34a", opacity: 0.9 }),
+      path("M 227 228 Q 204 182 227 154 Q 250 182 227 228 Z", { fill: "#4ade80", opacity: 0.88 }),
+      // Stoppered glass reservoir bulb + horizontal capillary + bent dip tip
+      rect(200, 300, 106, 26, { rx: 10, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2.4 }),
+      rect(304, 302, 416, 18, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      path("M 718 311 L 758 311 L 758 378", { fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 10, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      path("M 718 311 L 758 311 L 758 378", { fill: "none", stroke: "#38bdf8", "stroke-width": 4, opacity: 0.55, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      // Water beaker at right
+      rect(718, 286, 86, 126, { rx: 8, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2.4 }),
+      rect(722, 326, 78, 82, { rx: 4, fill: "#38bdf8", opacity: 0.35 }),
+      // Overhead water reservoir funnel
+      rect(448, 210, 44, 62, { rx: 10, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
+      line(470, 272, 470, 302, { stroke: "var(--inst-glass-stroke)", "stroke-width": 6 }),
+      ...ticks,
+      text("cm", 696, 354, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" }),
+      text("LIGHT", trackX1 - 14, trackY + 4, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      text(`${Math.round(state.lightIntensity * 100)}%`, trackX2 + 14, trackY + 4, { fill: "var(--accent-amber)", "font-size": 12, "font-family": MONO }),
+      handleG,
+      text("Drag light slider or use ←/→ to change transpiration rate", 480, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host, render, resize: () => lifecycle.resize(),
+    destroy() { disposed = true; drag.destroy(); bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountRespirometer(container, initialState = {}) {
+  let state = { timeMin: 25, kohPresent: true, germinating: true, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas respirometer-canvas";
+  canvas.setAttribute("aria-label", "Respirometer water level rise showing CO2 absorption");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+  container.append(host);
+
+  const bag = bioListenerBag();
+  const drag = bioDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const waterRisePx = () => (state.kohPresent && state.germinating ? clamp(state.timeMin * 2.0, 0, 110) : 0);
+
+  const drawCanvas = (target = canvas, rawW, rawH) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || target.clientWidth || 960);
+    const cssH = Math.max(70, rawH || target.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(target, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    const rise = waterRisePx();
+    const col = bioCssVar("--accent-primary", "#38bdf8");
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.72;
+    ctx.fillRect(622, 344 - rise, 10, rise + 28);
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h) => drawCanvas(t, w, h), { animate: false });
+  const stopRO = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.timeMin = clampNumber(state.timeMin, 0, 60, 25);
+    state.kohPresent = state.kohPresent !== false;
+    state.germinating = state.germinating !== false;
+    const rise = waterRisePx();
+    const deltaMm = rise * 0.4;
+    state = { ...state, waterRiseMm: deltaMm };
+
+    const trackX1 = 310, trackX2 = 650, trackY = 474;
+    const knobX = lerp(trackX1, trackX2, state.timeMin / 60);
+    const handleG = group({
+      "data-interactive-handle": "respirometer-time",
+      tabindex: "0", role: "slider", "aria-label": "Respiration elapsed time",
+      "aria-valuemin": "0", "aria-valuemax": "60", "aria-valuenow": String(Math.round(state.timeMin)),
+      style: "cursor: ew-resize;"
+    }, [
+      rect(trackX1, trackY - 4, trackX2 - trackX1, 8, { rx: 4, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      line(trackX1, trackY, knobX, trackY, { stroke: "var(--accent-primary)", "stroke-width": 4, "stroke-linecap": "round" }),
+      circle(knobX, trackY, 11, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 })
+    ]);
+
+    const setTime = (v) => {
+      const clamped = Math.round(clampNumber(v, 0, 60, 25));
+      if (clamped === state.timeMin) return;
+      render({ timeMin: clamped });
+    };
+    bindBioSlider(bag, drag, handleG, () => currentSvg, {
+      step: 1, coarseStep: 5,
+      onDrag(pt) { setTime(((pt.x - trackX1) / (trackX2 - trackX1)) * 60); },
+      onKeyStep(d) { setTime(state.timeMin + d); }
+    });
+
+    const seeds = Array.from({ length: 7 }, (_, i) => circle(266 + (i % 4) * 26 + (i > 3 ? 12 : 0), 382 - Math.floor(i / 4) * 14, 7, { fill: "#d97706", stroke: "#78350f", "stroke-width": 1.2 }));
+
+    const root = svgRoot("0 0 960 560", `Respirometer CO2 absorption water rise ${deltaMm.toFixed(1)} mm`);
+    currentSvg = root;
+    root.append(
+      instrumentTitle("RESPIROMETER (CO₂ RELEASE)", "GERMINATING SEEDS • KOH ABSORPTION"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`t = ${Math.round(state.timeMin)} min   •   Water rise Δh = ${deltaMm.toFixed(1)} mm   •   ${state.kohPresent ? "KOH ABSORBING CO₂" : "NO KOH"}`, 480, 96, {
+        fill: state.kohPresent ? "var(--accent-primary)" : "var(--accent-amber)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Conical flask
+      path("M 286 196 L 286 266 L 222 396 Q 214 410 238 410 L 390 410 Q 414 410 406 396 L 342 266 L 342 196 Z", { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3 }),
+      rect(278, 184, 72, 18, { rx: 4, fill: "var(--inst-wood)", stroke: "#9a7355" }),
+      // Germinating seeds
+      ...(state.germinating ? seeds : []),
+      // Hanging KOH ignition tube
+      state.kohPresent ? group({}, [
+        line(314, 202, 314, 248, { stroke: "var(--text-secondary)", "stroke-width": 1.2 }),
+        rect(300, 248, 28, 56, { rx: 6, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 1.8 }),
+        rect(303, 272, 22, 28, { rx: 4, fill: "#e2e8f0", opacity: 0.78 }),
+        text("KOH", 314, 322, { fill: "var(--text-secondary)", "font-size": 10, "font-family": MONO, "text-anchor": "middle" })
+      ]) : null,
+      // Bent delivery tube into water beaker
+      path("M 314 184 L 314 148 L 627 148 L 627 374", { fill: "none", stroke: "var(--inst-glass-stroke)", "stroke-width": 12, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      rect(570, 314, 126, 98, { rx: 8, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2.4 }),
+      rect(574, 344, 118, 64, { rx: 4, fill: "#38bdf8", opacity: 0.3 }),
+      line(642, 344 - rise, 668, 344 - rise, { stroke: "var(--accent-primary)", "stroke-width": 1.8 }),
+      text(`Δh = ${deltaMm.toFixed(1)} mm`, 676, 348 - rise, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
+      text("TIME", trackX1 - 14, trackY + 4, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      text(`${Math.round(state.timeMin)} min`, trackX2 + 14, trackY + 4, { fill: "var(--accent-primary)", "font-size": 12, "font-family": MONO }),
+      handleG,
+      text("Drag time slider or use ←/→ to observe CO₂ absorption", 480, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host, render, resize: () => lifecycle.resize(),
+    destroy() { disposed = true; drag.destroy(); bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function mountPetriDish(container, initialState = {}) {
+  let state = { mode: "pollen", elapsedMin: 30, count: 8, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  container.append(host);
+  const bag = bioListenerBag();
+  const drag = bioDragController();
+  let currentSvg = null;
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.mode = state.mode === "colonies" ? "colonies" : "pollen";
+    state.elapsedMin = clampNumber(state.elapsedMin, 0, 90, 30);
+    state.count = clampNumber(Math.round(finiteNumber(state.count, 8)), 1, 16, 8);
+    const growth = state.elapsedMin / 90;
+
+    const nodes = [];
+    for (let i = 0; i < state.count; i += 1) {
+      const ang = (i * 2.39996);
+      const rad = 18 + Math.sqrt((i + 1) / state.count) * 70;
+      const px = 480 + Math.cos(ang) * rad;
+      const py = 282 + Math.sin(ang) * rad;
+      if (state.mode === "pollen") {
+        const tubeLen = growth * 36;
+        nodes.push(group({}, [
+          circle(px, py, 9, { fill: "#eab308", stroke: "#854d0e", "stroke-width": 1.6 }),
+          tubeLen > 2 ? path(`M ${px + 7} ${py} Q ${px + 7 + tubeLen * 0.5} ${py - 10} ${px + 7 + tubeLen} ${py + 6}`, { fill: "none", stroke: "#fef08a", "stroke-width": 3, "stroke-linecap": "round" }) : null
+        ]));
+      } else {
+        nodes.push(circle(px, py, 6 + growth * 14, { fill: i % 2 ? "#4ade80" : "#fde047", opacity: 0.85, stroke: "var(--inst-bezel)", "stroke-width": 1.2 }));
+      }
+    }
+
+    const trackX1 = 310, trackX2 = 650, trackY = 474;
+    const knobX = lerp(trackX1, trackX2, growth);
+    const handleG = group({
+      "data-interactive-handle": "petri-time",
+      tabindex: "0", role: "slider", "aria-label": "Culture incubation time",
+      "aria-valuemin": "0", "aria-valuemax": "90", "aria-valuenow": String(Math.round(state.elapsedMin)),
+      style: "cursor: ew-resize;"
+    }, [
+      rect(trackX1, trackY - 4, trackX2 - trackX1, 8, { rx: 4, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      line(trackX1, trackY, knobX, trackY, { stroke: "var(--accent-success)", "stroke-width": 4, "stroke-linecap": "round" }),
+      circle(knobX, trackY, 11, { fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 })
+    ]);
+
+    const setTime = (v) => {
+      const next = Math.round(clampNumber(v, 0, 90, 30));
+      if (next === state.elapsedMin) return;
+      render({ elapsedMin: next });
+    };
+    bindBioSlider(bag, drag, handleG, () => currentSvg, {
+      step: 5, coarseStep: 15,
+      onDrag(pt) { setTime(((pt.x - trackX1) / (trackX2 - trackX1)) * 90); },
+      onKeyStep(d) { setTime(state.elapsedMin + d); }
+    });
+
+    const root = svgRoot("0 0 960 560", `Petri dish ${state.mode} mode at ${state.elapsedMin} minutes`);
+    currentSvg = root;
+    root.append(
+      instrumentTitle("PETRI DISH", state.mode === "pollen" ? "POLLEN GERMINATION • SUCROSE + BORIC ACID" : "CULTURE PLATE • COLONY GROWTH"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`Mode: ${state.mode.toUpperCase()}   •   t = ${Math.round(state.elapsedMin)} min   •   Specimens = ${state.count}`, 480, 96, {
+        fill: "var(--accent-success)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      circle(480, 282, 146, { fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 5 }),
+      circle(480, 282, 134, { fill: state.mode === "pollen" ? "#334155" : "#1e293b", opacity: 0.72 }),
+      ...nodes,
+      text("TIME", trackX1 - 14, trackY + 4, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      text(`${Math.round(state.elapsedMin)} min`, trackX2 + 14, trackY + 4, { fill: "var(--accent-success)", "font-size": 12, "font-family": MONO }),
+      handleG,
+      text("Drag time slider or use ←/→ to incubate culture", 480, 520, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return { element: host, render, resize() {}, destroy() { drag.destroy(); bag.clear(); host.remove(); }, getState: () => ({ ...state }) };
+}
+
+export function mountTestTubeBioAssay(container, initialState = {}) {
+  let state = {
+    starchPositive: true,
+    sugarPositive: true,
+    proteinPositive: false,
+    fatPositive: true,
+    ...initialState
+  };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  container.append(host);
+  const bag = bioListenerBag();
+
+  const assays = [
+    { key: "starchPositive", name: "Starch", reagent: "Iodine", posColor: "#1e1b4b", negColor: "#ca8a04", posLabel: "BLUE-BLACK (+)", negLabel: "AMBER (−)" },
+    { key: "sugarPositive", name: "Reducing Sugar", reagent: "Benedict", posColor: "#dc2626", negColor: "#0284c7", posLabel: "BRICK RED (+)", negLabel: "BLUE (−)" },
+    { key: "proteinPositive", name: "Protein", reagent: "Biuret", posColor: "#7e22ce", negColor: "#38bdf8", posLabel: "VIOLET (+)", negLabel: "LIGHT BLUE (−)" },
+    { key: "fatPositive", name: "Fat / Lipid", reagent: "Sudan III", posColor: "#ea580c", negColor: "#cbd5e1", posLabel: "RED-ORANGE (+)", negLabel: "CLEAR (−)" }
+  ];
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    const root = svgRoot("0 0 960 560", "Biochemical food tests: starch, sugar, protein, fat");
+
+    const tubes = assays.map((a, idx) => {
+      const tx = 210 + idx * 180;
+      const isPos = Boolean(state[a.key]);
+      const col = isPos ? a.posColor : a.negColor;
+      const tubeG = group({
+        "data-interactive-handle": idx === 0 ? "bioassay-positive" : `bioassay-toggle-${idx}`,
+        tabindex: "0", role: "switch", "aria-label": `Toggle ${a.name} test result`,
+        "aria-checked": String(isPos), style: "cursor: pointer;"
+      }, [
+        path(`M ${tx - 30} 150 L ${tx - 30} 366 A 30 30 0 0 0 ${tx + 30} 366 L ${tx + 30} 150`, { fill: "var(--inst-glass-fill)", stroke: isPos ? "var(--accent-primary)" : "var(--inst-glass-stroke)", "stroke-width": isPos ? 3.2 : 2.6 }),
+        path(`M ${tx - 26} 276 L ${tx - 26} 366 A 26 26 0 0 0 ${tx + 26} 366 L ${tx + 26} 276 Z`, { fill: col, opacity: 0.9 }),
+        rect(tx - 36, 138, 72, 16, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)" }),
+        text(a.name, tx, 434, { fill: "var(--text-primary)", "font-size": 13, "font-weight": 600, "text-anchor": "middle" }),
+        text(a.reagent, tx, 454, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+        text(isPos ? a.posLabel : a.negLabel, tx, 480, { fill: isPos ? "var(--accent-success)" : "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
+      ]);
+      const toggle = () => render({ [a.key]: !state[a.key] });
+      bag.on(tubeG, "click", toggle);
+      bag.on(tubeG, "keydown", (e) => {
+        if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault?.(); toggle();
+        }
+      });
+      return tubeG;
+    });
+
+    root.append(
+      instrumentTitle("BIOCHEMICAL FOOD TESTS", "BIOMOLECULES • STARCH • SUGAR • PROTEIN • FAT"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text("Click or press Space on any tube to toggle positive (+) vs negative (−) reaction", 480, 96, {
+        fill: "var(--accent-primary)", "font-size": 13, "font-family": MONO, "text-anchor": "middle"
+      }),
+      // Wooden rack shelves
+      rect(130, 326, 700, 18, { rx: 6, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      rect(130, 396, 700, 20, { rx: 6, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      ...tubes,
+      text("NCERT Class 11 Biomolecules • Colorimetric qualitative assays", 480, 524, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return { element: host, render, resize() {}, destroy() { bag.clear(); host.remove(); }, getState: () => ({ ...state }) };
+}
+
+export function mountPunnettSimCanvas(container, initialState = {}) {
+  let state = { mode: "dihybrid", ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas punnett-canvas";
+  canvas.setAttribute("aria-label", "Mendelian Punnett square grid and ratio chart");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+  container.append(host);
+
+  const bag = bioListenerBag();
+  let disposed = false;
+
+  const getData = () => {
+    if (state.mode === "monohybrid") {
+      return {
+        gametes: ["A", "a"],
+        ratioText: "Phenotype 3 : 1   •   Genotype 1 AA : 2 Aa : 1 aa",
+        counts: [{ label: "A_ (Dom)", n: 3, color: "#22c55e" }, { label: "aa (Rec)", n: 1, color: "#f59e0b" }],
+        cellColor: (g) => (g.includes("A") ? "#22c55e" : "#f59e0b")
+      };
+    }
+    return {
+      gametes: ["AB", "Ab", "aB", "ab"],
+      ratioText: "Phenotype 9 : 3 : 3 : 1   (Dihybrid AaBb × AaBb)",
+      counts: [
+        { label: "A_B_ (RY)", n: 9, color: "#22c55e" },
+        { label: "A_bb (RG)", n: 3, color: "#38bdf8" },
+        { label: "aaB_ (WY)", n: 3, color: "#f59e0b" },
+        { label: "aabb (WG)", n: 1, color: "#f43f5e" }
+      ],
+      cellColor: (g) => {
+        const A = g.includes("A"), B = g.includes("B");
+        if (A && B) return "#22c55e";
+        if (A && !B) return "#38bdf8";
+        if (!A && B) return "#f59e0b";
+        return "#f43f5e";
+      }
+    };
+  };
+
+  const combine = (g1, g2) => {
+    if (g1.length === 1) return [g1, g2].sort().join("");
+    const pairA = [g1[0], g2[0]].sort().join("");
+    const pairB = [g1[1], g2[1]].sort().join("");
+    return pairA + pairB;
+  };
+
+  const drawCanvas = (target = canvas, rawW, rawH) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || target.clientWidth || 960);
+    const cssH = Math.max(70, rawH || target.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(target, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    const d = getData();
+    const n = d.gametes.length;
+    const cell = n === 2 ? 120 : 64;
+    const gx = 160;
+    const gy = 178;
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        const geno = combine(d.gametes[r], d.gametes[c]);
+        ctx.fillStyle = d.cellColor(geno);
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(gx + c * cell + 2, gy + r * cell + 2, cell - 4, cell - 4);
+      }
+    }
+    // Distribution bar chart right side
+    const total = d.counts.reduce((s, x) => s + x.n, 0);
+    d.counts.forEach((item, i) => {
+      const by = 216 + i * 54;
+      const bw = (item.n / total) * 260;
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = item.color;
+      ctx.fillRect(540, by, bw, 26);
+    });
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (t, w, h) => drawCanvas(t, w, h), { animate: false });
+  const stopRO = observeCanvasResize(canvas, () => { if (!disposed) lifecycle.resize(); });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.mode = state.mode === "monohybrid" ? "monohybrid" : "dihybrid";
+    const d = getData();
+    const n = d.gametes.length;
+    const cell = n === 2 ? 120 : 64;
+    const gx = 160;
+    const gy = 178;
+
+    const labels = [];
+    for (let i = 0; i < n; i += 1) {
+      labels.push(text(d.gametes[i], gx + i * cell + cell / 2, gy - 14, { fill: "var(--accent-primary)", "font-size": 14, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }));
+      labels.push(text(d.gametes[i], gx - 20, gy + i * cell + cell / 2 + 5, { fill: "var(--accent-amber)", "font-size": 14, "font-weight": 700, "font-family": MONO, "text-anchor": "end" }));
+    }
+    const cells = [];
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        const geno = combine(d.gametes[r], d.gametes[c]);
+        cells.push(rect(gx + c * cell, gy + r * cell, cell, cell, { fill: "none", stroke: "var(--border-strong)", "stroke-width": 1.6 }));
+        cells.push(text(geno, gx + c * cell + cell / 2, gy + r * cell + cell / 2 + 5, { fill: "var(--text-primary)", "font-size": n === 2 ? 20 : 13, "font-weight": 600, "font-family": MONO, "text-anchor": "middle" }));
+      }
+    }
+    const barLabels = d.counts.map((item, i) => group({}, [
+      text(`${item.label}  (${item.n}/${n * n})`, 540, 208 + i * 54, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO })
+    ]));
+
+    const modeBtn = group({
+      "data-interactive-handle": "punnett-mode",
+      tabindex: "0", role: "switch", "aria-label": "Toggle monohybrid or dihybrid cross",
+      "aria-checked": String(state.mode === "dihybrid"), style: "cursor: pointer;"
+    }, [
+      rect(370, 480, 220, 36, { rx: 18, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+      text(state.mode === "dihybrid" ? "MODE: DIHYBRID (9:3:3:1)" : "MODE: MONOHYBRID (3:1)", 480, 503, {
+        fill: "var(--inst-ink)", "font-size": 12, "font-weight": 700, "font-family": MONO, "text-anchor": "middle"
+      })
+    ]);
+    const toggleMode = () => render({ mode: state.mode === "dihybrid" ? "monohybrid" : "dihybrid" });
+    bag.on(modeBtn, "click", toggleMode);
+    bag.on(modeBtn, "keydown", (e) => {
+      if (e.key === " " || e.key === "Enter" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault?.(); toggleMode();
+      }
+    });
+
+    const root = svgRoot("0 0 960 560", `Punnett square ${state.mode} simulation`);
+    root.append(
+      instrumentTitle("PUNNETT SQUARE SIMULATOR", "MENDELIAN INHERITANCE • SEGREGATION & INDEPENDENT ASSORTMENT"),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(d.ratioText, 480, 96, { fill: "var(--accent-primary)", "font-size": 14, "font-family": MONO, "text-anchor": "middle", class: "telemetry" }),
+      ...labels,
+      ...cells,
+      text("PHENOTYPE DISTRIBUTION", 540, 178, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO }),
+      ...barLabels,
+      modeBtn
+    );
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host, render, resize: () => lifecycle.resize(),
+    destroy() { disposed = true; bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },
+    getState: () => ({ ...state })
+  };
 }

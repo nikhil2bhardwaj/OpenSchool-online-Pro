@@ -303,3 +303,129 @@ test("S3-04 mountPotatoOsmometer liquid clamped and time handle responds", async
   assert.equal(o.getState().time, before + 1);
   o.destroy();
 });
+
+test("S3-08 all 5 new biology instruments mount 960x560 SVGs, handles, Canvas color hygiene, and clean destroy()", async () => {
+  const { makeNode, totalListeners } = createFakeDom();
+  // Spy on Canvas fillStyle/strokeStyle to ensure zero raw CSS var(--...) tokens
+  const origCreate = globalThis.document.createElement;
+  const rawVarHits = [];
+  globalThis.document.createElement = (tag) => {
+    const node = origCreate(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      const ctx = node.getContext();
+      let _fill = "", _stroke = "";
+      Object.defineProperty(ctx, "fillStyle", {
+        get: () => _fill,
+        set: (v) => { if (typeof v === "string" && v.includes("var(")) rawVarHits.push(`fill:${v}`); _fill = v; }
+      });
+      Object.defineProperty(ctx, "strokeStyle", {
+        get: () => _stroke,
+        set: (v) => { if (typeof v === "string" && v.includes("var(")) rawVarHits.push(`stroke:${v}`); _stroke = v; }
+      });
+    }
+    return node;
+  };
+  globalThis.__roDisconnects = 0;
+
+  const mod = await import("../instruments/biology/instruments.js");
+  const cases = [
+    ["mountGanongPotometer", { lightIntensity: 0.6, humidityPct: 40, timeMin: 10 }, true],
+    ["mountRespirometer", { timeMin: 20, kohPresent: true, germinating: true }, true],
+    ["mountPetriDish", { mode: "pollen", elapsedMin: 30, count: 8 }, false],
+    ["mountTestTubeBioAssay", { starchPositive: true, sugarPositive: false }, false],
+    ["mountPunnettSimCanvas", { mode: "dihybrid" }, true]
+  ];
+
+  for (const [name, init, hasCanvas] of cases) {
+    assert.equal(typeof mod[name], "function", `${name} must be exported`);
+    const container = makeNode("div");
+    const docBefore = document.listenerCount();
+    const roBefore = globalThis.__roDisconnects;
+    const inst = mod[name](container, init);
+    const svg = inst.element.querySelector("svg");
+    assert.ok(svg, `${name} must mount an SVG`);
+    assert.equal(svg.getAttribute("viewBox"), "0 0 960 560", `${name} must use 960x560 viewBox`);
+    const handles = inst.element.querySelectorAll("[data-interactive-handle]");
+    assert.ok(handles.length >= 1, `${name} must expose at least one interactive handle`);
+    assert.equal(handles[0].getAttribute("tabindex"), "0", `${name} handle must be keyboard focusable`);
+    inst.resize();
+    inst.destroy();
+    assert.equal(container.children.length, 0, `${name} destroy() must detach element`);
+    assert.equal(totalListeners(inst.element), 0, `${name} destroy() must clear element listeners`);
+    assert.equal(document.listenerCount(), docBefore, `${name} destroy() must clear document listeners`);
+    if (hasCanvas) {
+      assert.ok(globalThis.__roDisconnects > roBefore, `${name} destroy() must disconnect ResizeObserver`);
+    }
+  }
+  assert.deepEqual(rawVarHits, [], `Canvas must never receive raw var(--...): ${rawVarHits.join(", ")}`);
+  globalThis.document.createElement = origCreate;
+});
+
+test("S3-08 behavioral checks: potometer, respirometer, petri, bioassay, punnett", async () => {
+  const { makeNode, allText } = createFakeDom();
+  const {
+    mountGanongPotometer,
+    mountRespirometer,
+    mountPetriDish,
+    mountTestTubeBioAssay,
+    mountPunnettSimCanvas
+  } = await import("../instruments/biology/instruments.js");
+
+  // 1. Potometer rate increases with light and responds to keyboard
+  const c1 = makeNode("div");
+  const pot = mountGanongPotometer(c1, { lightIntensity: 0.2, humidityPct: 50, timeMin: 10 });
+  const lowRate = pot.getState().rateMmMin;
+  pot.render({ lightIntensity: 0.9 });
+  assert.ok(pot.getState().rateMmMin > lowRate, "higher light must increase transpiration rate");
+  const potHandle = pot.element.querySelector('[data-interactive-handle="potometer-light"]');
+  potHandle.dispatch("keydown", { key: "ArrowLeft" });
+  assert.ok(pot.getState().lightIntensity < 0.9, "ArrowLeft must decrease light intensity");
+  pot.destroy();
+
+  // 2. Respirometer water rise only occurs with KOH and germinating seeds
+  const c2 = makeNode("div");
+  const resp = mountRespirometer(c2, { timeMin: 30, kohPresent: true, germinating: true });
+  assert.ok(resp.getState().waterRiseMm > 0, "water must rise with KOH and germinating seeds");
+  resp.render({ kohPresent: false });
+  assert.equal(resp.getState().waterRiseMm, 0, "no KOH must produce zero CO2-absorption rise");
+  resp.render({ kohPresent: true, germinating: false });
+  assert.equal(resp.getState().waterRiseMm, 0, "dead/non-germinating seeds must produce zero rise");
+  resp.render({ germinating: true, timeMin: 10 });
+  const rHandle = resp.element.querySelector('[data-interactive-handle="respirometer-time"]');
+  rHandle.dispatch("keydown", { key: "ArrowRight" });
+  assert.equal(resp.getState().timeMin, 11);
+  resp.destroy();
+
+  // 3. Petri dish pollen & colonies modes + time slider
+  const c3 = makeNode("div");
+  const petri = mountPetriDish(c3, { mode: "pollen", elapsedMin: 30, count: 6 });
+  assert.ok(allText(petri.element).includes("POLLEN"), "pollen mode label expected");
+  petri.render({ mode: "colonies", elapsedMin: 60 });
+  assert.ok(allText(petri.element).includes("COLONIES"), "colonies mode label expected");
+  const pHandle = petri.element.querySelector('[data-interactive-handle="petri-time"]');
+  pHandle.dispatch("keydown", { key: "ArrowRight" });
+  assert.equal(petri.getState().elapsedMin, 65);
+  petri.destroy();
+
+  // 4. Test tube bioassay toggle via click & keyboard
+  const c4 = makeNode("div");
+  const assay = mountTestTubeBioAssay(c4, { starchPositive: true, sugarPositive: false });
+  const aHandle = assay.element.querySelector('[data-interactive-handle="bioassay-positive"]');
+  aHandle.dispatch("click", {});
+  assert.equal(assay.getState().starchPositive, false);
+  const aHandle2 = assay.element.querySelector('[data-interactive-handle="bioassay-positive"]');
+  aHandle2.dispatch("keydown", { key: " " });
+  assert.equal(assay.getState().starchPositive, true);
+  assay.destroy();
+
+  // 5. Punnett square monohybrid (3:1) and dihybrid (9:3:3:1)
+  const c5 = makeNode("div");
+  const pun = mountPunnettSimCanvas(c5, { mode: "dihybrid" });
+  assert.ok(allText(pun.element).includes("9 : 3 : 3 : 1"));
+  assert.ok(allText(pun.element).includes("AaBb"));
+  const punBtn = pun.element.querySelector('[data-interactive-handle="punnett-mode"]');
+  punBtn.dispatch("click", {});
+  assert.equal(pun.getState().mode, "monohybrid");
+  assert.ok(allText(pun.element).includes("3 : 1"));
+  pun.destroy();
+});
