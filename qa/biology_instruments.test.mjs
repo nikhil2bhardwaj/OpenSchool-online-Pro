@@ -217,11 +217,12 @@ test("S3-04 mountCompoundMicroscope UTF-8 units, scale bar clearance, explicit f
   assert.equal(beforeCanvas, afterCanvas, "canvas identity must stay identical across render()");
   m2.destroy();
 
-  // pan drag + keyboard
+  // pan drag + keyboard (handle must live inside 960x560 SVG, never on detached canvas)
   const c3 = makeNode("div");
   const m3 = mountCompoundMicroscope(c3, { eyepiece: 10, objective: 40, stageX: 0, stageY: 0 });
-  const handle = m3.element.querySelector('[data-interactive-handle="microscope-fov-pan"]');
-  assert.ok(handle, "canvas pan handle must exist");
+  assert.equal(m3.element.querySelector("canvas").getAttribute("data-interactive-handle"), null, "canvas must not hold data-interactive-handle");
+  const handle = m3.element.querySelector('[data-interactive-handle="microscope-stage-knob"]');
+  assert.ok(handle, "SVG stage knob pan handle must exist");
   // stray hover pointermove ignored
   document.dispatch("pointermove", { clientX: 100, clientY: 200, pointerId: 1 });
   assert.equal(m3.getState().stageX, 0);

@@ -6,7 +6,7 @@
 .gallery-meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .gallery-meta span, .kit-badge { border: 1px solid var(--border-strong); border-radius: 999px; padding: 5px 10px; color: var(--text-secondary); font: 11px var(--font-mono); white-space: nowrap; }
 .gallery-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
-.instrument-index { position: sticky; top: 16px; display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); }
+.instrument-index { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; display: grid; gap: 4px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-panel); }
 .instrument-index h2 { margin: 4px 8px 8px; font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .08em; }
 .instrument-index a { display: block; padding: 9px 10px; border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: 13px; }
 .instrument-index a:hover, .instrument-index a:focus-visible { background: var(--bg-panel-elevated); color: var(--accent-primary); }

@@ -3,7 +3,7 @@ import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "..
 import { calculateMicroscopeReading, calculateOsmometerRise, clampNumber, finiteNumber } from "../instrument_math.js";
 
 const MONO = "var(--font-mono)";
-const MICROSCOPE_CANVAS_STYLE = "display:block;width:100%;max-width:420px;height:300px;margin:10px auto 0;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-bench)";
+const MICROSCOPE_CANVAS_STYLE = "position:absolute;left:53%;top:11%;width:44%;height:78%;display:block;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-bench)";
 
 function microscopeSvg(state) {
   const eyepiece = Math.round(clampNumber(state.eyepiece, 1, 20, 10));
@@ -11,8 +11,12 @@ function microscopeSvg(state) {
   const stageX = clampNumber(state.stageX, -10, 10, 0);
   const stageY = clampNumber(state.stageY, -10, 10, 0);
   const root = svgRoot("0 0 960 560", `Compound microscope, total magnification ${eyepiece * objective} times`);
+  const scopeG = group({ transform: "translate(-12 68) scale(0.72)" });
   root.append(
-    instrumentTitle("COMPOUND MICROSCOPE", null),
+    instrumentTitle("COMPOUND MICROSCOPE", "OPTICAL ASSEMBLY & EYEPIECE FOV"),
+    scopeG
+  );
+  scopeG.append(
     rect(150, 404, 300, 64, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 3 }),
     rect(172, 452, 256, 14, { rx: 7, fill: "var(--inst-bezel-light)", opacity: 0.28 }),
     circle(188, 468, 13, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
@@ -67,7 +71,7 @@ function microscopeSvg(state) {
     circle(235, 305, 14, { fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 2 }),
     circle(235, 305, 5, { fill: "var(--inst-bezel)" })
   );
-  root.append(knobHandle);
+  scopeG.append(knobHandle);
   return root;
 }
 
@@ -353,15 +357,16 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ...initialState
   };
   const host = document.createElement("div");
+  host.className = "instrument-mount";
   const scope = document.createElement("div");
+  scope.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
   const svgHost = document.createElement("div");
+  svgHost.style.cssText = "position:absolute;inset:0;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas microscope-canvas";
-  canvas.setAttribute("aria-label", "Circular microscope field of view with adjustable focus");
   canvas.setAttribute("tabindex", "0");
-  canvas.setAttribute("role", "application");
-  canvas.setAttribute("data-interactive-handle", "microscope-fov-pan");
-  canvas.setAttribute("aria-label", "Microscope field of view pan");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Circular microscope field of view with adjustable focus");
   canvas.style.cssText = MICROSCOPE_CANVAS_STYLE + ";pointer-events:auto;touch-action:none;";
   scope.append(svgHost, canvas);
   host.append(scope);
@@ -519,12 +524,16 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.fillStyle = "rgba(17,23,32,.96)";
     ctx.fillRect(0, height - 24, width, 24);
     ctx.fillStyle = "#A9B8CC";
-    ctx.font = "12px ui-monospace, monospace";
+    const statusFontPx = width < 220 ? 9 : width < 320 ? 10 : 12;
+    ctx.font = `${statusFontPx}px ui-monospace, monospace`;
     ctx.textAlign = "center";
     const specimenLabel = isMitosis
-      ? (state.cracked ? "SLIDE CRACKED" : state.bubble ? "AIR BUBBLE ARTEFACT" : state.overstained ? "OVERSTAINED" : "ONION ROOT TIP - MITOSIS")
-      : "ONION EPIDERMIS";
-    ctx.fillText(`FOCUS ${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`, width / 2, height - 7);
+      ? (state.cracked ? "CRACKED" : state.bubble ? "AIR BUBBLE" : state.overstained ? "OVERSTAINED" : (width < 220 ? "MITOSIS" : "ONION MITOSIS"))
+      : (width < 220 ? "ONION" : "ONION EPIDERMIS");
+    const statusText = width < 220
+      ? `${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`
+      : `FOCUS ${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`;
+    ctx.fillText(statusText, width / 2, height - 7);
     needsDraw = false;
   }
 

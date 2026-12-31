@@ -199,7 +199,7 @@
 - [x] `S3-06` Optics (8 missing): `ConcaveLens`, `ConcaveMirror`, `ConvexMirror`, `GlassPrism`, `GlassSlab`, `OpticalPin`, `Screen`, `SlitDiffractionRig`. *(Plus standalone `ConvexLens` from `S3-02` and `calculateLensImageDistance` support for concave `f < 0` in `instrument_math.js`.)* — commit: `feat(S3-06b)` (`S3-06a` `878406b` + `S3-06b` Antigravity) | vision: approved (12/12 optics state PNGs verified clean)
 - [x] `S3-07` Chemistry (5 missing): `pHStripComparator`, `DigitalBalance`, `ThermometerCalorimeter`, `ChromatographyJar`, `BeakerCrossRig`. — commit: `feat(S3-07)` (Antigravity) | vision: approved (5/5 chemistry PNGs verified clean)
 - [x] `S3-08` Biology (5 missing): `GanongPotometer`, `Respirometer`, `PetriDish`, `TestTubeBioAssay`, `PunnettSimCanvas`. — commit: `feat(S3-08)` (Antigravity) | vision: approved (6/6 biology PNGs verified clean: potometer, respirometer, petri, bioassay, punnett dihybrid/monohybrid)
-- [ ] `S3-09` Update `instruments/gallery.html` + `gallery.js` (include `../core/app.css`, remove static `innerHTML` L637, showcase **all 55** registered instruments with `960×560` uniformity), pass `npm --prefix qa run verify` + Vision Rubric **`>= 9.0/10`** (`instrument-gallery`).
+- [x] `S3-09` Update `instruments/gallery.html` + `gallery.js` (include `../core/app.css`, remove static `innerHTML` L637, showcase **all 55** registered instruments with `960×560` uniformity), pass `npm --prefix qa run verify` + Vision Rubric **`>= 9.0/10`** (`instrument-gallery`). — commit: `feat(S3-09)` (Antigravity) | vision: **9.26/10** (zero critical defects; `check_upgrade_standard --gallery` passed, 55/55 cards `960×560`, Sprint 1 mechanics P2 items resolved)
 
 ---
 

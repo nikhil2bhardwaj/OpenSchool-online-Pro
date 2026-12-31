@@ -307,6 +307,10 @@ function makeMount(defaults, renderSvg, options = {}) {
 
     function render(patch = {}) {
       if (patch && typeof patch === "object") state = { ...state, ...patch };
+      const hadHandleFocus = typeof document !== "undefined" && document.activeElement &&
+        typeof document.activeElement.hasAttribute === "function" &&
+        document.activeElement.hasAttribute("data-interactive-handle") &&
+        typeof host.contains === "function" && host.contains(document.activeElement);
       for (const c of handleCleanups) { try { c(); } catch {} }
       handleCleanups = [];
 
@@ -334,6 +338,9 @@ function makeMount(defaults, renderSvg, options = {}) {
       if (loupeG) baseSvg.append(loupeG);
 
       svgHost.replaceChildren(baseSvg);
+      if (hadHandleFocus && handles[0] && typeof handles[0].focus === "function") {
+        try { handles[0].focus(); } catch {}
+      }
       if (canvasLifecycle) canvasLifecycle.resize();
       return { ...state };
     }
@@ -655,9 +662,9 @@ export function mountDigitalStopwatch(container, initialState = {}) {
       try { crownEl.setAttribute("aria-valuenow", String(state.timeS)); crownEl.setAttribute("aria-valuetext", formatTime(state.timeS)); } catch {}
     }
 
-    const cx = 360, cy = 210, r = 52;
+    const cx = 204, cy = 210, r = 56;
     // graduation ticks
-    ctx.strokeStyle = getCssVar("--inst-ink", "");
+    ctx.strokeStyle = getCssVar("--text-secondary", "#cbd5e1");
     ctx.lineWidth = 1;
     for (let i = 0; i < 60; i += 1) {
       const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
@@ -790,6 +797,13 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     });
     root.append(
       instrumentTitle("DIGITAL STOPWATCH", "0.01 s RESOLUTION"),
+      // Analog chronometer dial cleanly left of LCD bezel (no overlap with x=320 border)
+      circle(204, 210, 68, { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2.5 }),
+      circle(204, 210, 58, { fill: "var(--bg-app)", stroke: "var(--border-subtle)", "stroke-width": 1.5 }),
+      text("60", 204, 162, { fill: "var(--text-secondary)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }),
+      text("30", 204, 263, { fill: "var(--text-secondary)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }),
+      text("15", 256, 213, { fill: "var(--text-secondary)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }),
+      text("45", 152, 213, { fill: "var(--text-secondary)", "font-size": 9, "font-family": MONO, "text-anchor": "middle" }),
       rect(300, 150, 360, 120, { rx: 16, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       rect(320, 170, 320, 80, { rx: 8, fill: "var(--bg-app)", stroke: "var(--accent-primary)", "stroke-width": 2 }),
       (() => { const t = text(`${String(mm).padStart(2, "0")}:${ss.padStart(5, "0")}`, 480, 225, { fill: "var(--accent-primary)", "font-size": 44, "font-family": MONO, "text-anchor": "middle", "font-weight": 700 }); lcdEl = t; return t; })(),
@@ -1160,11 +1174,12 @@ export const mountArchimedesRig = makeMount(
       instrumentTitle("ARCHIMEDES BUOYANCY RIG", "F_b = W_air \u2212 W_liquid"),
       rect(cx - 120, cy - 60, 240, 160, { rx: 12, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2 }),
       line(cx - 100, cy, cx + 100, cy, { stroke: "var(--accent-negative)", "stroke-width": 1, "stroke-dasharray": "4 3" }),
-      circle(cx, cy + 40, 18, { fill: "var(--inst-brass)", stroke: "var(--inst-wood)", "stroke-width": 1 }),      text(`W_air = ${(state.weightAirN || 0).toFixed(1)} N`, cx, cy - 90, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      circle(cx, cy + 40, 18, { fill: "var(--inst-brass)", stroke: "var(--inst-wood)", "stroke-width": 1 }),
+      text(`W_air = ${(state.weightAirN || 0).toFixed(1)} N`, cx, cy - 90, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       text(`W_liq = ${(state.weightWaterN || 0).toFixed(1)} N`, cx, cy - 70, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      text(`F_b = ${buoyant.toFixed(2)} N`, cx, cy + 100, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
-      state.touchingBottom ? text("TOUCHING BOTTOM (FAULT)", cx, cy + 130, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
-      state.spoutNotPrimed ? text("SPOUT NOT PRIMED", cx, cy + 148, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      text(`F_b = ${buoyant.toFixed(2)} N`, cx, cy + 124, { fill: "var(--accent-primary)", "font-size": 16, "font-family": MONO, "text-anchor": "middle" }),
+      state.touchingBottom ? text("TOUCHING BOTTOM (FAULT)", cx, cy + 148, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
+      state.spoutNotPrimed ? text("SPOUT NOT PRIMED", cx, cy + 168, { fill: "var(--accent-fault)", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }) : null,
       (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + 40})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
     );
     return root;
@@ -1181,20 +1196,20 @@ export const mountArchimedesRig = makeMount(
     canvas: true,
     canvasLabel: "Archimedes buoyancy canvas",
     drawCanvas: (ctx, w, h, state) => {
-      const cx = 480;
+      const cx = 480, cy = 200;
       ctx.save();
-      ctx.globalAlpha = 0.08;
-      ctx.fillStyle = getCssVar("--inst-glass-fill", "");
-      ctx.fillRect(cx - 60, 200, 120, 280);
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = getCssVar("--accent-primary", "#38bdf8");
+      ctx.fillRect(cx - 116, cy, 232, 96);
       ctx.restore();
       ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
-      ctx.strokeRect(cx - 60, 200, 120, 280);
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "#94a3b8");
+      ctx.strokeRect(cx - 116, cy, 232, 96);
       ctx.restore();
-      ctx.fillStyle = getCssVar("--inst-brass", "");
+      ctx.fillStyle = getCssVar("--inst-brass", "#d4a34a");
       ctx.beginPath();
-      ctx.arc(cx, 300, 12, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 40, 14, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -1324,18 +1339,18 @@ export const mountTravellingMicroscope = makeMount(
       text(`Mag: ${state.magnification}\u00d7`, cx, cy - 10, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
       line(cx, cy + 60, cx, cy + 160, { stroke: "var(--accent-primary)", "stroke-width": 1 }),
       text(`Focus: ${(state.focus || 0).toFixed(2)} mm`, cx, cy + 180, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
-      (() => { const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + (state.focus||0)*8})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
+      (() => { const fy = clamp(state.focus || 0, -10, 10) * 6; const g = document.createElementNS(SVG_NS, "g"); g.setAttribute("data-interactive-handle", ""); g.setAttribute("transform", `translate(${cx},${cy + fy})`); const h = document.createElementNS(SVG_NS, "rect"); h.setAttribute("x","-7"); h.setAttribute("y","-7"); h.setAttribute("width","14"); h.setAttribute("height","14"); h.setAttribute("rx","3"); h.setAttribute("fill","var(--inst-brass)"); h.setAttribute("stroke","var(--inst-bezel)"); h.setAttribute("stroke-width","2"); g.append(h); return g; })()
     );
     return root;
   },
   {
     valueKey: "focus",
-    min: -10,
-    max: 10,
+    min: -50,
+    max: 50,
     step: 0.1,
     handleLabel: "Adjust fine focus",
     handleAxis: "vertical",
-    handlePosition: (s) => [480, 200 + (s.focus || 0) * 8],
+    handlePosition: (s) => [480, 200 + clamp(s.focus || 0, -10, 10) * 6],
     loupe: true,
     loupeKind: "capillary",
     loupeRadius: 110,

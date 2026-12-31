@@ -4,9 +4,13 @@ import { mountGrapher } from "../core/grapher.js";
 import {
   mountAnalogAmmeter, mountAnalogVoltmeter, mountCenterZeroGalvanometer,
   mountSlidingRheostat, mountResistanceBox, mountWireRouter, mountMeterBridge,
-  mountBatteryEliminator, mountPlugKey
+  mountBatteryEliminator, mountPlugKey, mountDiodeTestRig, mountACSonometer
 } from "./electrical/instruments.js";
-import { mountOpticalBench, mountRayTracer2D } from "./optics/instruments.js";
+import {
+  mountOpticalBench, mountRayTracer2D, mountConvexLens, mountConcaveLens,
+  mountConcaveMirror, mountConvexMirror, mountGlassPrism, mountGlassSlab,
+  mountOpticalPin, mountScreen, mountSlitDiffractionRig
+} from "./optics/instruments.js";
 import {
   mountVernierCaliper, mountScrewGauge, mountSpherometer, mountSimplePendulum,
   mountDigitalStopwatch, mountHelicalSpring, mountCapillaryTubeRig,
@@ -16,10 +20,14 @@ import {
 } from "./mechanics/instruments.js";
 import {
   mountGraduatedBurette, mountConicalFlask, mountVolumetricPipette,
-  mountBunsenBurner, mountTestTubeRack, mountDropperBottle
+  mountBunsenBurner, mountTestTubeRack, mountDropperBottle,
+  mountpHStripComparator, mountDigitalBalance, mountThermometerCalorimeter,
+  mountChromatographyJar, mountBeakerCrossRig
 } from "./chemistry/instruments.js";
 import {
-  mountCompoundMicroscope, mountSlidePrepTray, mountPotatoOsmometer
+  mountCompoundMicroscope, mountSlidePrepTray, mountPotatoOsmometer,
+  mountGanongPotometer, mountRespirometer, mountPetriDish,
+  mountTestTubeBioAssay, mountPunnettSimCanvas
 } from "./biology/instruments.js";
 
 const definitions = [
@@ -103,6 +111,26 @@ const definitions = [
     note: "One-way tapping key; lifting the plug breaks the circuit completely."
   },
   {
+    id: "diode-test-rig", group: "Physics · Electrical", name: "P–N Junction Diode Test Rig", mount: mountDiodeTestRig,
+    initial: { biasMode: "forward", voltageV: 0.72, kneeVoltageV: 0.7 },
+    controls: [
+      { key: "biasMode", label: "Bias mode", type: "select", options: [["forward", "Forward bias"], ["reverse", "Reverse bias"]] },
+      { key: "voltageV", label: "Applied voltage", min: 0, max: 1.5, step: 0.02, unit: "V" }
+    ],
+    note: "Plots live I–V characteristics with depletion-layer width and breakdown knee."
+  },
+  {
+    id: "ac-sonometer", group: "Physics · Electrical", name: "AC Sonometer", mount: mountACSonometer,
+    initial: { frequencyHz: 50, bridgeDistanceCm: 47.4, tensionN: 18, linearMassKgM: 0.002, magnetPresent: true },
+    controls: [
+      { key: "frequencyHz", label: "AC frequency", min: 30, max: 100, step: 1, unit: "Hz" },
+      { key: "bridgeDistanceCm", label: "Bridge distance l", min: 10, max: 85, step: 0.5, unit: "cm" },
+      { key: "tensionN", label: "Tension T", min: 5, max: 40, step: 1, unit: "N" },
+      { key: "magnetPresent", label: "Horseshoe magnet present", type: "checkbox" }
+    ],
+    note: "Resonates at 2f with HiDPI Canvas standing wave and flying paper rider."
+  },
+  {
     id: "optical-bench", group: "Physics · Optics", name: "Optical Bench & Convex Lens", mount: mountOpticalBench,
     initial: { objectDistance: 30, focalLength: 15 },
     controls: [
@@ -119,6 +147,93 @@ const definitions = [
       { key: "refractiveIndex", label: "Refractive index n₂", min: 1, max: 3, step: 0.01 }
     ],
     note: "Snell’s law determines the refracted ray; the normal is dash-dot."
+  },
+  {
+    id: "convex-lens", group: "Physics · Optics", name: "Convex Lens", mount: mountConvexLens,
+    initial: { focalLength: 15, objectDistance: 30, objectHeight: 4, showRays: true, showFocalMarkers: true },
+    controls: [
+      { key: "focalLength", label: "Focal length f", min: 5, max: 30, step: 0.5, unit: "cm" },
+      { key: "objectDistance", label: "Object distance |u|", min: 5, max: 50, step: 0.5, unit: "cm" },
+      { key: "showRays", label: "Show principal rays", type: "checkbox" }
+    ],
+    note: "Three principal rays follow New Cartesian sign convention (1/v − 1/u = 1/f)."
+  },
+  {
+    id: "concave-lens", group: "Physics · Optics", name: "Concave Lens", mount: mountConcaveLens,
+    initial: { focalLength: -15, objectDistance: 30, objectHeight: 4, showRays: true },
+    controls: [
+      { key: "focalLength", label: "Focal length f", min: -30, max: -5, step: 0.5, unit: "cm" },
+      { key: "objectDistance", label: "Object distance |u|", min: 5, max: 50, step: 0.5, unit: "cm" }
+    ],
+    note: "Always forms a virtual, erect, diminished image on the object side."
+  },
+  {
+    id: "concave-mirror", group: "Physics · Optics", name: "Concave Mirror", mount: mountConcaveMirror,
+    initial: { focalLength: -15, objectDistance: 30, objectHeight: 4, showRays: true },
+    controls: [
+      { key: "focalLength", label: "Focal length f", min: -30, max: -5, step: 0.5, unit: "cm" },
+      { key: "objectDistance", label: "Object distance |u|", min: 5, max: 50, step: 0.5, unit: "cm" }
+    ],
+    note: "Mirror formula 1/v + 1/u = 1/f with solid real and dashed virtual rays."
+  },
+  {
+    id: "convex-mirror", group: "Physics · Optics", name: "Convex Mirror", mount: mountConvexMirror,
+    initial: { focalLength: 15, objectDistance: 30, objectHeight: 4, showRays: true },
+    controls: [
+      { key: "focalLength", label: "Focal length f", min: 5, max: 30, step: 0.5, unit: "cm" },
+      { key: "objectDistance", label: "Object distance |u|", min: 5, max: 50, step: 0.5, unit: "cm" }
+    ],
+    note: "Diverging mirror forming a virtual, erect, diminished image behind the pole."
+  },
+  {
+    id: "glass-prism", group: "Physics · Optics", name: "Glass Prism", mount: mountGlassPrism,
+    initial: { prismAngleDeg: 60, refractiveIndex: 1.5, angleIncidenceDeg: 45, dispersion: true },
+    controls: [
+      { key: "angleIncidenceDeg", label: "Angle of incidence i", min: 15, max: 80, step: 1, unit: "°" },
+      { key: "refractiveIndex", label: "Refractive index n", min: 1.3, max: 1.8, step: 0.01 },
+      { key: "dispersion", label: "White-light dispersion", type: "checkbox" }
+    ],
+    note: "Models Snell refraction, minimum deviation, TIR, and ROYGBV dispersion."
+  },
+  {
+    id: "glass-slab", group: "Physics · Optics", name: "Glass Slab", mount: mountGlassSlab,
+    initial: { thicknessCm: 6, refractiveIndex: 1.5, angleIncidenceDeg: 40 },
+    controls: [
+      { key: "thicknessCm", label: "Slab thickness t", min: 2, max: 12, step: 0.5, unit: "cm" },
+      { key: "angleIncidenceDeg", label: "Angle of incidence i", min: 0, max: 80, step: 1, unit: "°" },
+      { key: "refractiveIndex", label: "Refractive index n", min: 1.2, max: 2.0, step: 0.01 }
+    ],
+    note: "Emergent ray stays parallel to the incident ray with lateral shift d."
+  },
+  {
+    id: "optical-pin", group: "Physics · Optics", name: "Optical Pin", mount: mountOpticalPin,
+    initial: { positionCm: -25, heightCm: 8, isImagePin: false, parallaxOffsetPx: 0 },
+    controls: [
+      { key: "positionCm", label: "Position", min: -45, max: 45, step: 0.5, unit: "cm" },
+      { key: "parallaxOffsetPx", label: "Parallax error", min: -30, max: 30, step: 1, unit: "px" },
+      { key: "isImagePin", label: "Image-finding pin", type: "checkbox" }
+    ],
+    note: "Parallax indicator aligns tip-to-tip with the aerial image pin."
+  },
+  {
+    id: "optical-screen", group: "Physics · Optics", name: "Optical Screen", mount: mountScreen,
+    initial: { positionCm: 30, focusSharpness: 0.9, imageHeightCm: 4, inverted: true, brightness: 0.9 },
+    controls: [
+      { key: "positionCm", label: "Screen position", min: 5, max: 60, step: 0.5, unit: "cm" },
+      { key: "focusSharpness", label: "Focus sharpness", min: 0, max: 1, step: 0.05 },
+      { key: "inverted", label: "Inverted real image", type: "checkbox" }
+    ],
+    note: "Matte white screen showing real-image blur and inversion at the focal plane."
+  },
+  {
+    id: "slit-diffraction-rig", group: "Physics · Optics", name: "Single-Slit Diffraction Rig", mount: mountSlitDiffractionRig,
+    initial: { slitWidthMm: 0.2, wavelengthNm: 633, screenDistanceM: 1.0 },
+    controls: [
+      { key: "slitWidthMm", label: "Slit width a", min: 0.05, max: 0.6, step: 0.01, unit: "mm" },
+      { key: "wavelengthNm", label: "Wavelength λ", min: 400, max: 700, step: 1, unit: "nm" },
+      { key: "screenDistanceM", label: "Screen distance D", min: 0.4, max: 2.0, step: 0.1, unit: "m" }
+    ],
+    note: "HiDPI Canvas single-slit fringe band and (sin β / β)² intensity envelope."
   },
   {
     id: "vernier-caliper", group: "Physics · Mechanics", name: "Vernier Caliper", mount: mountVernierCaliper,
@@ -258,6 +373,15 @@ const definitions = [
     note: "Incident and reflected paths are measured from the normal; the baffle blocks the direct path."
   },
   {
+    id: "travelling-microscope", group: "Physics · Mechanics", name: "Travelling Microscope", mount: mountTravellingMicroscope,
+    initial: { magnification: 40, focus: 0 },
+    controls: [
+      { key: "focus", label: "Fine focus", min: -50, max: 50, step: 0.1, unit: "mm" },
+      { key: "magnification", label: "Magnification", min: 10, max: 100, step: 5, unit: "×" }
+    ],
+    note: "Vernier-equipped vertical/horizontal microscope with 110 px optical loupe."
+  },
+  {
     id: "graduated-burette", group: "Chemistry · Volumetric", name: "Graduated Burette", mount: mountGraduatedBurette,
     initial: { volume: 32.45, capacity: 50, colored: false },
     controls: [
@@ -309,6 +433,45 @@ const definitions = [
     note: "Reagent bottle with boro-silicate pipette and rubber teat; used for acids, stains, and indicators."
   },
   {
+    id: "ph-strip-comparator", group: "Chemistry · Analysis", name: "pH Strip Comparator", mount: mountpHStripComparator,
+    initial: { ph: 7, sampleLabel: "Unknown Solution" },
+    controls: [{ key: "ph", label: "Solution pH", min: 0, max: 14, step: 0.1 }],
+    note: "Universal indicator strip matched against the 0–14 colorimetric pH chart."
+  },
+  {
+    id: "digital-balance", group: "Chemistry · Measurement", name: "Digital Analytical Balance", mount: mountDigitalBalance,
+    initial: { massG: 12.45, tareOffsetG: 0, maxCapacityG: 500 },
+    controls: [
+      { key: "massG", label: "Gross mass", min: 0, max: 500, step: 0.05, unit: "g" },
+      { key: "tareOffsetG", label: "Tare offset", min: 0, max: 100, step: 0.05, unit: "g" }
+    ],
+    note: "0.01 g readout with integrated TARE button and stainless weighing pan."
+  },
+  {
+    id: "thermometer-calorimeter", group: "Chemistry · Thermochemistry", name: "Thermometer & Calorimeter", mount: mountThermometerCalorimeter,
+    initial: { temperatureC: 34.5, initialTempC: 25.0, massG: 100, specificHeatJGC: 4.184 },
+    controls: [
+      { key: "temperatureC", label: "Temperature T", min: 0, max: 100, step: 0.5, unit: "°C" },
+      { key: "initialTempC", label: "Initial temp T₀", min: 0, max: 60, step: 0.5, unit: "°C" }
+    ],
+    note: "Insulated calorimeter with mercury bulb loupe and HiDPI Canvas thermal shimmer."
+  },
+  {
+    id: "chromatography-jar", group: "Chemistry · Separation", name: "Chromatography Jar", mount: mountChromatographyJar,
+    initial: { progress: 0.78 },
+    controls: [{ key: "progress", label: "Solvent front progress", min: 0, max: 1, step: 0.01 }],
+    note: "Ascending paper chromatography separating plant pigments with Rf labels."
+  },
+  {
+    id: "beaker-cross-rig", group: "Chemistry · Kinetics", name: "Beaker & Cross Kinetics Rig", mount: mountBeakerCrossRig,
+    initial: { turbidity: 0.45, elapsedS: 28 },
+    controls: [
+      { key: "turbidity", label: "Sulfur turbidity", min: 0, max: 1, step: 0.01 },
+      { key: "elapsedS", label: "Elapsed time", min: 0, max: 120, step: 1, unit: "s" }
+    ],
+    note: "Canvas colloidal turbidity gradually obscures the X mark underneath the flask."
+  },
+  {
     id: "compound-microscope", group: "Biology · Microscopy", name: "Compound Microscope", mount: mountCompoundMicroscope,
     initial: { eyepiece: 10, objective: 40, focus: 0.5, stageX: 0, stageY: 0, specimen: "onion", overstained: false, bubble: false, cracked: false },
     controls: [
@@ -342,12 +505,65 @@ const definitions = [
       { key: "time", label: "Elapsed time", min: 0, max: 120, step: 1, unit: "min" }
     ],
     note: "Solution rise is shown against the initial level with a concave meniscus."
+  },
+  {
+    id: "ganong-potometer", group: "Biology · Physiology", name: "Ganong Potometer", mount: mountGanongPotometer,
+    initial: { lightIntensity: 0.65, humidityPct: 45, timeMin: 10 },
+    controls: [
+      { key: "lightIntensity", label: "Light intensity", min: 0, max: 1, step: 0.05 },
+      { key: "humidityPct", label: "Humidity", min: 10, max: 95, step: 1, unit: "%" }
+    ],
+    note: "Animated air bubble inside a graduated capillary measures transpiration rate."
+  },
+  {
+    id: "respirometer", group: "Biology · Physiology", name: "Respirometer (CO₂ Release)", mount: mountRespirometer,
+    initial: { timeMin: 28, kohPresent: true, germinating: true },
+    controls: [
+      { key: "timeMin", label: "Elapsed time", min: 0, max: 60, step: 1, unit: "min" },
+      { key: "kohPresent", label: "KOH pellet present", type: "checkbox" },
+      { key: "germinating", label: "Germinating seeds", type: "checkbox" }
+    ],
+    note: "Water rises in the delivery tube as KOH absorbs CO₂ released by seeds."
+  },
+  {
+    id: "petri-dish", group: "Biology · Specimens", name: "Petri Dish", mount: mountPetriDish,
+    initial: { mode: "pollen", elapsedMin: 40, count: 9 },
+    controls: [
+      { key: "mode", label: "Specimen mode", type: "select", options: [["pollen", "Pollen germination"], ["colonies", "Culture colonies"]] },
+      { key: "elapsedMin", label: "Incubation time", min: 0, max: 90, step: 5, unit: "min" },
+      { key: "count", label: "Specimen count", min: 1, max: 16, step: 1 }
+    ],
+    note: "Tracks pollen tube elongation in sucrose/boric acid or bacterial colony growth."
+  },
+  {
+    id: "test-tube-bioassay", group: "Biology · Biochemistry", name: "Biochemical Food Tests", mount: mountTestTubeBioAssay,
+    initial: { starchPositive: true, sugarPositive: true, proteinPositive: false, fatPositive: true },
+    controls: [
+      { key: "starchPositive", label: "Starch (Iodine)", type: "checkbox" },
+      { key: "sugarPositive", label: "Reducing sugar (Benedict)", type: "checkbox" },
+      { key: "proteinPositive", label: "Protein (Biuret)", type: "checkbox" },
+      { key: "fatPositive", label: "Fat / Lipid (Sudan III)", type: "checkbox" }
+    ],
+    note: "Colorimetric assays toggle positive vs. negative food-group reactions."
+  },
+  {
+    id: "punnett-sim-canvas", group: "Biology · Genetics", name: "Punnett Square Simulator", mount: mountPunnettSimCanvas,
+    initial: { mode: "dihybrid" },
+    controls: [
+      { key: "mode", label: "Cross mode", type: "select", options: [["dihybrid", "Dihybrid (9:3:3:1)"], ["monohybrid", "Monohybrid (3:1)"]] }
+    ],
+    note: "HiDPI Canvas genotype grid and phenotype distribution bar chart."
   }
 ];
 
 const qaMode = new URLSearchParams(location.search).has("qa");
-const featuredIds = new Set(["analog-ammeter", "graduated-burette", "compound-microscope"]);
-const visibleDefinitions = qaMode ? definitions.filter((definition) => featuredIds.has(definition.id)) : definitions;
+const featuredOrder = ["graduated-burette", "analog-ammeter", "compound-microscope"];
+const featuredIds = new Set(featuredOrder);
+const visibleDefinitions = qaMode
+  ? definitions
+      .filter((definition) => featuredIds.has(definition.id))
+      .sort((a, b) => featuredOrder.indexOf(a.id) - featuredOrder.indexOf(b.id))
+  : definitions;
 const mounts = new Map();
 const toast = document.getElementById("toast");
 let toastTimer = 0;
@@ -424,7 +640,7 @@ function makeCard(definition) {
   heading.append(title, group);
   const badge = document.createElement("span");
   badge.className = "kit-badge";
-  badge.textContent = "KIT v1";
+  badge.textContent = "KIT v2";
   header.append(heading, badge);
   const stage = document.createElement("div");
   stage.className = "instrument-stage";
@@ -537,7 +753,7 @@ async function showRecord() {
   header.className = "record-header";
   const titleWrap = document.createElement("div");
   const title = document.createElement("h2");
-  title.textContent = "Practical Record · Instrument Kit v1";
+  title.textContent = "Practical Record · Instrument Kit v2";
   const meta = document.createElement("p");
   meta.className = "record-meta";
   titleWrap.append(title, meta);
@@ -612,7 +828,7 @@ async function showRecord() {
 }
 
 const shell = mountShell(document.getElementById("gallery"), {
-  title: qaMode ? "Instrument Kit · Visual QA" : "Instrument Kit v1",
+  title: qaMode ? "Instrument Kit · Visual QA" : "Instrument Kit v2",
   eyebrow: "OpenSchool-online / Shared apparatus",
   stages: [{ id: "bench", label: "Instrument Bench" }, { id: "record", label: "Practical Record" }],
   activeStage: "bench",
@@ -636,7 +852,16 @@ for (const definition of visibleDefinitions) content.append(makeCard(definition)
 if (!qaMode) {
   const note = document.createElement("aside");
   note.className = "kit-note";
-  note.innerHTML = "<strong>Shared parametric policy.</strong> Labs import these apparatus modules instead of hand-coding one-off meters, glassware, optics, or microscopy. Canvas renderers use <code>core/canvas_utils.js</code> for device-pixel-ratio scaling.";
+  const strong = document.createElement("strong");
+  strong.textContent = "Shared parametric policy.";
+  const code = document.createElement("code");
+  code.textContent = "core/canvas_utils.js";
+  note.append(
+    strong,
+    document.createTextNode(" Labs import these apparatus modules instead of hand-coding one-off meters, glassware, optics, or microscopy. Canvas renderers use "),
+    code,
+    document.createTextNode(" for device-pixel-ratio scaling.")
+  );
   content.append(note);
 }
 layout.append(content);
@@ -646,19 +871,20 @@ if (qaMode) {
   const style = document.createElement("style");
   style.textContent = `
     .qa-layout { grid-template-columns: minmax(0, 1fr); }
-    .qa-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-    .qa-mode > .kit-intro { grid-column: 1 / -1; padding: 14px 18px; gap: 18px; }
+    .qa-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .qa-mode > .kit-intro { grid-column: 1 / -1; order: -2; padding: 12px 18px; gap: 18px; }
+    .qa-mode .instrument-card[data-instrument="graduated-burette"] { grid-column: 1 / -1; order: -1; }
+    .qa-mode .instrument-card[data-instrument="graduated-burette"] .instrument-svg { max-height: 430px; }
+    .qa-mode .instrument-card[data-instrument="graduated-burette"] .instrument-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .qa-mode .qa-actions { justify-content: flex-start; margin: 12px 0 0; }
-    .qa-mode .instrument-card-header { padding: 12px; }
+    .qa-mode .instrument-card-header { padding: 12px 16px; }
     .qa-mode .instrument-card-header h2 { font-size: 14px; }
     .qa-mode .instrument-card-header p { font-size: 10px; }
-    .qa-mode .instrument-stage { min-height: 0; padding: 4px; }
-    .qa-mode .instrument-stage .instrument-svg { max-height: 330px; }
-    .qa-mode .instrument-card[data-instrument="compound-microscope"] .instrument-svg { max-height: 290px; }
-    .qa-mode .microscope-canvas { max-width: 330px !important; height: 242px !important; margin-top: 6px !important; }
-    .qa-mode .instrument-controls { grid-template-columns: 1fr; padding: 10px 12px; gap: 10px; }
-    .qa-mode .instrument-note { padding: 10px 12px; font-size: 11px; }
-    .qa-mode .instrument-readout { padding: 8px 12px; }
+    .qa-mode .instrument-stage { min-height: 0; padding: 8px; }
+    .qa-mode .instrument-stage .instrument-svg { max-height: 360px; }
+    .qa-mode .instrument-controls { grid-template-columns: 1fr; padding: 10px 14px; gap: 10px; }
+    .qa-mode .instrument-note { padding: 10px 14px; font-size: 11px; }
+    .qa-mode .instrument-readout { padding: 8px 14px; }
     .qa-record { margin-top: 18px; }
     .record-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
     .record-header h2 { margin: 0; color: var(--text-primary); }
@@ -670,10 +896,10 @@ if (qaMode) {
     .observation-table td { color: var(--text-primary); }
     .record-graph { margin-top: 20px; }
     .record-empty { margin: 0 0 12px; color: var(--text-secondary); }
-    .toast { position: fixed; left: 50%; bottom: 14px; z-index: 20; max-width: min(420px, calc(100vw - 28px)); padding: 10px 14px; border: 1px solid var(--accent-primary); border-radius: var(--radius-md); background: var(--bg-panel-elevated); color: var(--text-primary); box-shadow: 0 12px 35px #0008; font-size: 12px; transform: translateX(-50%); pointer-events: none; }
+    .toast { position: fixed; top: auto; right: auto; left: 50%; bottom: 18px; height: auto; width: auto; z-index: 80; max-width: min(420px, calc(100vw - 28px)); padding: 10px 16px; border: 1px solid var(--accent-primary); border-radius: var(--radius-md); background: var(--bg-panel-elevated); color: var(--text-primary); box-shadow: 0 12px 35px #0008; font-size: 12px; transform: translateX(-50%); pointer-events: none; }
     .toast.fault { border-color: var(--accent-fault); }
     @media (max-width: 900px) { .qa-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .qa-mode { grid-template-columns: minmax(0, 1fr); } .qa-mode .instrument-stage { min-height: 0; } .toast { bottom: 10px; max-width: calc(100vw - 20px); } .record-header { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 600px) { .qa-mode { grid-template-columns: minmax(0, 1fr); } .qa-mode .instrument-card[data-instrument="graduated-burette"] .instrument-controls { grid-template-columns: 1fr; } .qa-mode .instrument-stage { min-height: 0; } .toast { bottom: 12px; left: 50%; right: auto; top: auto; height: auto; max-width: calc(100vw - 24px); } .record-header { align-items: flex-start; flex-direction: column; } }
     @media print {
       .app-header, .stage-nav, .qa-actions, .instrument-index, .toast, .record-header button { display: none !important; }
       body, .app-shell, .kit-note, .grapher { background: #fff !important; color: #111 !important; }
