@@ -84,7 +84,7 @@ const BURETTE_SCALE_TOP = 104;
 const BURETTE_SCALE_BOTTOM = 382;
 const BURETTE_TUBE_BOTTOM = 394;
 const BURETTE_MENISCUS_DEPTH = 10;
-const COLORED_MENISCUS_DEPTH = 1.5;
+const COLORED_MENISCUS_DEPTH = 6;
 export const BURETTE_LC_ML = 0.05;
 
 // A burette reading is the delivered volume: zero is at the top and the

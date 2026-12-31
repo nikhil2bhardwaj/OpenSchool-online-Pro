@@ -111,6 +111,12 @@ test("burette reads lower meniscus for colorless and upper for colored liquid", 
   assert.ok(invalid.capacity >= 1 && invalid.capacity <= 100);
 });
 
+test("colored meniscus depth >= 5 pixels for clear curvature", () => {
+  const colored = calculateBuretteGeometry(32.45, 50, true);
+  assert.ok(colored.lowerMeniscusY - colored.upperMeniscusY >= 5, `Colored meniscus depth is ${colored.lowerMeniscusY - colored.upperMeniscusY}, expected >= 5`);
+  assert.ok(colored.upperMeniscusY < colored.lowerMeniscusY);
+});
+
 test("empty burette has no residual liquid and full burette has a column", () => {
   const full = calculateBuretteGeometry(0, 50, false);
   const empty = calculateBuretteGeometry(50, 50, false);
