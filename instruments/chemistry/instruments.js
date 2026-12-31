@@ -176,7 +176,7 @@ function makeCanvasDraw(draw) {
 }
 
 // =========== mountGraduatedBurette ===========
-export function mountGraduatedBurette(container, initialState = {}) {
+function mountGraduatedBurette(container, initialState = {}) {
   let customLiquidColor = typeof initialState.liquidColor === "string" && initialState.liquidColor
     ? initialState.liquidColor
     : null;
@@ -474,7 +474,7 @@ export function mountGraduatedBurette(container, initialState = {}) {
 }
 
 // =========== mountConicalFlask ===========
-export function mountConicalFlask(container, initialState = {}) {
+function mountConicalFlask(container, initialState = {}) {
   let state = { fillLevel: 0.45, swirl: 0, solutionColor: "#3b82f6", ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -694,7 +694,7 @@ export function mountConicalFlask(container, initialState = {}) {
 }
 
 // =========== mountDropperBottle ===========
-export function mountDropperBottle(container, initialState = {}) {
+function mountDropperBottle(container, initialState = {}) {
   let state = { label: "DROPPER REAGENT", fillLevel: 0.72, liquidColor: "#cfe8ff", lifted: false, ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -886,7 +886,7 @@ export function mountDropperBottle(container, initialState = {}) {
 }
 
 // =========== mountVolumetricPipette ===========
-export function mountVolumetricPipette(container, initialState = {}) {
+function mountVolumetricPipette(container, initialState = {}) {
   let state = { volume: 25, delivered: false, ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -1025,7 +1025,7 @@ export function mountVolumetricPipette(container, initialState = {}) {
 }
 
 // =========== mountTestTubeRack ===========
-export function mountTestTubeRack(container, initialState = {}) {
+function mountTestTubeRack(container, initialState = {}) {
   let state = {
     tubes: 3,
     fillColors: ["#60a5fa", "#f59e0b", "#22c55e"],
@@ -1218,7 +1218,7 @@ export function mountTestTubeRack(container, initialState = {}) {
 }
 
 // =========== mountBunsenBurner ===========
-export function mountBunsenBurner(container, initialState = {}) {
+function mountBunsenBurner(container, initialState = {}) {
   let state = { flame: true, airOpening: 0.65, ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -1445,6 +1445,11 @@ export function mountBunsenBurner(container, initialState = {}) {
 }
 
 // =========================================================================
+// S3-03: Upgraded Chemistry Instruments (6)
+// =========================================================================
+export { mountGraduatedBurette, mountConicalFlask, mountDropperBottle, mountVolumetricPipette, mountTestTubeRack, mountBunsenBurner, mountpHStripComparator, mountDigitalBalance, mountThermometerCalorimeter, mountChromatographyJar, mountBeakerCrossRig }
+
+// =========================================================================
 // S3-07: Missing Chemistry Instruments (5)
 // =========================================================================
 
@@ -1468,7 +1473,7 @@ function phColorFor(ph) {
   return PH_SWATCHES[clamp(idx, 0, 14)];
 }
 
-export function mountpHStripComparator(container, initialState = {}) {
+function mountpHStripComparator(container, initialState = {}) {
   let state = { ph: 7, sampleLabel: "Unknown Solution", ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -1576,7 +1581,7 @@ export function mountpHStripComparator(container, initialState = {}) {
   };
 }
 
-export function mountDigitalBalance(container, initialState = {}) {
+function mountDigitalBalance(container, initialState = {}) {
   let state = { massG: 12.45, tareOffsetG: 0, maxCapacityG: 500, ...initialState };
   const host = createHost(container);
   const bag = createListenerBag();
@@ -1686,7 +1691,7 @@ export function mountDigitalBalance(container, initialState = {}) {
   };
 }
 
-export function mountThermometerCalorimeter(container, initialState = {}) {
+function mountThermometerCalorimeter(container, initialState = {}) {
   let state = { temperatureC: 28.5, initialTempC: 25.0, massG: 100, specificHeatJGC: 4.184, ...initialState };
   const host = createHost(container);
   host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
@@ -1869,7 +1874,7 @@ export function mountThermometerCalorimeter(container, initialState = {}) {
   };
 }
 
-export function mountChromatographyJar(container, initialState = {}) {
+function mountChromatographyJar(container, initialState = {}) {
   let state = {
     progress: 0.72,
     solventHeightCm: 10,
@@ -2026,7 +2031,7 @@ export function mountChromatographyJar(container, initialState = {}) {
   };
 }
 
-export function mountBeakerCrossRig(container, initialState = {}) {
+function mountBeakerCrossRig(container, initialState = {}) {
   let state = { turbidity: 0.45, elapsedS: 28, ...initialState };
   const host = createHost(container);
   host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
