@@ -1,5 +1,28 @@
 import { group, rect, circle, line, path, text, svgRoot, clamp, lerp, instrumentTitle, formatNumber } from "../instrument_utils.js";
+import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "../../core/canvas_utils.js";
 import { calculateLensImageDistance, calculateMirrorImageDistance, calculateRefraction, finiteNumber, clampNumber } from "../instrument_math.js";
+
+function getCssVar(name, fallback = "") {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function wavelengthToRgb(nm) {
+  const w = clampNumber(nm, 380, 750, 633);
+  let r = 0, g = 0, b = 0;
+  if (w < 440) { r = -(w - 440) / 60; b = 1; }
+  else if (w < 490) { g = (w - 440) / 50; b = 1; }
+  else if (w < 510) { g = 1; b = -(w - 510) / 20; }
+  else if (w < 580) { r = (w - 510) / 70; g = 1; }
+  else if (w < 645) { r = 1; g = -(w - 645) / 65; }
+  else { r = 1; }
+  const edge = w < 420 ? 0.35 + 0.65 * (w - 380) / 40 : (w > 700 ? 0.35 + 0.65 * (750 - w) / 50 : 1);
+  return [Math.round(r * edge * 255), Math.round(g * edge * 255), Math.round(b * edge * 255)];
+}
 
 const MONO = "var(--font-mono)";
 
@@ -1559,6 +1582,583 @@ export function mountScreen(container, initialState = {}) {
     destroy() {
       drag.destroy();
       bag.clear();
+      host.remove();
+    },
+    getState: () => ({ ...state })
+  };
+}
+
+export function computePrismAngles({ prismAngleDeg = 60, refractiveIndex = 1.5, angleIncidenceDeg = 45 } = {}) {
+  const A = clampNumber(prismAngleDeg, 30, 75, 60);
+  const n = clampNumber(refractiveIndex, 1.2, 2.2, 1.5);
+  const i1 = clampNumber(angleIncidenceDeg, 0, 85, 45);
+  const Ar = (A * Math.PI) / 180;
+  const i1r = (i1 * Math.PI) / 180;
+  const sinR1 = clamp(Math.sin(i1r) / n, -1, 1);
+  const r1r = Math.asin(sinR1);
+  const r1 = (r1r * 180) / Math.PI;
+  const r2 = A - r1;
+  const r2r = (r2 * Math.PI) / 180;
+  const sinE = n * Math.sin(r2r);
+  const sinHalfMin = n * Math.sin(Ar / 2);
+  const deltaMinDeg = Math.abs(sinHalfMin) <= 1 ? (2 * Math.asin(sinHalfMin) - Ar) * (180 / Math.PI) : null;
+  if (Math.abs(sinE) > 1) {
+    return { prismAngleDeg: A, refractiveIndex: n, angleIncidenceDeg: i1, r1Deg: r1, r2Deg: r2, tir: true, emergentDeg: null, deviationDeg: null, deltaMinDeg };
+  }
+  const er = Math.asin(sinE);
+  const emergentDeg = (er * 180) / Math.PI;
+  const deviationDeg = i1 + emergentDeg - A;
+  return { prismAngleDeg: A, refractiveIndex: n, angleIncidenceDeg: i1, r1Deg: r1, r2Deg: r2, tir: false, emergentDeg, deviationDeg, deltaMinDeg };
+}
+
+export function mountGlassPrism(container, initialState = {}) {
+  let state = { prismAngleDeg: 60, refractiveIndex: 1.5, angleIncidenceDeg: 45, dispersion: false, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  container.append(host);
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    state.prismAngleDeg = clampNumber(state.prismAngleDeg, 30, 75, 60);
+    state.refractiveIndex = clampNumber(state.refractiveIndex, 1.2, 2.2, 1.5);
+    state.angleIncidenceDeg = clampNumber(state.angleIncidenceDeg, 15, 80, 45);
+    state.dispersion = state.dispersion === true;
+
+    const angles = computePrismAngles(state);
+    state = { ...state, ...angles };
+
+    const cx = 480;
+    const apexY = 174;
+    const baseY = 432;
+    const height = baseY - apexY;
+    const halfAngleRad = ((state.prismAngleDeg / 2) * Math.PI) / 180;
+    const halfBase = Math.min(200, height * Math.tan(halfAngleRad));
+    const leftBase = { x: cx - halfBase, y: baseY };
+    const rightBase = { x: cx + halfBase, y: baseY };
+    const apex = { x: cx, y: apexY };
+
+    // Outward unit normals for left and right faces
+    const leftDir = { x: leftBase.x - apex.x, y: leftBase.y - apex.y };
+    const leftLen = Math.hypot(leftDir.x, leftDir.y) || 1;
+    const nLeft = { x: -leftDir.y / leftLen, y: leftDir.x / leftLen }; // points upper-left
+    if (nLeft.x > 0) { nLeft.x = -nLeft.x; nLeft.y = -nLeft.y; }
+    const rightDir = { x: rightBase.x - apex.x, y: rightBase.y - apex.y };
+    const rightLen = Math.hypot(rightDir.x, rightDir.y) || 1;
+    const nRight = { x: rightDir.y / rightLen, y: -rightDir.x / rightLen }; // points upper-right
+    if (nRight.x < 0) { nRight.x = -nRight.x; nRight.y = -nRight.y; }
+
+    // Entry point at 52% down left face
+    const entry = { x: lerp(apex.x, leftBase.x, 0.52), y: lerp(apex.y, leftBase.y, 0.52) };
+    const rot = (v, rad) => ({ x: v.x * Math.cos(rad) - v.y * Math.sin(rad), y: v.x * Math.sin(rad) + v.y * Math.cos(rad) });
+
+    // Incident ray comes from upper-left relative to inward normal (-nLeft)
+    const i1r = (state.angleIncidenceDeg * Math.PI) / 180;
+    const incidentDir = rot(nLeft, -i1r); // outward toward source
+    const incLen = 190;
+    const srcPt = {
+      x: clamp(entry.x + incidentDir.x * incLen, 90, cx - 24),
+      y: clamp(entry.y + incidentDir.y * incLen, 134, 490)
+    };
+
+    // Helper to trace internal ray from entry -> right face for a given n
+    const traceForN = (nVal) => {
+      const a = computePrismAngles({ prismAngleDeg: state.prismAngleDeg, refractiveIndex: nVal, angleIncidenceDeg: state.angleIncidenceDeg });
+      const r1r = (a.r1Deg * Math.PI) / 180;
+      const inLeft = { x: -nLeft.x, y: -nLeft.y };
+      const internalDir = rot(inLeft, -r1r); // bends toward base (downward)
+      // Intersect entry + t * internalDir with right face apex + s * (rightBase - apex)
+      const denom = internalDir.x * rightDir.y - internalDir.y * rightDir.x;
+      const tRaw = Math.abs(denom) > 1e-6 ? ((apex.x - entry.x) * rightDir.y - (apex.y - entry.y) * rightDir.x) / denom : 120;
+      const sRaw = Math.abs(denom) > 1e-6 ? ((apex.x - entry.x) * internalDir.y - (apex.y - entry.y) * internalDir.x) / denom : 0.6;
+      const clampedS = clamp(sRaw, 0.12, 0.96);
+      const exitPt = tRaw > 0 ? { x: lerp(apex.x, rightBase.x, clampedS), y: lerp(apex.y, rightBase.y, clampedS) } : { x: lerp(apex.x, rightBase.x, 0.6), y: lerp(apex.y, rightBase.y, 0.6) };
+      if (a.tir) {
+        const refDir = rot({ x: -nRight.x, y: -nRight.y }, ((90 - Math.abs(a.r2Deg)) * Math.PI) / 180);
+        return { ...a, exitPt, endPt: { x: clamp(exitPt.x + refDir.x * 130, leftBase.x + 12, rightBase.x - 12), y: clamp(exitPt.y + refDir.y * 130, apexY + 20, baseY - 6) } };
+      }
+      const er = (a.emergentDeg * Math.PI) / 180;
+      const outDir = rot(nRight, er);
+      return { ...a, exitPt, endPt: { x: clamp(exitPt.x + outDir.x * 220, exitPt.x + 30, 886), y: clamp(exitPt.y + outDir.y * 220, 134, 492) } };
+    };
+
+    const mainTrace = traceForN(state.refractiveIndex);
+    const spectralBands = state.dispersion && !mainTrace.tir
+      ? [
+          { label: "R", dn: -0.02, color: "#ef4444" },
+          { label: "O", dn: -0.01, color: "#f97316" },
+          { label: "G", dn: 0, color: "#22c55e" },
+          { label: "B", dn: 0.015, color: "#38bdf8" },
+          { label: "V", dn: 0.03, color: "#a855f7" }
+        ].map((band) => ({ ...band, trace: traceForN(clampNumber(state.refractiveIndex + band.dn, 1.2, 2.2, 1.5)) }))
+      : [];
+
+    const sourceHandle = group({
+      "data-interactive-handle": "prism-incidence",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Prism angle of incidence",
+      "aria-valuemin": "15",
+      "aria-valuemax": "80",
+      "aria-valuenow": state.angleIncidenceDeg.toFixed(0),
+      style: "cursor: grab;"
+    }, [
+      circle(srcPt.x, srcPt.y, 12, { fill: "var(--accent-amber)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+      circle(srcPt.x, srcPt.y, 4, { fill: "var(--inst-ink)" })
+    ]);
+
+    const setIncidence = (next) => {
+      const clamped = clampNumber(roundToStep(next, 1), 15, 80, 45);
+      if (clamped === state.angleIncidenceDeg) return;
+      render({ angleIncidenceDeg: clamped });
+    };
+
+    bindSliderHandle(bag, drag, sourceHandle, () => currentSvg, {
+      step: 1,
+      coarseStep: 5,
+      onDrag(pt) {
+        const vx = pt.x - entry.x;
+        const vy = pt.y - entry.y;
+        const len = Math.hypot(vx, vy) || 1;
+        const dot = clamp((vx / len) * nLeft.x + (vy / len) * nLeft.y, -1, 1);
+        setIncidence((Math.acos(dot) * 180) / Math.PI);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setIncidence(15);
+        else if (delta === "max") setIncidence(80);
+        else setIncidence(state.angleIncidenceDeg + delta);
+      }
+    });
+
+    const telemetryText = mainTrace.tir
+      ? `i = ${state.angleIncidenceDeg.toFixed(0)}°   •   r₁ = ${mainTrace.r1Deg.toFixed(1)}°   •   r₂ = ${mainTrace.r2Deg.toFixed(1)}°   •   TIR (n = ${state.refractiveIndex.toFixed(2)})   •   δₘ = ${mainTrace.deltaMinDeg === null ? "—" : `${mainTrace.deltaMinDeg.toFixed(2)}°`}`
+      : `i = ${state.angleIncidenceDeg.toFixed(0)}°   •   r₁ = ${mainTrace.r1Deg.toFixed(1)}°   •   r₂ = ${mainTrace.r2Deg.toFixed(1)}°   •   e = ${mainTrace.emergentDeg.toFixed(1)}°   •   δ = ${mainTrace.deviationDeg.toFixed(2)}°   •   δₘ = ${mainTrace.deltaMinDeg === null ? "—" : `${mainTrace.deltaMinDeg.toFixed(2)}°`}`;
+
+    const root = svgRoot("0 0 960 560", `Glass prism A=${state.prismAngleDeg}°, n=${state.refractiveIndex.toFixed(2)}, i=${state.angleIncidenceDeg}°`);
+    currentSvg = root;
+
+    root.append(
+      instrumentTitle("GLASS PRISM", `DEVIATION & DISPERSION • A = ${state.prismAngleDeg}° • n = ${state.refractiveIndex.toFixed(2)}`),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(telemetryText, 480, 96, {
+        fill: mainTrace.tir ? "var(--accent-fault)" : "var(--accent-amber)",
+        "font-size": 13, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Optical base pad
+      rect(140, 444, 680, 34, { rx: 10, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      // Prism glass body
+      path(`M ${apex.x} ${apex.y} L ${rightBase.x} ${rightBase.y} L ${leftBase.x} ${leftBase.y} Z`, {
+        fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2.6, "data-prism-body": "true"
+      }),
+      text(`A = ${state.prismAngleDeg}°`, apex.x, apex.y - 14, { fill: "var(--text-primary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      // Dashed normals at entry and exit faces
+      line(entry.x + nLeft.x * 76, entry.y + nLeft.y * 76, entry.x - nLeft.x * 62, entry.y - nLeft.y * 62, {
+        stroke: "var(--text-secondary)", "stroke-width": 1.2, "stroke-dasharray": "6 4 2 4"
+      }),
+      line(mainTrace.exitPt.x + nRight.x * 76, mainTrace.exitPt.y + nRight.y * 76, mainTrace.exitPt.x - nRight.x * 62, mainTrace.exitPt.y - nRight.y * 62, {
+        stroke: "var(--text-secondary)", "stroke-width": 1.2, "stroke-dasharray": "6 4 2 4"
+      }),
+      // Incident ray
+      arrowLine(srcPt.x, srcPt.y, entry.x, entry.y, "var(--accent-amber)", false, 2.2),
+      text("Incident ray", clamp(srcPt.x - 10, 100, entry.x - 20), clamp(srcPt.y - 16, 140, 410), { fill: "var(--accent-amber)", "font-size": 12, "text-anchor": "middle" }),
+      // Internal & emergent / spectral / TIR rays
+      ...(spectralBands.length
+        ? spectralBands.flatMap((b) => [
+            line(entry.x, entry.y, b.trace.exitPt.x, b.trace.exitPt.y, { stroke: b.color, "stroke-width": 1.6, opacity: 0.8 }),
+            group({ class: "spectral-ray", "data-band": b.label }, [arrowLine(b.trace.exitPt.x, b.trace.exitPt.y, b.trace.endPt.x, b.trace.endPt.y, b.color, false, 1.9)])
+          ])
+        : [
+            line(entry.x, entry.y, mainTrace.exitPt.x, mainTrace.exitPt.y, { stroke: "var(--accent-primary)", "stroke-width": 2 }),
+            group({ class: mainTrace.tir ? "tir-ray" : "emergent-ray" }, [
+              arrowLine(mainTrace.exitPt.x, mainTrace.exitPt.y, mainTrace.endPt.x, mainTrace.endPt.y, mainTrace.tir ? "var(--accent-fault)" : "var(--accent-primary)", false, 2.2)
+            ])
+          ]),
+      ...(mainTrace.tir
+        ? [
+            rect(590, 210, 250, 56, { rx: 10, fill: "var(--bg-app)", stroke: "var(--accent-fault)", "stroke-width": 1.6 }),
+            text("TOTAL INTERNAL REFLECTION", 715, 236, { fill: "var(--accent-fault)", "font-size": 13, "font-weight": 700, "text-anchor": "middle" }),
+            text(`r₂ = ${mainTrace.r2Deg.toFixed(1)}° > i_c`, 715, 254, { fill: "var(--accent-fault)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
+          ]
+        : [
+            text(state.dispersion ? "Spectrum (ROYGBV)" : "Emergent ray", clamp(mainTrace.endPt.x - 10, 620, 860), clamp(mainTrace.endPt.y - 44, 146, 400), {
+              fill: state.dispersion ? "var(--text-primary)" : "var(--accent-primary)", "font-size": 12, "text-anchor": "end"
+            })
+          ]),
+      sourceHandle,
+      text("Drag source dot or use ←/→ to vary incidence i", 480, 514, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize() {},
+    destroy() { drag.destroy(); bag.clear(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function computeGlassSlabMetrics({ thicknessCm = 6, refractiveIndex = 1.5, angleIncidenceDeg = 40 } = {}) {
+  const t = clampNumber(thicknessCm, 2, 12, 6);
+  const n = clampNumber(refractiveIndex, 1.2, 2.2, 1.5);
+  const iDeg = clampNumber(angleIncidenceDeg, 0, 80, 40);
+  const ir = (iDeg * Math.PI) / 180;
+  const sinR = clamp(Math.sin(ir) / n, -1, 1);
+  const rr = Math.asin(sinR);
+  const rDeg = (rr * 180) / Math.PI;
+  const lateralShiftCm = Math.abs(Math.cos(rr)) > 1e-6 ? t * Math.sin(ir - rr) / Math.cos(rr) : 0;
+  return { thicknessCm: t, refractiveIndex: n, angleIncidenceDeg: iDeg, refractedDeg: rDeg, emergentDeg: iDeg, lateralShiftCm };
+}
+
+export function mountGlassSlab(container, initialState = {}) {
+  let state = { thicknessCm: 6, refractiveIndex: 1.5, angleIncidenceDeg: 40, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  container.append(host);
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    const m = computeGlassSlabMetrics(state);
+    state = { ...state, ...m };
+
+    const pxPerCm = 20;
+    const slabH = clamp(m.thicknessCm * pxPerCm, 64, 210);
+    const slabTop = 292 - slabH / 2;
+    const slabBot = 292 + slabH / 2;
+    const slabLeft = 220;
+    const slabRight = 740;
+
+    const ir = (m.angleIncidenceDeg * Math.PI) / 180;
+    const rr = (m.refractedDeg * Math.PI) / 180;
+    const entryX = 390;
+    const entryY = slabTop;
+    const incLen = 128;
+    const srcX = entryX - incLen * Math.sin(ir);
+    const srcY = entryY - incLen * Math.cos(ir);
+
+    const exitX = entryX + slabH * Math.tan(rr);
+    const exitY = slabBot;
+    const emLen = 122;
+    const emX = exitX + emLen * Math.sin(ir);
+    const emY = exitY + emLen * Math.cos(ir);
+
+    // Straight continuation of incident ray proving emergent ray is parallel
+    const contEndX = entryX + (slabH + emLen * Math.cos(ir)) * Math.tan(ir);
+    const contEndY = exitY + emLen * Math.cos(ir);
+
+    // Perpendicular lateral-shift segment from emergent ray to straight continuation
+    const shiftPx = m.lateralShiftCm * pxPerCm;
+    const p1x = exitX + 46 * Math.sin(ir);
+    const p1y = exitY + 46 * Math.cos(ir);
+    const p2x = p1x + shiftPx * Math.cos(ir);
+    const p2y = p1y - shiftPx * Math.sin(ir);
+
+    const sourceHandle = group({
+      "data-interactive-handle": "slab-incidence",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Glass slab angle of incidence",
+      "aria-valuemin": "0",
+      "aria-valuemax": "80",
+      "aria-valuenow": m.angleIncidenceDeg.toFixed(0),
+      style: "cursor: grab;"
+    }, [
+      circle(srcX, srcY, 12, { fill: "var(--accent-amber)", stroke: "var(--inst-bezel)", "stroke-width": 2 }),
+      circle(srcX, srcY, 4, { fill: "var(--inst-ink)" })
+    ]);
+
+    const setIncidence = (next) => {
+      const clamped = clampNumber(roundToStep(next, 1), 0, 80, 40);
+      if (clamped === m.angleIncidenceDeg) return;
+      render({ angleIncidenceDeg: clamped });
+    };
+
+    bindSliderHandle(bag, drag, sourceHandle, () => currentSvg, {
+      step: 1,
+      coarseStep: 5,
+      onDrag(pt) {
+        const ang = (Math.atan2(Math.max(0, entryX - pt.x), Math.max(1, entryY - pt.y)) * 180) / Math.PI;
+        setIncidence(ang);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setIncidence(0);
+        else if (delta === "max") setIncidence(80);
+        else setIncidence(m.angleIncidenceDeg + delta);
+      }
+    });
+
+    const root = svgRoot("0 0 960 560", `Glass slab t=${m.thicknessCm} cm, n=${m.refractiveIndex.toFixed(2)}, lateral shift d=${m.lateralShiftCm.toFixed(3)} cm`);
+    currentSvg = root;
+
+    root.append(
+      instrumentTitle("RECTANGULAR GLASS SLAB", `LATERAL DISPLACEMENT • n = ${m.refractiveIndex.toFixed(2)} • e = i`),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`i = ${m.angleIncidenceDeg.toFixed(0)}°   •   r = ${m.refractedDeg.toFixed(2)}°   •   e = ${m.emergentDeg.toFixed(0)}°   •   t = ${m.thicknessCm.toFixed(1)} cm   •   d = ${m.lateralShiftCm.toFixed(3)} cm`, 480, 96, {
+        fill: "var(--accent-amber)", "font-size": 13, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Glass slab
+      rect(slabLeft, slabTop, slabRight - slabLeft, slabH, { rx: 4, fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 2.6, "data-slab-body": "true" }),
+      text(`GLASS (n = ${m.refractiveIndex.toFixed(2)})`, 650, slabTop + 26, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      // Thickness bracket on left side of slab
+      line(slabLeft - 24, slabTop, slabLeft - 24, slabBot, { stroke: "var(--text-secondary)", "stroke-width": 1.4 }),
+      line(slabLeft - 30, slabTop, slabLeft - 18, slabTop, { stroke: "var(--text-secondary)", "stroke-width": 1.4 }),
+      line(slabLeft - 30, slabBot, slabLeft - 18, slabBot, { stroke: "var(--text-secondary)", "stroke-width": 1.4 }),
+      text(`t = ${m.thicknessCm.toFixed(1)} cm`, slabLeft - 36, 296, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "end" }),
+      // Dashed normals at entry and exit
+      line(entryX, slabTop - 56, entryX, slabTop + 62, { stroke: "var(--text-secondary)", "stroke-width": 1.2, "stroke-dasharray": "6 4 2 4" }),
+      line(exitX, slabBot - 62, exitX, slabBot + 56, { stroke: "var(--text-secondary)", "stroke-width": 1.2, "stroke-dasharray": "6 4 2 4" }),
+      // Straight continuation of incident ray (dashed)
+      line(entryX, entryY, clamp(contEndX, 120, 880), clamp(contEndY, slabBot, 492), {
+        stroke: "var(--accent-amber)", "stroke-width": 1.4, "stroke-dasharray": "6 5", opacity: 0.65, class: "incident-continuation"
+      }),
+      // Incident, internal refracted, and parallel emergent rays
+      arrowLine(srcX, srcY, entryX, entryY, "var(--accent-amber)", false, 2.2),
+      arrowLine(entryX, entryY, exitX, exitY, "var(--accent-primary)", false, 2.2),
+      group({ class: "emergent-ray" }, [arrowLine(exitX, exitY, clamp(emX, 120, 880), clamp(emY, slabBot, 492), "var(--accent-success)", false, 2.2)]),
+      // Lateral displacement bracket d
+      m.lateralShiftCm > 0.05 ? group({ class: "lateral-shift-bracket" }, [
+        line(p1x, p1y, p2x, p2y, { stroke: "var(--accent-fault)", "stroke-width": 2.2 }),
+        circle(p1x, p1y, 3, { fill: "var(--accent-fault)" }),
+        circle(p2x, p2y, 3, { fill: "var(--accent-fault)" }),
+        text(`d = ${m.lateralShiftCm.toFixed(2)} cm`, Math.max(p1x, p2x) + 12, (p1y + p2y) / 2 + 4, { fill: "var(--accent-fault)", "font-size": 12, "font-family": MONO })
+      ]) : null,
+      text("Incident ray", srcX - 14, srcY + 6, { fill: "var(--accent-amber)", "font-size": 12, "text-anchor": "end" }),
+      text("Emergent ray (e = i)", clamp(emX + 16, exitX + 30, 860), clamp(emY, slabBot + 24, 488), { fill: "var(--accent-success)", "font-size": 12 }),
+      sourceHandle,
+      text("Drag source dot or use ←/→ to vary incidence i", 480, 524, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    host.replaceChildren(root);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize() {},
+    destroy() { drag.destroy(); bag.clear(); host.remove(); },
+    getState: () => ({ ...state })
+  };
+}
+
+export function computeSingleSlitMetrics({ slitWidthMm = 0.2, wavelengthNm = 633, screenDistanceM = 1.0 } = {}) {
+  const aMm = clampNumber(slitWidthMm, 0.05, 1.0, 0.2);
+  const lambdaNm = clampNumber(wavelengthNm, 400, 700, 633);
+  const dM = clampNumber(screenDistanceM, 0.3, 3.0, 1.0);
+  const aM = aMm * 1e-3;
+  const lambdaM = lambdaNm * 1e-9;
+  const centralMaxWidthMm = (2 * lambdaM * dM / aM) * 1e3;
+  const halfAngleRad = lambdaM / aM;
+  return { slitWidthMm: aMm, wavelengthNm: lambdaNm, screenDistanceM: dM, centralMaxWidthMm, halfAngleRad };
+}
+
+export function mountSlitDiffractionRig(container, initialState = {}) {
+  let state = { slitWidthMm: 0.2, wavelengthNm: 633, screenDistanceM: 1.0, ...initialState };
+  const host = document.createElement("div");
+  host.className = "instrument-mount";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  const svgLayer = document.createElement("div");
+  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  const canvas = document.createElement("canvas");
+  canvas.className = "instrument-canvas diffraction-canvas";
+  canvas.setAttribute("aria-label", "Single-slit Fraunhofer diffraction fringe pattern and intensity curve");
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  host.append(svgLayer, canvas);
+  container.append(host);
+
+  const bag = createListenerBag();
+  const drag = createDragController();
+  let currentSvg = null;
+  let disposed = false;
+
+  const drawCanvas = (targetCanvas = canvas, rawW, rawH) => {
+    if (disposed) return;
+    const cssW = Math.max(120, rawW || targetCanvas.clientWidth || 960);
+    const cssH = Math.max(70, rawH || targetCanvas.clientHeight || 560);
+    const { ctx } = prepareCanvasFrame(targetCanvas, cssW, cssH);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // Uniform xMidYMid meet mapping into 960x560 coordinate frame
+    const scale = Math.min(cssW / 960, cssH / 560);
+    const offX = (cssW - 960 * scale) / 2;
+    const offY = (cssH - 560 * scale) / 2;
+    ctx.save();
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
+
+    const m = computeSingleSlitMetrics(state);
+    const [cr, cg, cb] = wavelengthToRgb(m.wavelengthNm);
+    const axisY = 300;
+    const topY = 152;
+    const botY = 448;
+    const spanY = botY - topY;
+    // Physical viewing window ±12 mm across screen height
+    const halfWindowMm = 12;
+
+    // 1. Diffraction fringe band inside screen frame (x = 594..656)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(594, topY, 62, spanY);
+    ctx.clip();
+    const step = 2;
+    for (let y = topY; y < botY; y += step) {
+      const yMm = ((y - axisY) / (spanY / 2)) * halfWindowMm;
+      const beta = (Math.PI * (m.slitWidthMm * 1e-3) * (yMm * 1e-3)) / ((m.wavelengthNm * 1e-9) * m.screenDistanceM);
+      const sinc = Math.abs(beta) < 1e-4 ? 1 : Math.sin(beta) / beta;
+      const intensity = sinc * sinc;
+      ctx.fillStyle = `rgb(${Math.round(cr * intensity)}, ${Math.round(cg * intensity)}, ${Math.round(cb * intensity)})`;
+      ctx.fillRect(594, y, 62, step + 0.5);
+    }
+    ctx.restore();
+
+    // 2. Intensity curve I(y) = I0 (sin(β)/β)^2 inside plot box (x = 698..892)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(698, topY, 194, spanY);
+    ctx.clip();
+    const gridCol = getCssVar("--border-subtle", "#283344");
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(704, topY);
+    ctx.lineTo(704, botY);
+    ctx.moveTo(704, axisY);
+    ctx.lineTo(886, axisY);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgb(${cr}, ${cg}, ${cb})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let y = topY; y <= botY; y += 2) {
+      const yMm = ((y - axisY) / (spanY / 2)) * halfWindowMm;
+      const beta = (Math.PI * (m.slitWidthMm * 1e-3) * (yMm * 1e-3)) / ((m.wavelengthNm * 1e-9) * m.screenDistanceM);
+      const sinc = Math.abs(beta) < 1e-4 ? 1 : Math.sin(beta) / beta;
+      const intensity = sinc * sinc;
+      const px = 704 + intensity * 172;
+      if (y === topY) ctx.moveTo(px, y);
+      else ctx.lineTo(px, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  };
+
+  const lifecycle = withCanvasLifecycle(canvas, (target, w, h) => drawCanvas(target, w, h), { animate: false });
+  const stopResizeObserver = observeCanvasResize(canvas, () => {
+    if (!disposed) lifecycle.resize();
+  });
+
+  function render(patch = {}) {
+    bag.clear();
+    state = { ...state, ...patch };
+    const m = computeSingleSlitMetrics(state);
+    state = { ...state, ...m };
+
+    const [cr, cg, cb] = wavelengthToRgb(m.wavelengthNm);
+    const beamColor = `rgb(${cr}, ${cg}, ${cb})`;
+    const axisY = 300;
+    const slitX = 320;
+    const gapPx = clamp(m.slitWidthMm * 44, 6, 46);
+
+    const jawHandle = group({
+      "data-interactive-handle": "slit-width",
+      tabindex: "0",
+      role: "slider",
+      "aria-label": "Single slit width",
+      "aria-valuemin": "0.05",
+      "aria-valuemax": "1.0",
+      "aria-valuenow": m.slitWidthMm.toFixed(2),
+      style: "cursor: ns-resize;"
+    }, [
+      rect(slitX - 10, axisY - gapPx / 2 - 18, 20, 18, { rx: 3, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.6 }),
+      rect(slitX - 10, axisY + gapPx / 2, 20, 18, { rx: 3, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.6 })
+    ]);
+
+    const setWidth = (next) => {
+      const clamped = clampNumber(roundToStep(next, 0.05), 0.05, 1.0, 0.2);
+      if (Math.abs(clamped - m.slitWidthMm) < 1e-9) return;
+      render({ slitWidthMm: clamped });
+    };
+
+    bindSliderHandle(bag, drag, jawHandle, () => currentSvg, {
+      step: 0.05,
+      coarseStep: 0.1,
+      onDrag(pt) {
+        const halfGap = Math.abs(pt.y - axisY);
+        setWidth((halfGap * 2) / 44);
+      },
+      onKeyStep(delta) {
+        if (delta === "min") setWidth(0.05);
+        else if (delta === "max") setWidth(1.0);
+        else setWidth(m.slitWidthMm + delta);
+      }
+    });
+
+    const root = svgRoot("0 0 960 560", `Single-slit diffraction a=${m.slitWidthMm.toFixed(2)} mm, λ=${m.wavelengthNm} nm, central max w=${m.centralMaxWidthMm.toFixed(2)} mm`);
+    currentSvg = root;
+
+    root.append(
+      instrumentTitle("SINGLE-SLIT DIFFRACTION RIG", `FRAUNHOFER PATTERN • I(β) = I₀ (sin β / β)²`),
+      rect(65, 66, 830, 50, { rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-subtle)" }),
+      text(`λ = ${m.wavelengthNm.toFixed(0)} nm   •   a = ${m.slitWidthMm.toFixed(2)} mm   •   D = ${m.screenDistanceM.toFixed(2)} m   •   Central max w = ${m.centralMaxWidthMm.toFixed(2)} mm`, 480, 96, {
+        fill: "var(--accent-primary)", "font-size": 13, "font-family": MONO, "text-anchor": "middle", class: "telemetry"
+      }),
+      // Optical bench base
+      rect(64, 466, 832, 30, { rx: 8, fill: "var(--inst-wood)", stroke: "#9a7355", "stroke-width": 2 }),
+      // Optical axis
+      line(100, axisY, 590, axisY, { stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "8 4 2 4" }),
+      // Laser source
+      rect(84, axisY - 22, 108, 44, { rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      circle(192, axisY, 6, { fill: beamColor }),
+      text("LASER", 138, axisY + 5, { fill: "var(--text-primary)", "font-size": 12, "font-weight": 700, "font-family": MONO, "text-anchor": "middle" }),
+      // Collimated beam into slit & diverging cone to screen
+      rect(194, axisY - Math.max(4, gapPx / 2), slitX - 194, Math.max(8, gapPx), { fill: beamColor, opacity: 0.24 }),
+      path(`M ${slitX} ${axisY - gapPx / 2} L 592 ${180} L 592 ${420} L ${slitX} ${axisY + gapPx / 2} Z`, { fill: beamColor, opacity: 0.14 }),
+      // Barrier plate with slit aperture
+      rect(slitX - 6, 152, 12, Math.max(8, axisY - gapPx / 2 - 152), { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+      rect(slitX - 6, axisY + gapPx / 2, 12, Math.max(8, 448 - (axisY + gapPx / 2)), { fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 1.6 }),
+      jawHandle,
+      text(`a = ${m.slitWidthMm.toFixed(2)} mm`, slitX, 140, { fill: "var(--inst-brass)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      text(`D = ${m.screenDistanceM.toFixed(2)} m`, 456, 454, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" }),
+      // Viewing screen frame (Canvas paints diffraction fringe inside 594..656, 152..448)
+      rect(590, 148, 70, 304, { rx: 6, fill: "var(--bg-app)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+      text("FRINGES", 625, 140, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      // Intensity plot frame (Canvas paints curve inside 698..892, 152..448)
+      rect(694, 148, 202, 304, { rx: 6, fill: "var(--bg-app)", stroke: "var(--border-subtle)", "stroke-width": 1.6 }),
+      text("I(y) / I₀", 795, 140, { fill: "var(--text-secondary)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
+      text("Drag brass slit jaws or use ↑/↓ to adjust slit width a", 480, 524, { fill: "var(--text-secondary)", "font-size": 12, "font-family": MONO, "text-anchor": "middle" })
+    );
+
+    svgLayer.replaceChildren(root);
+    lifecycle.resize();
+    drawCanvas(canvas);
+    return { ...state };
+  }
+
+  render();
+  return {
+    element: host,
+    render,
+    resize: () => lifecycle.resize(),
+    destroy() {
+      disposed = true;
+      drag.destroy();
+      bag.clear();
+      stopResizeObserver();
+      lifecycle.destroy();
       host.remove();
     },
     getState: () => ({ ...state })

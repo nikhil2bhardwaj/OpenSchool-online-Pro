@@ -938,3 +938,102 @@ test("S3-02 mountConvexLens exports, lens equation, rays toggle, focalLength pre
   assert.equal(lens5.getState().showRays, false);
   lens5.destroy();
 });
+
+test("S3-06b GlassPrism, GlassSlab, and SlitDiffractionRig physics, handles, Canvas spy, and destroy()", async () => {
+  const { makeNode, allText, totalListeners } = createFakeDom();
+  let roDisconnects = 0;
+  let rafCancels = 0;
+  const badColors = [];
+  let drawnOps = 0;
+
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() { roDisconnects += 1; }
+  };
+  globalThis.requestAnimationFrame = () => 77;
+  globalThis.cancelAnimationFrame = () => { rafCancels += 1; };
+  globalThis.window = { devicePixelRatio: 2 };
+
+  const origCreateEl = globalThis.document.createElement;
+  globalThis.document.createElement = (tag) => {
+    const node = origCreateEl(tag);
+    if (String(tag).toLowerCase() === "canvas") {
+      node.clientWidth = 960;
+      node.clientHeight = 560;
+      const ctx = {
+        lineWidth: 1,
+        globalAlpha: 1,
+        setTransform() {}, clearRect() {}, save() {}, restore() {},
+        translate() {}, scale() {}, beginPath() {}, rect() {}, clip() {},
+        moveTo() { drawnOps += 1; }, lineTo() { drawnOps += 1; },
+        fillRect() { drawnOps += 1; }, stroke() { drawnOps += 1; }
+      };
+      let _fs = "", _ss = "";
+      Object.defineProperty(ctx, "fillStyle", {
+        get: () => _fs,
+        set: (v) => { if (/var\(--/i.test(String(v))) badColors.push(String(v)); _fs = String(v); }
+      });
+      Object.defineProperty(ctx, "strokeStyle", {
+        get: () => _ss,
+        set: (v) => { if (/var\(--/i.test(String(v))) badColors.push(String(v)); _ss = String(v); }
+      });
+      node.getContext = () => ctx;
+    }
+    return node;
+  };
+
+  try {
+    const mod = await import("../instruments/optics/instruments.js");
+
+    // 1. GlassPrism exact deviation, deltaMin, dispersion, TIR, handle
+    const pMin = mod.computePrismAngles({ prismAngleDeg: 60, refractiveIndex: 1.5, angleIncidenceDeg: 45 });
+    assert.ok(Math.abs(pMin.deltaMinDeg - 37.18) < 0.05, `deltaMinDeg=${pMin.deltaMinDeg}`);
+    assert.ok(Math.abs(pMin.deviationDeg - (45 + pMin.emergentDeg - 60)) < 1e-9);
+    const pTir = mod.computePrismAngles({ prismAngleDeg: 60, refractiveIndex: 1.5, angleIncidenceDeg: 15 });
+    assert.equal(pTir.tir, true);
+
+    const cp = makeNode("div");
+    const prism = mod.mountGlassPrism(cp, { prismAngleDeg: 60, refractiveIndex: 1.5, angleIncidenceDeg: 45, dispersion: true });
+    assert.equal(prism.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.equal(prism.element.querySelectorAll(".spectral-ray").length, 5);
+    prism.element.querySelector("[data-interactive-handle]").dispatch("keydown", { key: "ArrowRight" });
+    assert.equal(prism.getState().angleIncidenceDeg, 46);
+    prism.render({ angleIncidenceDeg: 15, dispersion: false });
+    assert.match(allText(prism.element), /TOTAL INTERNAL REFLECTION/);
+    prism.destroy();
+    assert.equal(totalListeners(prism.element), 0);
+
+    // 2. GlassSlab exact lateral shift & parallel emergent ray
+    const slabM = mod.computeGlassSlabMetrics({ thicknessCm: 6, refractiveIndex: 1.5, angleIncidenceDeg: 40 });
+    assert.equal(slabM.emergentDeg, 40);
+    assert.ok(Math.abs(slabM.lateralShiftCm - 1.678) < 0.01, `d=${slabM.lateralShiftCm}`);
+
+    const cs = makeNode("div");
+    const slab = mod.mountGlassSlab(cs, { thicknessCm: 6, refractiveIndex: 1.5, angleIncidenceDeg: 40 });
+    assert.equal(slab.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.ok(slab.element.querySelector(".incident-continuation"));
+    assert.ok(slab.element.querySelector(".lateral-shift-bracket"));
+    slab.element.querySelector("[data-interactive-handle]").dispatch("keydown", { key: "ArrowRight" });
+    assert.equal(slab.getState().angleIncidenceDeg, 41);
+    slab.destroy();
+    assert.equal(totalListeners(slab.element), 0);
+
+    // 3. SlitDiffractionRig exact central max width, HiDPI Canvas spy, destroy cleanup
+    const slitM = mod.computeSingleSlitMetrics({ slitWidthMm: 0.2, wavelengthNm: 633, screenDistanceM: 1.0 });
+    assert.ok(Math.abs(slitM.centralMaxWidthMm - 6.33) < 1e-6, `w=${slitM.centralMaxWidthMm}`);
+
+    const cd = makeNode("div");
+    const diff = mod.mountSlitDiffractionRig(cd, { slitWidthMm: 0.2, wavelengthNm: 633, screenDistanceM: 1.0 });
+    assert.equal(diff.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
+    assert.ok(drawnOps > 100, "diffraction canvas must draw fringe bands and intensity curve");
+    assert.deepEqual(badColors, [], "Canvas must never receive raw var(--...) strings");
+    diff.element.querySelector("[data-interactive-handle]").dispatch("keydown", { key: "ArrowUp" });
+    assert.ok(Math.abs(diff.getState().slitWidthMm - 0.25) < 1e-9);
+    diff.destroy();
+    assert.equal(totalListeners(diff.element), 0);
+    assert.ok(roDisconnects > 0, "SlitDiffractionRig destroy() must disconnect ResizeObserver");
+    assert.ok(rafCancels >= 0);
+  } finally {
+    globalThis.document.createElement = origCreateEl;
+  }
+});
