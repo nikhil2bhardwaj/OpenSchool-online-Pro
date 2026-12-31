@@ -182,7 +182,8 @@ export function mountGraduatedBurette(container, initialState = {}) {
     }
     state = { ...state, ...(patch && typeof patch === "object" ? patch : {}) };
     const geometry = normalize();
-    const { volume, capacity, colored, liquidColor, readY, wallY, controlY, liquidHeight, hasLiquid, empty, bottomY } = geometry;
+    const { volume, capacity, colored, readY, wallY, controlY, liquidHeight, hasLiquid, empty, bottomY } = geometry;
+    const liquidColor = state.liquidColor;
     const labelDigits = capacity <= 10 ? 1 : 0;
 
     const root = styleSvg(svgRoot(VIEWBOX, `Graduated burette reading ${formatNumber(volume)} millilitres`));
@@ -600,7 +601,7 @@ export function mountConicalFlask(container, initialState = {}) {
       path(glassD, { "data-flask-glass": "true", fill: "var(--inst-glass-fill)", stroke: "var(--inst-glass-stroke)", "stroke-width": 3.5 }),
       rect(cx - 66, 128, 132, 14, { rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
       path(`M ${cx - 50} 146 L ${cx - 50} 238`, { stroke: "var(--text-primary)", "stroke-width": 5, opacity: 0.18, "stroke-linecap": "round" }),
-      path(`M ${cx - 172} 400 L ${cx - 118} 290`, { stroke: "var(--text-primary)", "stroke-width": 4, opacity: 0.12, "stroke-linecap": "round" }),
+      path(`M ${cx - 156} 406 L ${cx - 96} 290`, { stroke: "var(--text-primary)", "stroke-width": 4, opacity: 0.14, "stroke-linecap": "round" }),
       ...gradMarks,
       liquid ? path(liquid.d, { "data-flask-liquid": "true", fill: solutionColor, opacity: 0.72 }) : null,
       liquid ? path(`M ${liquid.leftTopX.toFixed(1)} ${liquid.surfaceY.toFixed(1)} Q ${cx} ${(liquid.surfaceY + 14).toFixed(1)} ${liquid.rightTopX.toFixed(1)} ${liquid.surfaceY.toFixed(1)}`, {
@@ -797,11 +798,11 @@ export function mountDropperBottle(container, initialState = {}) {
       path("M 548 214 L 548 386", { stroke: "var(--text-primary)", "stroke-width": 3, opacity: 0.1, "stroke-linecap": "round" }),
       dropperG,
       // Label band on bottle (drawn above the dropper stem for legibility)
-      rect(418, 274, 124, 62, { rx: 6, fill: "var(--inst-face)", opacity: 0.16, stroke: "var(--border-subtle)", "stroke-width": 1.2 }),
-      text(displayLabel.slice(0, 18), cx, 308, {
-        fill: "var(--text-primary)", "font-size": 12, "font-weight": 600, "font-family": MONO, "text-anchor": "middle"
+      rect(418, 274, 124, 62, { rx: 6, fill: "var(--inst-face)", opacity: 0.94, stroke: "var(--inst-bezel-light)", "stroke-width": 1.4 }),
+      text(displayLabel.slice(0, 18), cx, 304, {
+        fill: "var(--inst-ink)", "font-size": 12, "font-weight": 700, "font-family": MONO, "text-anchor": "middle"
       }),
-      text("REAGENT", cx, 324, { fill: "var(--text-secondary)", "font-size": 8.5, "font-family": MONO, "text-anchor": "middle" }),
+      text("REAGENT", cx, 324, { fill: "var(--inst-bezel)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" }),
       droplet,
       text(lifted ? "\u2191 LIFTED" : "\u2193 SEATED", cx, 492, {
         fill: lifted ? "var(--accent-amber)" : "var(--text-secondary)",

@@ -256,6 +256,14 @@ test("S3-03 burette subtitle, centered bore, loupe, stopcock drag", async () => 
   const firstTickX = Number(firstTick.getAttribute("x1"));
   assert.ok(firstTickX >= 306 && firstTickX <= 310, `first tick x1 should be ~306, got ${firstTickX}`);
 
+  // Liquid fill must always be defined (never undefined -> SVG black fallback)
+  const liquidNode = svg.querySelector("[data-burette-liquid]");
+  assert.ok(liquidNode, "burette must render liquid column");
+  assert.equal(liquidNode.getAttribute("fill"), "#b9dcff", "colorless liquid must use aqueous blue fill");
+  burette.render({ colored: true });
+  assert.equal(burette.element.querySelector("[data-burette-liquid]").getAttribute("fill"), "#7c1650", "colored liquid must use KMnO4 purple fill");
+  burette.render({ colored: false });
+
   // Loupe: [data-loupe] r >= 55 with >= 6 primitives
   const loupe = svg.querySelector("[data-loupe]");
   assert.ok(loupe, "burette must have a [data-loupe] element");
@@ -265,8 +273,8 @@ test("S3-03 burette subtitle, centered bore, loupe, stopcock drag", async () => 
   const loupePrimitives = loupe.querySelectorAll("path").length + loupe.querySelectorAll("line").length + loupe.querySelectorAll("text").length;
   assert.ok(loupePrimitives >= 6, `burette loupe should have >= 6 primitives, got ${loupePrimitives}`);
 
-  // Stopcock drag: ArrowUp changes volume by 0.05
-  const stopcockHandle = svg.querySelector('[data-interactive-handle="burette-stopcock"]');
+  // Stopcock drag: ArrowUp changes volume by 0.05 (query fresh handle after re-render)
+  const stopcockHandle = burette.element.querySelector('[data-interactive-handle="burette-stopcock"]');
   assert.ok(stopcockHandle, "burette must have stopcock handle with data-interactive-handle='burette-stopcock'");
   const initialVol = burette.getState().volume;
   // Simulate ArrowUp keypress
