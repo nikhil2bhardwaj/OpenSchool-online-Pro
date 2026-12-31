@@ -1,0 +1,661 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const LAB = path.join(ROOT, "labs", "physics", "phy-10-ohms-law");
+
+// ---- DOM mock (minimal) ----
+if (typeof globalThis.document === "undefined") {
+  function makeEl(tag) {
+    const attrs = {};
+    const children = [];
+    const listeners = new Map();
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      style: { cssText: "" },
+      dataset: {},
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      _children: children,
+      _listeners: listeners,
+      namespaceURI: null,
+      getAttribute(name) { return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null; },
+      setAttribute(name, value) { attrs[name] = String(value); },
+      removeAttribute(name) { delete attrs[name]; },
+      appendChild(child) { children.push(child); if (child) child.parentNode = el; return child; },
+      append(...xs) { for (const x of xs.flat(Infinity)) { if (x === null || x === undefined) continue; if (typeof x === "string") this.appendChild({ nodeType: 3, textContent: x, parentNode: el }); else this.appendChild(x); } },
+      replaceChildren(...xs) { children.length = 0; this.append(...xs); },
+      remove() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const arr = listeners.get(type);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      focus() {},
+      getBoundingClientRect() {
+        let w = 960, h = 560;
+        const tagName = String(this.tagName || "").toLowerCase();
+        if (tagName === "circle") { const r = Number(this.getAttribute("r") || 0); if (r > 0) { w = r * 2; h = r * 2; } }
+        else if (tagName === "rect") { w = Number(this.getAttribute("width") || 44); h = Number(this.getAttribute("height") || 44); }
+        else if (tagName === "svg") { w = 960; h = 560; }
+        else if (tagName === "canvas") { w = this.clientWidth || 960; h = this.clientHeight || 560; }
+        return { x: 0, y: 0, left: 0, top: 0, right: w, bottom: h, width: w, height: h };
+      },
+      clientWidth: 960,
+      clientHeight: 560,
+      width: 0,
+      height: 0,
+      getContext() {
+        if (this._ctx) return this._ctx;
+        const ctx = {
+          fillRect() {}, clearRect() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {}, rect() {}, quadraticCurveTo() {}, stroke() {}, fill() {}, arc() {}, fillText() {}, strokeRect() {}, save() {}, restore() {}, translate() {}, scale() {}, closePath() {}, clip() {}, setLineDash() {}, ellipse() {}, createRadialGradient() { const g = { addColorStop() {} }; return g; }, getImageData() { const d = new Uint8ClampedArray(4); d[3] = 255; return { data: d }; },
+          fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", globalAlpha: 1,
+          _fills: [], _strokes: [], _arcs: [], _clipCalls: 0, _fillTextCalls: 0, _moveToCalls: [], _lineToCalls: [], _scaleCalls: [], _translateCalls: [], _fillRectCalls: [], _dashCalls: [],
+        };
+        Object.defineProperty(ctx, "fillStyle", { get() { return this._fill; }, set(v) { this._fill = v; this._fills.push(v); } });
+        Object.defineProperty(ctx, "strokeStyle", { get() { return this._stroke; }, set(v) { this._stroke = v; this._strokes.push(v); } });
+        const origClip = ctx.clip.bind(ctx);
+        ctx.clip = () => { ctx._clipCalls += 1; origClip(); };
+        const origFillText = ctx.fillText.bind(ctx);
+        ctx.fillText = (...a) => { ctx._fillTextCalls += 1; origFillText(...a); };
+        const origMoveTo = ctx.moveTo.bind(ctx);
+        ctx.moveTo = (...a) => { ctx._moveToCalls.push(a); origMoveTo(...a); };
+        const origLineTo = ctx.lineTo.bind(ctx);
+        ctx.lineTo = (...a) => { ctx._lineToCalls.push(a); origLineTo(...a); };
+        const origArc = ctx.arc.bind(ctx);
+        ctx.arc = (...a) => { ctx._arcs.push(a); origArc(...a); };
+        const origScale = ctx.scale.bind(ctx);
+        ctx.scale = (...a) => { ctx._scaleCalls.push(a); origScale(...a); };
+        const origTranslate = ctx.translate.bind(ctx);
+        ctx.translate = (...a) => { ctx._translateCalls.push(a); origTranslate(...a); };
+        const origSetLineDash = ctx.setLineDash.bind(ctx);
+        ctx.setLineDash = (...a) => { ctx._dashCalls.push(a); origSetLineDash(...a); };
+        this._ctx = ctx;
+        return ctx;
+      },
+      toDataURL() { return "data:image/png;base64,AAAA"; },
+      querySelector(sel) {
+        const all = this.querySelectorAll(sel);
+        return all.length ? all[0] : null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        function walk(node) {
+          for (const c of (node && node._children) || []) {
+            if (c && typeof c === "object") {
+              if (selectorMatch(c, sel)) out.push(c);
+              walk(c);
+            }
+          }
+        }
+        walk(this);
+        return out;
+      },
+      closest(sel) {
+        let cur = this.parentNode;
+        while (cur) {
+          if (selectorMatch(cur, sel)) return cur;
+          cur = cur.parentNode;
+        }
+        return null;
+      },
+      parentNode: null,
+    };
+    Object.defineProperty(el, "textContent", {
+      configurable: true, enumerable: true,
+      get() { return children.map((c) => (typeof c === "string" ? c : (c && c.textContent) || "")).join(""); },
+      set(v) { children.length = 0; children.push(String(v)); }
+    });
+    Object.setPrototypeOf(el, (globalThis.Node || function () {}).prototype || Object.prototype);
+    return el;
+  }
+  function selectorMatch(node, sel) {
+    if (!node || typeof node !== "object") return false;
+    const s = String(sel).trim();
+    if (!s) return false;
+    if (s.includes(",")) return s.split(",").some((part) => selectorMatch(node, part.trim()));
+    const m = s.match(/^([a-zA-Z]+)?\s*\[([^\]=]+)(?:="([^"]*)")?\]$/);
+    if (m) {
+      const tag = m[1];
+      const attr = m[2];
+      const val = m[3];
+      if (tag && String(node.tagName || "").toLowerCase() !== tag.toLowerCase()) return false;
+      const actual = typeof node.getAttribute === "function" ? node.getAttribute(attr) : node[attr];
+      if (val === undefined) return actual !== null && actual !== undefined;
+      return String(actual) === val;
+    }
+    if (/^[a-zA-Z]+$/.test(s)) return String(node.tagName || "").toLowerCase() === s.toLowerCase();
+    const am = s.match(/^\[([^\]=]+)(?:="([^"]*)")?\]$/);
+    if (am) {
+      const attr = am[1];
+      const val = am[2];
+      const actual = typeof node.getAttribute === "function" ? node.getAttribute(attr) : node[attr];
+      if (val === undefined) return actual !== null && actual !== undefined;
+      return String(actual) === val;
+    }
+    return false;
+  }
+  const head = { append() {}, appendChild() {} };
+  globalThis.document = {
+    _listeners: new Map(),
+    createElement(tag) { return makeEl(tag); },
+    createElementNS(ns, tag) { const el = makeEl(tag); el.namespaceURI = ns; return el; },
+    createTextNode(t) { return { nodeType: 3, textContent: String(t) }; },
+    head,
+    documentElement: { style: {} },
+    addEventListener() {},
+    removeEventListener() {},
+    hidden: false,
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+  };
+  globalThis.window = { devicePixelRatio: 1 };
+  globalThis.performance = { now: () => Date.now() };
+  globalThis.__rafQueue = [];
+  globalThis.__rafCanceled = 0;
+  globalThis.__roDisconnects = 0;
+  globalThis.requestAnimationFrame = (cb) => { const id = globalThis.__rafQueue.length + 1; globalThis.__rafQueue.push(cb); return id; };
+  globalThis.cancelAnimationFrame = () => { globalThis.__rafCanceled += 1; };
+  globalThis.ResizeObserver = class {
+    constructor(cb) { this.cb = cb; this.disconnected = false; }
+    observe() {}
+    disconnect() { this.disconnected = true; globalThis.__roDisconnects += 1; }
+  };
+  globalThis.Node = function () {};
+  globalThis.HTMLElement = function () {};
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "token" });
+}
+if (typeof document !== "undefined" && !document.head) {
+  document.head = { append() {}, appendChild() {} };
+}
+
+const STATE = {
+  supplyVoltageV: 6,
+  rheostatOhm: 10,
+  resistor1Ohm: 10,
+  resistor2Ohm: 15,
+  circuitModeIndex: 0,
+  keyClosed: 1,
+  ammeterInParallel: 0,
+  voltmeterInSeries: 0,
+  reversedPolarity: 0,
+  jouleHeating: 0,
+  tSec: 0
+};
+
+function makeApi(state) {
+  let s = state || { ...STATE };
+  return {
+    getState: () => s,
+    setState: (ns) => { s = ns; },
+    dispatch: (a) => {
+      if (a && a.type === "set" && a.key) s[a.key] = a.value;
+      if (a && a.type === "toggle" && a.key) s[a.key] = s[a.key] ? 0 : 1;
+      if (a && a.type === "resetFaults") {
+        s.keyClosed = 1; s.ammeterInParallel = 0; s.voltmeterInSeries = 0; s.reversedPolarity = 0; s.jouleHeating = 0;
+      }
+    },
+    logReading: () => {},
+    playSound: () => {},
+    showToast: () => {},
+  };
+}
+
+function runRafFrame(ts) {
+  const queue = globalThis.__rafQueue;
+  const batch = queue.splice(0, queue.length);
+  for (const cb of batch) { try { cb(ts); } catch (_) { /* frame errors surface in assertions */ } }
+}
+
+function findBench(container) {
+  for (const svg of container.querySelectorAll("svg")) {
+    if (svg.getAttribute("aria-label") === "Ohm’s law 960 by 560 bench board") return svg;
+  }
+  return null;
+}
+
+function findHandle(container) {
+  const handles = container.querySelectorAll("[data-interactive-handle]");
+  return handles.length ? handles[0] : null;
+}
+
+function findLoupe(container) {
+  const loupes = container.querySelectorAll("[data-loupe]");
+  return loupes.length ? loupes[0] : null;
+}
+
+function collectText(node, out = []) {
+  if (!node) return out;
+  if (typeof node === "string") { out.push(node); return out; }
+  if (node.nodeType === 3 && typeof node.textContent === "string") { out.push(node.textContent); return out; }
+  for (const c of (node._children || [])) collectText(c, out);
+  return out;
+}
+
+const COLOR_TOKEN_NAMES = {
+  "--accent-primary": "darkcyan",
+  "--accent-amber": "goldenrod",
+  "--accent-fault": "crimson"
+};
+
+async function withResolvedColors(fn) {
+  const prev = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({
+    getPropertyValue: (name) => (Object.prototype.hasOwnProperty.call(COLOR_TOKEN_NAMES, name) ? COLOR_TOKEN_NAMES[name] : "")
+  });
+  try {
+    return await fn();
+  } finally {
+    globalThis.getComputedStyle = prev;
+  }
+}
+
+async function mountFresh(overrides = {}) {
+  globalThis.__rafQueue = [];
+  const mod = await import("../labs/physics/phy-10-ohms-law/view.js");
+  const state = { ...STATE, ...overrides };
+  const api = makeApi(state);
+  const container = document.createElement("div");
+  const view = mod.mount(container, api);
+  return { mod, state, api, container, view };
+}
+
+// ---- Canvas: clip, no fillText, color spy, rAF diff, 1000x400 scaling ----
+test("view: canvas draws clipped frames with no fillText and clean colors", async () => {
+  const { container, view } = await mountFresh();
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  ctx._clipCalls = 0;
+  ctx._fillTextCalls = 0;
+  runRafFrame(1000);
+  runRafFrame(1500);
+  assert.ok(ctx._clipCalls >= 2, "clip must wrap each frame");
+  assert.equal(ctx._fillTextCalls, 0, "no ctx.fillText allowed");
+  assert.ok(ctx._arcs.length > 0, "current dots must be drawn");
+  view.destroy();
+});
+
+test("view: canvas colors resolve through getCssVar (no raw hex/rgba/var()", async () => {
+  await withResolvedColors(async () => {
+    const { container, view } = await mountFresh({ jouleHeating: 1 });
+    const canvas = container.querySelector("canvas");
+    const ctx = canvas.getContext();
+    ctx._fills.length = 0;
+    ctx._strokes.length = 0;
+    runRafFrame(2000);
+    const seen = [...ctx._fills, ...ctx._strokes];
+    assert.ok(seen.length > 0, "expected canvas paint operations");
+    for (const v of seen) {
+      const s = String(v);
+      assert.ok(!s.includes("var("), `color contains var(: ${s}`);
+      assert.ok(s !== "", "empty color assigned");
+      assert.ok(!s.startsWith("#"), `raw hex color: ${s}`);
+      assert.ok(!s.includes("rgba("), `raw rgba color: ${s}`);
+      assert.ok(!s.includes("rgb("), `raw rgb color: ${s}`);
+      assert.ok(!s.includes("hsl("), `raw hsl color: ${s}`);
+    }
+    view.destroy();
+  });
+});
+
+test("view: canvas rAF animation advances dots across frames", async () => {
+  const { container, view } = await mountFresh({ supplyVoltageV: 9, rheostatOhm: 10 });
+  const canvas = container.querySelector("canvas");
+  const ctx = canvas.getContext();
+  ctx._arcs.length = 0;
+  const t0 = performance.now();
+  runRafFrame(t0 + 100);
+  const frameA = ctx._arcs.map((a) => a.slice());
+  ctx._arcs.length = 0;
+  runRafFrame(t0 + 600);
+  const frameB = ctx._arcs.map((a) => a.slice());
+  assert.ok(frameA.length > 0 && frameB.length > 0, "dots must be drawn on both frames");
+  const key = (a) => a.slice(0, 2).map((n) => Math.round(n * 10) / 10).join(",");
+  const setA = new Set(frameA.map(key));
+  const shifted = frameB.some((a) => !setA.has(key(a)));
+  assert.ok(shifted, "dot positions must advance between rAF frames (speed scales with I)");
+  view.destroy();
+});
+
+test("view: canvas math holds at non-16:9 host size (1000 x 400)", async () => {
+  const { container, view } = await mountFresh();
+  const canvas = container.querySelector("canvas");
+  canvas.clientWidth = 1000;
+  canvas.clientHeight = 400;
+  const ctx = canvas.getContext();
+  ctx._scaleCalls.length = 0;
+  ctx._translateCalls.length = 0;
+  view.resize();
+  const s = ctx._scaleCalls[ctx._scaleCalls.length - 1];
+  const t = ctx._translateCalls[ctx._translateCalls.length - 1];
+  assert.equal(s.length, 2);
+  assert.ok(Math.abs(s[0] - s[1]) < 1e-12, `uniform scale expected, got ${s}`);
+  assert.ok(Math.abs(s[0] - Math.min(1000 / 960, 400 / 560)) < 1e-9, `scale must be min(w/960, h/560), got ${s[0]}`);
+  assert.ok(Math.abs(t[1]) < 1e-9, `letterbox offset oy must be 0, got ${t[1]}`);
+  assert.ok(t[0] > 0, `centered ox must be positive at 1000x400, got ${t[0]}`);
+  view.destroy();
+});
+
+test("view: canvas fault overlays are gated per active fault", async () => {
+  // clean frame: no arcs beyond the dot field and no dashed rings
+  const clean = await mountFresh();
+  const cleanCanvas = clean.container.querySelector("canvas");
+  const cleanCtx = cleanCanvas.getContext();
+  cleanCtx._moveToCalls.length = 0;
+  cleanCtx._dashCalls.length = 0;
+  runRafFrame(3000);
+  assert.equal(cleanCtx._moveToCalls.length, 0, "clean frame draws no fault cues");
+  assert.equal(cleanCtx._dashCalls.length, 0, "clean frame draws no dashed rings");
+  clean.view.destroy();
+
+  // joule heating: shimmer strokes appear
+  const heat = await mountFresh({ jouleHeating: 1 });
+  const heatCanvas = heat.container.querySelector("canvas");
+  const heatCtx = heatCanvas.getContext();
+  heatCtx._moveToCalls.length = 0;
+  runRafFrame(4000);
+  assert.ok(heatCtx._moveToCalls.length > 0, "heating fault must draw shimmer strokes");
+  heat.view.destroy();
+
+  // short circuit: jagged arcs appear
+  const short = await mountFresh({ ammeterInParallel: 1 });
+  const shortCanvas = short.container.querySelector("canvas");
+  const shortCtx = shortCanvas.getContext();
+  shortCtx._moveToCalls.length = 0;
+  runRafFrame(5000);
+  assert.ok(shortCtx._moveToCalls.length > 0, "short circuit must draw arc rays");
+  short.view.destroy();
+
+  // voltmeter in series: dashed ring appears
+  const series = await mountFresh({ voltmeterInSeries: 1 });
+  const seriesCanvas = series.container.querySelector("canvas");
+  const seriesCtx = seriesCanvas.getContext();
+  seriesCtx._dashCalls.length = 0;
+  runRafFrame(6000);
+  assert.ok(seriesCtx._dashCalls.length > 0, "series voltmeter must draw a dashed ring");
+  series.view.destroy();
+});
+
+test("view: loupe readout needle tracks reversed polarity deflection", async () => {
+  const { container, api, state, view } = await mountFresh({ reversedPolarity: 1 });
+  view.render(state, undefined);
+  const loupe = findLoupe(container);
+  assert.equal(loupe.getAttribute("data-loupe-value"), "-0.300", "reversed polarity must show a signed negative current");
+  view.destroy();
+});
+
+// ---- destroy(): listeners, ResizeObserver, rAF ----
+test("view: destroy() detaches bench listeners and cancels the canvas lifecycle", async () => {
+  globalThis.__roDisconnects = 0;
+  globalThis.__rafCanceled = 0;
+  const { container, view } = await mountFresh();
+  const handle = findHandle(container);
+  const before = ["pointerdown", "pointermove", "pointerup", "pointercancel", "keydown"]
+    .reduce((sum, type) => sum + (handle._listeners.get(type) || []).length, 0);
+  assert.ok(before >= 5, "bench handle must carry pointer + keyboard listeners before destroy");
+  view.destroy();
+  const after = ["pointerdown", "pointermove", "pointerup", "pointercancel", "keydown"]
+    .reduce((sum, type) => sum + (handle._listeners.get(type) || []).length, 0);
+  assert.equal(after, 0, "all bench handle listeners must be removed on destroy");
+  assert.ok(globalThis.__roDisconnects > 0, "ResizeObserver must disconnect on destroy");
+  assert.ok(globalThis.__rafCanceled > 0, "canvas rAF must cancel on destroy");
+});
+
+// ---- Spec / content integrity (real assertions, JSON only) ----
+test("sim: spec fault_state activates a real fault and spec worked_examples are clean", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const sim = await import("../labs/physics/phy-10-ohms-law/sim.js");
+  const state = sim.createInitialState();
+  for (const a of spec.qa_script_actions.fault_state) {
+    if (a.type === "set_input") {
+      const key = a.selector.match(/data-control="([^"]+)"/)?.[1];
+      if (key) state[key] = Number(a.value);
+    }
+    if (a.type === "click") {
+      const key = a.selector.match(/data-control="([^"]+)"/)?.[1];
+      if (key) state[key] = state[key] ? 0 : 1;
+    }
+  }
+  const d = sim.evaluate(state);
+  assert.ok(d.faults.length > 0, "fault_state must activate a real fault");
+  assert.ok(Array.isArray(spec.worked_examples) && spec.worked_examples.length >= 2, "need >= 2 worked examples");
+  assert.ok(!JSON.stringify(spec.worked_examples).includes("?"), "worked_examples contain '?' draft text");
+});
+
+test("sim: spec.faults codes match manifest fault_modes exactly", async () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "SYLLABUS_MANIFEST.json"), "utf8"));
+  const entry = (manifest.labs || []).find((l) => l.id === "phy-10-ohms-law");
+  assert.ok(entry, "manifest entry missing");
+  const specCodes = (spec.faults || []).map((f) => f.code).sort();
+  const manifestCodes = [...(entry.fault_modes || [])].sort();
+  assert.deepEqual(specCodes, manifestCodes);
+  assert.deepEqual(specCodes, [
+    "ammeter_in_parallel_short_circuit",
+    "joule_heating_drift",
+    "reversed_meter_polarity",
+    "voltmeter_in_series_zero_current"
+  ]);
+});
+
+test("content: placeholders match core/app.js resolver and sim keys", async () => {
+  const appPath = path.join(ROOT, "core", "app.js");
+  const appSource = fs.readFileSync(appPath, "utf8");
+  const match = appSource.match(/function resolvePlaceholders[\s\S]*?\.replace\(\s*(\/[^/]+\/[gimsuy]*)/);
+  assert.ok(match, "resolvePlaceholders regex not found in core/app.js");
+  const resolverRegex = new Function(`return ${match[1]}`)();
+  const singleRe = new RegExp(`^${resolverRegex.source}$`);
+
+  const sim = await import("../labs/physics/phy-10-ohms-law/sim.js");
+  const initState = sim.createInitialState();
+  const sampleRow = sim.captureReading(initState) || {};
+  const sampleEval = sim.evaluate(initState) || {};
+  const sampleSummary = (sim.summarize([sampleRow, sampleRow]) || {}).values || {};
+  const spec = JSON.parse(fs.readFileSync(path.join(LAB, "spec.json"), "utf8"));
+  const content = JSON.parse(fs.readFileSync(path.join(LAB, "content.json"), "utf8"));
+  const obsKeys = new Set((spec.observation_table?.columns || []).map((c) => c.key));
+  const outputKeys = new Set((spec.outputs || []).map((o) => o.key));
+  const validKeys = {
+    latest: new Set([...Object.keys(sampleRow), ...Object.keys(sampleEval), ...obsKeys]),
+    result: new Set([...Object.keys(sampleSummary), ...Object.keys(sampleEval), ...outputKeys]),
+    mean: new Set([...Object.keys(sampleRow), ...obsKeys])
+  };
+
+  const tokens = [];
+  (function collect(node) {
+    if (typeof node === "string") {
+      const found = node.match(/\{\{[^{}]*\}\}/g) || [];
+      tokens.push(...found);
+    } else if (Array.isArray(node)) {
+      node.forEach(collect);
+    } else if (node && typeof node === "object") {
+      Object.values(node).forEach(collect);
+    }
+  })(content);
+
+  assert.ok(tokens.length >= 5, `expected content placeholders, found ${tokens.length}`);
+  for (const token of tokens) {
+    const m = token.match(singleRe);
+    assert.ok(m, `invalid placeholder syntax ${token}`);
+    const scope = m[1];
+    const key = m[2];
+    assert.ok(Object.prototype.hasOwnProperty.call(validKeys, scope), `invalid placeholder scope ${scope}`);
+    assert.ok(validKeys[scope].has(key), `unknown placeholder key ${scope}.${key}`);
+  }
+  for (const item of content.viva_bank || []) {
+    if (!item.uses_student_readings) continue;
+    const qTokens = String(item.question || "").match(/\{\{[^{}]*\}\}/g) || [];
+    const aTokens = String(item.model_answer || "").match(/\{\{[^{}]*\}\}/g) || [];
+    assert.ok(qTokens.length > 0, `${item.id} question missing placeholder`);
+    assert.ok(aTokens.length > 0, `${item.id} model_answer missing placeholder`);
+  }
+});
+test("view: mounts 960x560 board with handle, loupe and canvas", async () => {
+  const { container, view } = await mountFresh();
+  const board = findBench(container);
+  assert.ok(board, "bench board svg missing");
+  assert.equal(board.getAttribute("viewBox"), "0 0 960 560");
+  const handle = findHandle(container);
+  assert.ok(handle, "interactive handle missing");
+  assert.equal(handle.getAttribute("tabindex"), "0");
+  assert.equal(handle.getAttribute("role"), "slider");
+  assert.ok(handle.closest('svg[viewBox="0 0 960 560"]'), "handle must live inside the 960x560 bench svg");
+  const loupe = findLoupe(container);
+  assert.ok(loupe, "loupe missing");
+  const loupeCircles = loupe.querySelectorAll("circle");
+  const outer = loupeCircles.length ? Math.max(...Array.from(loupeCircles).map((c) => Number(c.getAttribute("r") || 0))) : 0;
+  assert.ok(outer >= 100, `loupe outer radius ${outer}px must render >= 110px wide`);
+  assert.ok(container.querySelectorAll("canvas").length >= 1, "bench canvas missing");
+  view.destroy();
+});
+
+test("view: loupe magnifies the ammeter and updates on interaction", async () => {
+  const { container, state, api, view } = await mountFresh();
+  const loupe = findLoupe(container);
+  assert.equal(loupe.getAttribute("data-loupe-value"), "0.300", "default current 0.300 A expected");
+  api.dispatch({ type: "set", key: "rheostatOhm", value: 40 });
+  view.render(state, undefined);
+  assert.equal(loupe.getAttribute("data-loupe-value"), "0.120", "loupe value must track the ammeter current");
+  view.destroy();
+});
+
+test("view: pointer down + move drags the rheostat wiper in lockstep", async () => {
+  const { container, state, api, view } = await mountFresh();
+  const board = findBench(container);
+  board.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 960, bottom: 560, width: 960, height: 560 });
+  const handle = findHandle(container);
+  const listeners = handle._listeners;
+  for (const fn of listeners.get("pointerdown") || []) fn({ pointerId: 7, button: 0, preventDefault() {}, currentTarget: handle });
+  for (const fn of listeners.get("pointermove") || []) fn({ pointerId: 7, clientX: 181, preventDefault() {} });
+  // (181 - 66) / 230 = 0.5 -> 25.0 ohms
+  assert.equal(state.rheostatOhm, 25);
+  view.render(state, undefined);
+  const wiperTransform = handle.getAttribute("transform");
+  assert.ok(wiperTransform && wiperTransform.includes("181"), `wiper transform must track clientX: ${wiperTransform}`);
+  // the flexing Bézier lead follows the wiper too
+  const lead = Array.from(board.querySelectorAll("path")).find((p) => String(p.getAttribute("d") || "").startsWith("M 181 420"));
+  assert.ok(lead, "Wiper lead L2 must start at the wiper position");
+  for (const fn of listeners.get("pointerup") || []) fn({ pointerId: 7, preventDefault() {}, currentTarget: handle });
+  view.destroy();
+});
+
+test("view: stray hover pointermove never mutates state", async () => {
+  const { container, state, view } = await mountFresh();
+  const handle = findHandle(container);
+  const listeners = handle._listeners;
+  for (const fn of listeners.get("pointermove") || []) fn({ pointerId: 9, clientX: 470 });
+  assert.equal(state.rheostatOhm, 10, "hover without pointerdown must not drag the wiper");
+  view.destroy();
+});
+
+test("view: keyboard ArrowRight/End/Home drive the wiper", async () => {
+  const { container, state, view } = await mountFresh();
+  const handle = findHandle(container);
+  const listeners = handle._listeners;
+  const fire = (key, shiftKey = false) => {
+    for (const fn of listeners.get("keydown") || []) fn({ key, shiftKey, preventDefault() {} });
+  };
+  fire("ArrowRight");
+  assert.equal(state.rheostatOhm, 10.5);
+  fire("ArrowRight", true);
+  assert.equal(state.rheostatOhm, 12.5);
+  fire("End");
+  assert.equal(state.rheostatOhm, 50);
+  fire("ArrowLeft");
+  assert.equal(state.rheostatOhm, 49.5);
+  fire("Home");
+  assert.equal(state.rheostatOhm, 0);
+  view.destroy();
+});
+
+test("view: lockstep wiper, energized winding and Bézier lead update", async () => {
+  const { container, api, state, view } = await mountFresh();
+  const board = findBench(container);
+  const handle = findHandle(container);
+  api.dispatch({ type: "set", key: "rheostatOhm", value: 30 });
+  view.render(state, undefined);
+  // wx = 66 + (30/50) * 230 = 204
+  assert.equal(handle.getAttribute("transform"), "translate(204, 0)");
+  const winding = Array.from(board.querySelectorAll("path")).find((p) => {
+    const d = String(p.getAttribute("d") || "");
+    return d.startsWith("M 48.0 349.0") && d.endsWith("204.0 349.0");
+  });
+  assert.ok(winding, "energized winding path must start at the left end and end under the wiper");
+  const lead = Array.from(board.querySelectorAll("path")).find((p) => String(p.getAttribute("d") || "").startsWith("M 204 420"));
+  assert.ok(lead, "wiper Bézier lead must flex with the wiper");
+  view.destroy();
+});
+
+test("view: mode switch rewires the pack and updates the module readout", async () => {
+  const { container, api, state, view } = await mountFresh();
+  const board = findBench(container);
+  const textsBefore = collectText(board).join("|");
+  assert.ok(textsBefore.includes("SINGLE"));
+  api.dispatch({ type: "set", key: "circuitModeIndex", value: 1 });
+  view.render(state, undefined);
+  assert.ok(collectText(board).join("|").includes("SERIES"));
+  const jumper = Array.from(board.querySelectorAll("path")).find((p) => String(p.getAttribute("d") || "").startsWith("M 576 347 C 536"));
+  assert.equal(jumper.getAttribute("display"), "inline", "series jumper must become visible");
+  api.dispatch({ type: "set", key: "circuitModeIndex", value: 2 });
+  view.render(state, undefined);
+  assert.ok(collectText(board).join("|").includes("PARALLEL"));
+  assert.equal(jumper.getAttribute("display"), "none", "series jumper hidden in parallel mode");
+  view.destroy();
+});
+
+test("view: open key lifts the plug bar visually", async () => {
+  const { container, api, state, view } = await mountFresh();
+  api.dispatch({ type: "toggle", key: "keyClosed" });
+  view.render(state, undefined);
+  const board = findBench(container);
+  const rotated = Array.from(board.querySelectorAll("g")).find((g) => String(g.getAttribute("transform") || "").includes("rotate(-30"));
+  assert.ok(rotated, "plug bar must rotate open when the key is open");
+  view.destroy();
+});
+
+test("view: active fault shows the badge below the base and clears on resetFaults", async () => {
+  const { container, api, state, view } = await mountFresh();
+  const board = findBench(container);
+  const badge = () => Array.from(board.querySelectorAll("text")).find((t) => t.getAttribute("y") === "542");
+  assert.equal(badge().getAttribute("display"), "none");
+  api.dispatch({ type: "toggle", key: "ammeterInParallel" });
+  view.render(state, undefined);
+  assert.notEqual(badge().getAttribute("display"), "none", "fault badge must appear");
+  assert.ok(String(badge().textContent).includes("SHORT CIRCUIT"));
+  api.dispatch({ type: "resetFaults" });
+  view.render(state, undefined);
+  assert.equal(badge().getAttribute("display"), "none", "fault badge must hide after resetFaults");
+  view.destroy();
+});
+
+test("view: companions mirror the sim state", async () => {
+  const { container, api, state, view } = await mountFresh();
+  const bag = () => collectText(container).join("|");
+  assert.ok(bag().includes("6.0 V DC"), "battery eliminator must show the sim voltage");
+  api.dispatch({ type: "set", key: "supplyVoltageV", value: 9 });
+  view.render(state, undefined);
+  assert.ok(bag().includes("9.0 V DC"), "eliminator readout must follow the sim state");
+  view.destroy();
+});
+
+test("view: telemetry reflects the parallel equivalent resistance", async () => {
+  const { container, api, state, view } = await mountFresh();
+  api.dispatch({ type: "set", key: "circuitModeIndex", value: 2 });
+  api.dispatch({ type: "set", key: "supplyVoltageV", value: 12 });
+  view.render(state, undefined);
+  // parallel default: R_eq = 6, total = 6 + 10 = 16, I = 0.75 A
+  const bag = collectText(container).join("|");
+  assert.ok(bag.includes("+0.750 A"), `expected +0.750 A, got telemetry: ${bag.slice(0, 200)}`);
+  assert.ok(bag.includes("6.00 Ω"), "parallel R_eq must read 6.00 Ω");
+  view.destroy();
+});

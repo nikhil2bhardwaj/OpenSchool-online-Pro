@@ -1,0 +1,187 @@
+{
+  "lab_id": "phy-10-ohms-law",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Electricity",
+    "section": "Ohm's law · dependence of current on potential difference · series and parallel combinations (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A rheostat knob and two meters turn Ohm's law from a formula into a straight-line graph you can read off a wall.",
+    "core_intuition": "Ohm's law states that at constant temperature the current I flowing through a metallic conductor is directly proportional to the potential difference V applied across its ends: V = I·R, where R is the constant of proportionality called resistance. Move the rheostat wiper to change Rh, measure pairs of (I, V), and the points fall on a straight line through the origin whose slope is exactly R. The same bench then rewires two resistors R₁ and R₂: in series the current is the same through each element and the resistances add (R_s = R₁ + R₂), while in parallel the voltage is the same across each branch and the reciprocals add (1/R_p = 1/R₁ + 1/R₂). The ammeter (low resistance) always goes in series; the voltmeter (high resistance, ≈10 kΩ) always goes in parallel. Wiring them the wrong way round shorts the source or chokes the current to zero.",
+    "equation_ids": ["ohms-law", "series-resistance", "parallel-resistance", "power-dissipation", "temperature-resistance"],
+    "sign_convention_note": "Conventional current flows from the positive terminal of the eliminator, through the plug key, ammeter, rheostat and the load, back to the negative terminal. V and I are positive when the meters deflect in their normal direction; reversing the leads makes both readings negative and pegs the needles backwards.",
+    "key_takeaways": [
+      "At constant temperature V = I·R; doubling V doubles I, and the V–I graph is a straight line through the origin with slope R (Ω).",
+      "Series: the current is the same everywhere and R_s = R₁ + R₂ — always larger than the largest resistor in the chain.",
+      "Parallel: the voltage is the same across each branch and 1/R_p = 1/R₁ + 1/R₂ — always smaller than the smallest branch.",
+      "Ammeter goes in series (low internal resistance); voltmeter goes in parallel (high internal resistance) — swapping them shorts or chokes the circuit.",
+      "Wire-wound resistors heat up under sustained load: R rises as R_t = R₀(1 + αΔT), so V/I drifts upward if you leave the circuit energised."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Battery eliminator", "role": "Regulated DC source driving the circuit", "range_or_spec": "0.5–12.0 V DC, regulated output with ON indicator" },
+    { "name": "Analog DC ammeter", "role": "Measures the current through the load", "range_or_spec": "0–2 A moving-coil, class 1.5" },
+    { "name": "Analog DC voltmeter", "role": "Measures the potential difference across the load", "range_or_spec": "0–10 V moving-coil, ≈10 kΩ internal resistance" },
+    { "name": "Sliding rheostat", "role": "Varies the circuit current; used as a variable resistor in series", "range_or_spec": "0–50 Ω, porcelain tube with wound constantan wire" },
+    { "name": "Plug key", "role": "Closes the circuit only while a reading is being taken", "range_or_spec": "One-way tapping key with plug" },
+    { "name": "Carbon/wire-wound resistors R₁ and R₂", "role": "The load whose V–I characteristic is studied; rewire as single, series or parallel", "range_or_spec": "R₁ = 10 Ω, R₂ = 15 Ω (2–30 Ω adjustable with 0.5 Ω resolution)" },
+    { "name": "Colour-coded connecting leads", "role": "Join source, key, meters, rheostat and load", "range_or_spec": "Red (+) and dark (−) low-resistance flexible copper leads" },
+    { "name": "Wooden demonstration board", "role": "Two-deck bench with grounded apparatus and routed wiring", "range_or_spec": "960 × 560 bench frame with brass binding posts" }
+  ],
+  "procedure_steps": [
+    "Check the eliminator polarity matches the red (+) and black (−) meter terminals, and that R₁ and R₂ are wired for the SINGLE mode (R₁ in circuit).",
+    "Insert the plug in the key, set the rheostat to maximum resistance (≈50 Ω) and the eliminator to the lowest voltage — you are limiting current, never maximising it.",
+    "Slowly move the rheostat wiper and note the ammeter and voltmeter deflections; confirm the deflection grows together — both meters deflect in the normal direction.",
+    "For at least five rheostat settings, record the voltmeter reading V and the ammeter reading I in the observation table; keep the key closed only while reading.",
+    "Compute R = V/I for each pair; plot V against I, draw the best-fit straight line and read the slope — the slope is the resistance R.",
+    "Switch the combination to SERIES (R₁ and R₂ chained), repeat the measurements and confirm R_s = R₁ + R₂.",
+    "Switch the combination to PARALLEL, repeat, and confirm 1/R_p = 1/R₁ + 1/R₂; verify I₁ + I₂ equals the total current.",
+    "Compare the experimental slope with the theoretical R_eq for the chosen combination, and state the percentage deviation."
+  ],
+  "precautions": [
+    "Never connect the ammeter in parallel across anything — it draws a near-short-circuit surge and will burn out.",
+    "Never connect the voltmeter in series — its high internal resistance chokes the current and the reading is meaningless.",
+    "Always start with the rheostat at maximum resistance and the eliminator at minimum voltage; raise them gradually.",
+    "Keep the key closed only while taking an observation — a sustained high current heats the resistors and drifts R.",
+    "Check polarity before closing the key; reversed leads peg the needles backwards and can damage the movement.",
+    "Read the meters at eye level along the arc (anti-parallax), and never exceed the ammeter range (2 A)."
+  ],
+  "sources_of_error": [
+    "Zero error of the analog meters shifts every reading by a small constant offset.",
+    "The rheostat has contact resistance at the slider, so its stamped value differs slightly from its in-circuit value.",
+    "Wire-wound resistors warm under sustained current, raising R and bending the V–I line upward (Joule heating).",
+    "Loose binding posts add intermittent contact resistance and make readings jump.",
+    "Parallax while reading the needle against the arc introduces a small, avoidable reading error."
+  ],
+  "worked_example": {
+    "given": {
+      "R1_ohm": 10,
+      "R2_ohm": 15,
+      "supply_voltage_V": 6
+    },
+    "steps": [
+      "Parallel combination: 1/R_p = 1/R₁ + 1/R₂ = 1/10 + 1/15 = (3 + 2)/30 = 5/30, so R_p = 6.0 Ω.",
+      "Total current drawn from the eliminator: I = V / R_p = 6.0 V / 6.0 Ω = 1.0 A.",
+      "Branch currents: I₁ = V / R₁ = 6.0 / 10.0 = 0.6 A and I₂ = V / R₂ = 6.0 / 15.0 = 0.4 A — less through the larger resistor.",
+      "Power dissipated: P₁ = V·I₁ = 3.6 W and P₂ = V·I₂ = 2.4 W; the same voltage drives both branches, but power divides with the current.",
+      "Check: I₁ + I₂ = 0.6 + 0.4 = 1.0 A ✓ and both branch voltages equal the 6.0 V supply ✓."
+    ],
+    "final_answer": 6,
+    "unit": "ohm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "State Ohm's law and the condition under which it holds.",
+      "expected_concepts": ["V = IR", "direct proportionality", "constant temperature", "metallic conductor"],
+      "model_answer": "Ohm's law says the current through a metallic conductor is directly proportional to the potential difference across its ends, V = I·R, provided the temperature (and the physical state of the conductor) remains constant. R, the constant of proportionality, is the resistance of the conductor.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "In your latest trial the ammeter read {{latest.I_A}} A and the voltmeter read {{latest.V_load_V}} V with the rheostat at {{latest.rheostat_ohm}} Ω. Show that the load resistance is {{latest.R_ratio_ohm}} Ω.",
+      "expected_concepts": ["R = V/I", "substitution", "units"],
+      "model_answer": "Divide the voltmeter reading by the ammeter reading: R = V / I = {{latest.V_load_V}} V / {{latest.I_A}} A = {{latest.R_ratio_ohm}} Ω. The rheostat at {{latest.rheostat_ohm}} Ω only sets the operating point — it does not enter the V/I ratio for the load.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Your logged trials so far (latest: {{latest.V_load_V}} V at {{latest.I_A}} A) were taken with the load rewired as {{latest.mode_label}}. The theoretical equivalent resistance is {{latest.R_theo_ohm}} Ω — why should your measured R agree with this value?",
+      "expected_concepts": ["equivalent resistance", "series R_s = R1 + R2", "parallel 1/Rp = 1/R1 + 1/R2", "experimental verification"],
+      "model_answer": "The load network's equivalent resistance sets the slope of every V–I pair, independent of the rheostat setting. For the {{latest.mode_label}} combination the theory gives R_eq = {{latest.R_theo_ohm}} Ω, so each logged pair must satisfy V/I ≈ {{latest.R_theo_ohm}} Ω within instrument least counts. A systematic deviation means a fault (heating, loose contact, wrong wiring mode) — not a new law of nature.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Why does the rheostat go in series with the load, and what happens if it is shorted out entirely?",
+      "expected_concepts": ["current limiting", "rheostat in series", "short circuit risk"],
+      "model_answer": "The rheostat limits the circuit current: total resistance = R_load + Rh, so larger Rh means smaller I. If it is shorted out, the full eliminator voltage appears across the load — with a low-resistance load the current can exceed the ammeter range and overheat the resistor element and the meter.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v5",
+      "question": "Your regression slope over all logged trials is {{result.R_fit_ohm}} Ω while the pooled mean of per-trial R = V/I is {{result.R_mean_ohm}} Ω. What do these two estimates tell you, and which would you quote?",
+      "expected_concepts": ["linear regression", "mean vs fit", "random vs systematic error", "best-fit line"],
+      "model_answer": "The fit slope {{result.R_fit_ohm}} Ω uses every (I, V) pair jointly and weights all trials equally along the line, while the mean {{result.R_mean_ohm}} Ω treats each trial's ratio independently. A small gap between them signals random scatter or a slight zero offset; a large gap signals a systematic effect (heating, a wrong mode switch, one bad reading). Quote the fit slope as the primary result and use the mean for a cross-check.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Across all your trials the mean current is {{mean.I_A}} A and the mean voltage is {{mean.V_load_V}} V. Estimate the pooled R = V/I and compare it with the mean of the per-trial ratios, {{mean.R_ratio_ohm}} Ω.",
+      "expected_concepts": ["pooled mean", "ratio of means vs mean of ratios", "consistency check"],
+      "model_answer": "Pooled estimate: R ≈ {{mean.V_load_V}} / {{mean.I_A}}. Compare it with {{mean.R_ratio_ohm}} Ω (the mean of the individual V/I ratios). The two agree closely when the relationship is strictly linear through the origin; a visible gap means some readings deviate (heating drift, parallax, a misread rheostat setting) rather than that Ohm's law has failed.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "Why does an ammeter have very low internal resistance while a voltmeter has very high internal resistance?",
+      "expected_concepts": ["ammeter low r", "voltmeter high r", "series vs parallel position", "loading effect"],
+      "model_answer": "The ammeter sits in the current path, so its resistance must be negligible against the load (≈0.05 Ω) — otherwise it would steal voltage and change the very current it measures. The voltmeter sits across the load, so its resistance must be huge (≈10 kΩ) — otherwise it would draw an appreciable shunt current and the load current would no longer equal the ammeter reading.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v8",
+      "question": "Why is the plug key closed only while an observation is being taken?",
+      "expected_concepts": ["resistor heating", "energy saving", "meter safety"],
+      "model_answer": "A sustained current dissipates P = V·I as heat in the load. The resistor temperature rises, its resistance drifts upward (R_t = R₀(1 + αΔT)), and the V–I relation is no longer at constant temperature — the foundation of Ohm's law. Closing the key only during the reading keeps the element cool and the meter safe.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v9",
+      "question": "Two resistors in parallel have the same potential difference across them. Derive the current-division rule and verify it for R₁ = 10 Ω, R₂ = 15 Ω across 6 V.",
+      "expected_concepts": ["current division", "I = V/R", "KCL", "branch currents"],
+      "model_answer": "Each branch draws I₁ = V/R₁ and I₂ = V/R₂, so the branch currents divide inversely as the resistances: I₁/I₂ = R₂/R₁. For R₁ = 10 Ω and R₂ = 15 Ω at 6 V: I₁ = 0.6 A and I₂ = 0.4 A; their sum I = 1.0 A equals V/R_p with R_p = 6 Ω. The smaller resistor carries the larger share of the current.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v10",
+      "question": "What symptom would you see if a classmate wired the ammeter in parallel across the load by mistake? Why is it called a short circuit of the meter?",
+      "expected_concepts": ["ammeter low resistance", "short circuit", "meter damage", "diagnostic symptom"],
+      "model_answer": "The parallel ammeter presents ≈0.05 Ω across the source, so the current is limited only by the source's internal resistance and the 2 A movement pegs far beyond full scale, while the load is bypassed and the voltmeter reads ≈0. It is a short circuit because nearly all the source current crowds through the meter branch — the classic wiring blunder this bench guards against with a dedicated fault.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Concluding that V–I is linear means any conductor obeys Ohm's law, including the eliminator's internal resistance.",
+      "correction": "Ohm's law holds only for metallic conductors at constant temperature. Non-ohmic devices (filament lamps, semiconductors, electrolytes) give curved V–I graphs, and a heating wire-wound resistor bends upward as it warms.",
+      "quick_check": "If your V–I line curves upward at high current, the first suspect is Joule heating — not a broken law."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Believing the parallel equivalent resistance is always larger than the smallest branch because ‘more resistors means more opposition’.",
+      "correction": "Adding parallel branches always lowers the total resistance: 1/R_p = 1/R₁ + 1/R₂ guarantees R_p < min(R₁, R₂). Each new branch is another path for current, not another obstacle.",
+      "quick_check": "R₁ = 10 Ω, R₂ = 15 Ω in parallel → R_p = 6.0 Ω, smaller than either."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Reading the slope of a V–I graph as 1/R (or the slope of an I–V graph as R).",
+      "correction": "For a V (y) versus I (x) plot the slope is ΔV/ΔI = R. For an I (y) versus V (x) plot the slope is ΔI/ΔV = 1/R. Always label your axes before reading a slope.",
+      "quick_check": "Slope = R only when V is on the y-axis and I is on the x-axis — check the axes, then the units (volts ÷ amperes = ohms)."
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Swapping the ammeter and voltmeter positions because ‘both are just measuring instruments’.",
+      "correction": "The ammeter belongs in series (low resistance, measures loop current); the voltmeter belongs across the load (high resistance, measures load voltage). Parallel ammeter → short circuit; series voltmeter → ≈0 current and a pegged voltmeter dropping the whole supply.",
+      "quick_check": "Ammeter = series + tiny resistance; voltmeter = parallel + huge resistance. Never interchange."
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "In a series combination the current divides in the branches, and in a parallel combination the voltage divides across the branches.",
+      "correction": "It is exactly the opposite: in series the current is common and the voltage divides (V = V₁ + V₂, each ∝ its R); in parallel the voltage is common and the current divides (I = I₁ + I₂, each ∝ 1/R).",
+      "quick_check": "Series: same current, voltages add. Parallel: same voltage, currents add."
+    }
+  ]
+}

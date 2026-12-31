@@ -279,7 +279,8 @@ test("all-lab discovery includes implemented labs and ignores planned placeholde
   const labs = discoverAllLabs();
   assert.ok(labs.length >= 3);
   assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-meter-bridge"))));
-  assert.ok(!labs.some((lab) => lab.endsWith(path.join("physics", "phy-10-ohms-law"))));
+  assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-10-ohms-law"))));
+  assert.ok(!labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-wire-resistivity"))));
 });
 
 function createMiniRepo(files) {

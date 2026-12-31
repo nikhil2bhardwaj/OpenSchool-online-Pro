@@ -757,12 +757,12 @@ test("sw.js serves static assets cache-first, precaches manifest/icons, and prun
     assert.ok(cacheStore.has(required), `CORE_PRECACHE should include ${required}`);
   }
 
-  // Activate prunes old cache v4 while keeping current cache v6
+  // Activate prunes old cache v4 while keeping current cache v7
   let activatePromise;
   listeners.get("activate")({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(cacheNames.has("openschool-runtime-v4"), false);
-  assert.equal(cacheNames.has("openschool-runtime-v6"), true);
+  assert.equal(cacheNames.has("openschool-runtime-v7"), true);
 
   // Cache-first returns cached response immediately without waiting on hung fetch
   let respondedWith;

@@ -1,0 +1,302 @@
+{
+  "id": "phy-10-ohms-law",
+  "title": "Ohm's Law: Dependence of V on I & Series/Parallel Resistors",
+  "class": 10,
+  "subject": "physics",
+  "chapter": "Electricity",
+  "aim": "To verify Ohm's law by plotting the potential difference V across a resistor against the current I through it, and to study the series and parallel combination of resistors on the same bench.",
+  "sign_convention": "Conventional current flows from the positive terminal of the battery eliminator, through the plug key, ammeter, rheostat and the load, back to the negative terminal. V and I are positive when the meters deflect in their normal direction; reversing the supply leads makes both readings negative and pegs the needles backwards.",
+  "instruments": [
+    "AnalogAmmeter",
+    "AnalogVoltmeter",
+    "SlidingRheostat",
+    "BatteryEliminator",
+    "PlugKey",
+    "WireRouter"
+  ],
+  "constants": {
+    "AMMETER_RANGE_A": {
+      "value": 2,
+      "unit": "A",
+      "symbol": "I_max",
+      "description": "Full-scale deflection of the moving-coil DC ammeter mounted on the bench (0–2 A)."
+    },
+    "VOLTMETER_RANGE_V": {
+      "value": 10,
+      "unit": "V",
+      "symbol": "V_max",
+      "description": "Full-scale deflection of the moving-coil DC voltmeter mounted on the bench (0–10 V)."
+    },
+    "RHEOSTAT_MAX_OHM": {
+      "value": 50,
+      "unit": "ohm",
+      "symbol": "R_rheo_max",
+      "description": "Maximum resistance of the sliding rheostat wound on the porcelain tube."
+    },
+    "R_VOLTMETER_INTERNAL_OHM": {
+      "value": 10000,
+      "unit": "ohm",
+      "symbol": "r_V",
+      "description": "High internal resistance of the voltmeter. Wired in series it chokes the circuit current to ≈0.6 mA."
+    },
+    "R_AMMETER_INTERNAL_OHM": {
+      "value": 0.05,
+      "unit": "ohm",
+      "symbol": "r_A",
+      "description": "Very low internal resistance of the ammeter. Wired in parallel it shorts the source."
+    },
+    "R_SOURCE_INTERNAL_OHM": {
+      "value": 0.5,
+      "unit": "ohm",
+      "symbol": "r_source",
+      "description": "Small internal resistance of the battery eliminator, used only for the short-circuit surge estimate."
+    },
+    "RESISTOR_TEMP_COEFF_PER_C": {
+      "value": 0.004,
+      "unit": "per °C",
+      "symbol": "α",
+      "description": "Effective temperature coefficient of resistance of the wire-wound resistor elements (empirical)."
+    },
+    "THETA_HEAT_C_PER_W": {
+      "value": 45,
+      "unit": "°C/W",
+      "symbol": "θ",
+      "description": "Steady-state temperature rise per watt dissipated in the load, used for the Joule-heating drift model."
+    }
+  },
+  "parameters": [
+    {
+      "key": "supplyVoltageV",
+      "label": "Supply voltage (battery eliminator)",
+      "unit": "V",
+      "min": 0.5,
+      "max": 12,
+      "step": 0.5,
+      "default": 6,
+      "least_count": 0.5
+    },
+    {
+      "key": "rheostatOhm",
+      "label": "Rheostat resistance in circuit (Rh)",
+      "unit": "ohm",
+      "min": 0,
+      "max": 50,
+      "step": 0.5,
+      "default": 10,
+      "least_count": 0.5
+    },
+    {
+      "key": "resistor1Ohm",
+      "label": "Resistor R₁",
+      "unit": "ohm",
+      "min": 2,
+      "max": 30,
+      "step": 0.5,
+      "default": 10,
+      "least_count": 0.5
+    },
+    {
+      "key": "resistor2Ohm",
+      "label": "Resistor R₂",
+      "unit": "ohm",
+      "min": 2,
+      "max": 30,
+      "step": 0.5,
+      "default": 15,
+      "least_count": 0.5
+    },
+    {
+      "key": "circuitModeIndex",
+      "label": "Load combination (0 = single, 1 = series, 2 = parallel)",
+      "unit": "1",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "keyClosed",
+      "label": "Plug key closed",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "ammeterInParallel",
+      "label": "Ammeter wired in parallel (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "voltmeterInSeries",
+      "label": "Voltmeter wired in series (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "reversedPolarity",
+      "label": "Meter leads reversed (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "jouleHeating",
+      "label": "Resistor element overheating (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "R_mean_ohm",
+      "label": "Mean measured resistance R = V/I",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "R_fit_ohm",
+      "label": "Linear-fit resistance from the V–I slope",
+      "unit": "ohm",
+      "precision": 2
+    },
+    {
+      "key": "R_eq_ohm",
+      "label": "Theoretical equivalent resistance R_eq",
+      "unit": "ohm",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "ohms-law",
+      "expression": "V = I * R",
+      "latex": "V = I R",
+      "variables": ["V", "I", "R"]
+    },
+    {
+      "id": "series-resistance",
+      "expression": "R_s = R1 + R2",
+      "latex": "R_s = R_1 + R_2",
+      "variables": ["R_s", "R1", "R2"]
+    },
+    {
+      "id": "parallel-resistance",
+      "expression": "1/R_p = 1/R1 + 1/R2",
+      "latex": "\\frac{1}{R_p} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+      "variables": ["R_p", "R1", "R2"]
+    },
+    {
+      "id": "power-dissipation",
+      "expression": "P = V * I = I^2 * R",
+      "latex": "P = VI = I^{2}R",
+      "variables": ["P", "V", "I", "R"]
+    },
+    {
+      "id": "temperature-resistance",
+      "expression": "R_t = R_0 * (1 + alpha * deltaT)",
+      "latex": "R_t = R_0 (1 + \\alpha \\Delta T)",
+      "variables": ["R_t", "R_0", "alpha", "deltaT"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Ohm's law from a V–I pair, then a series circuit",
+      "given": "A voltmeter reads 4.0 V across a resistor when the ammeter reads 0.40 A. The same bench then rewires R₁ = 10.0 Ω and R₂ = 15.0 Ω in series across a 6.0 V eliminator.",
+      "steps": [
+        "R = V / I = 4.0 V / 0.40 A = 10.0 Ω — the gradient of every V–I pair on the resistive region is the resistance.",
+        "Series combination: R_s = R₁ + R₂ = 10.0 + 15.0 = 25.0 Ω.",
+        "Series current: I = V / R_s = 6.0 V / 25.0 Ω = 0.24 A (same through every part of a series circuit).",
+        "Reading across R₁: V₁ = I · R₁ = 0.24 A × 10.0 Ω = 2.4 V. Reading across R₂: V₂ = 0.24 A × 15.0 Ω = 3.6 V.",
+        "Check: V₁ + V₂ = 2.4 + 3.6 = 6.0 V = supply voltage — Kirchhoff's voltage law holds."
+      ],
+      "final_answer": "R = 10.0 Ω; series current 0.24 A; V₁ = 2.4 V and V₂ = 3.6 V"
+    },
+    {
+      "title": "Parallel combination and current division",
+      "given": "R₁ = 10.0 Ω and R₂ = 15.0 Ω are connected in parallel across a 6.0 V battery eliminator.",
+      "steps": [
+        "1 / R_p = 1 / R₁ + 1 / R₂ = 1 / 10.0 + 1 / 15.0 = (3 + 2) / 30.0 = 5 / 30.0",
+        "R_p = 30.0 / 5 = 6.0 Ω — the parallel combination is always smaller than the smallest branch.",
+        "Total current drawn from the supply: I = V / R_p = 6.0 V / 6.0 Ω = 1.0 A.",
+        "Branch currents: I₁ = V / R₁ = 6.0 / 10.0 = 0.6 A and I₂ = V / R₂ = 6.0 / 15.0 = 0.4 A — less through the larger resistor.",
+        "Check: I₁ + I₂ = 0.6 + 0.4 = 1.0 A = total current — the current divides inversely in the branches."
+      ],
+      "final_answer": "R_p = 6.0 Ω; total current 1.0 A (I₁ = 0.6 A, I₂ = 0.4 A)"
+    }
+  ],
+  "faults": [
+    {
+      "code": "ammeter_in_parallel_short_circuit",
+      "trigger_description": "Ammeter is wired in parallel with the load instead of in series (Ammeter in Parallel toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Rewire the ammeter in series with the load. Its near-zero internal resistance shorts the source, the 2 A meter pegs far beyond full scale, and the load is bypassed (voltmeter reads ≈0)."
+    },
+    {
+      "code": "voltmeter_in_series_zero_current",
+      "trigger_description": "Voltmeter is wired in series in the current path (Voltmeter in Series toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Move the voltmeter to parallel across the load. Its ≈10 kΩ internal resistance chokes the current to ≈0.6 mA, so the ammeter reads zero and no Ohm's-law pair (V, I) is valid."
+    },
+    {
+      "code": "reversed_meter_polarity",
+      "trigger_description": "Red (+) and black (−) meter leads are interchanged (Reversed Polarity toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Swap the meter leads back so conventional current enters the positive terminal of each meter. Needles peg backwards and both signed readings go negative."
+    },
+    {
+      "code": "joule_heating_drift",
+      "trigger_description": "The wire-wound resistor element overheats under sustained load (Joule Heating toggle).",
+      "severity": "critical",
+      "diagnostic_hint": "Lower the load power (raise the rheostat resistance or lower the supply) and let the element cool. R rises with temperature as R_t = R_0(1 + αΔT), so V/I drifts upward and consecutive readings stop being reproducible."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "V_load_V", "header": "Potential difference V", "unit": "V", "derived": true, "decimals": 2 },
+      { "key": "I_A", "header": "Current I", "unit": "A", "derived": true, "decimals": 3 },
+      { "key": "R_ratio_ohm", "header": "R = V / I", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "rheostat_ohm", "header": "Rheostat in circuit", "unit": "Ω", "derived": false, "decimals": 1 },
+      { "key": "mode_label", "header": "Combination", "unit": "—", "derived": true, "decimals": 0 },
+      { "key": "R_theo_ohm", "header": "Theoretical R_eq", "unit": "Ω", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "I_A",
+    "y_key": "V_load_V",
+    "x_label": "Current I (A)",
+    "y_label": "Potential difference V (V)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = equivalent resistance R_eq (Ω)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "set_input", "selector": "[data-control=\"rheostatOhm\"]", "value": 4 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 250 },
+      { "type": "set_input", "selector": "[data-control=\"supplyVoltageV\"]", "value": 9 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 400 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"ammeterInParallel\"]" },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}
