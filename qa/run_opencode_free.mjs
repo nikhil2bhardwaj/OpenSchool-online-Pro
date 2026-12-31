@@ -19,17 +19,17 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Default set to freeai/auto/coding:free on 2026-12-31 (beam-contributor reported unavailable):
-//   freeai/auto/coding:free                  -> default FreeAI explicit :free coding router
+// Default restored to beam-contributor on 2026-12-31 (completed S3-03 cleanly; auto/coding:free & deepseek timed out):
+//   freeai/cheaperinference/beam-contributor -> default FreeAI contributor free tier
+//   freeai/auto/coding:free                  -> fallback FreeAI explicit :free coding router
 //   opencode/deepseek-v4.1-flash-free        -> fallback OpenCode built-in free tier
-//   freeai/cheaperinference/beam-contributor -> fallback FreeAI contributor free tier
 // Excluded:
 //   nararouter/glm-5.3-flash-free -> "Insufficient credits. Please top up your balance."
 //   nararouter/gpt-6-luna-free    -> "not available on your usage tier. Top up..."
 export const FREE_MODELS = Object.freeze([
+  "freeai/cheaperinference/beam-contributor",
   "freeai/auto/coding:free",
-  "opencode/deepseek-v4.1-flash-free",
-  "freeai/cheaperinference/beam-contributor"
+  "opencode/deepseek-v4.1-flash-free"
 ]);
 
 const PROVIDER_FALLBACK_RE = /(rate[\s_-]?limit|too many requests|\b429\b|\b502\b|\b503\b|\b504\b|quota|usage tier|top up|insufficient credits?|billing|capacity|overloaded|temporarily unavailable|provider error|upstream error|econnreset|etimedout|timed out|fetch failed|model.*unavailable)/i;
