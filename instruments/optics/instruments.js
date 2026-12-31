@@ -1677,8 +1677,23 @@ export function mountGlassPrism(container, initialState = {}) {
       const clampedS = clamp(sRaw, 0.12, 0.96);
       const exitPt = tRaw > 0 ? { x: lerp(apex.x, rightBase.x, clampedS), y: lerp(apex.y, rightBase.y, clampedS) } : { x: lerp(apex.x, rightBase.x, 0.6), y: lerp(apex.y, rightBase.y, 0.6) };
       if (a.tir) {
-        const refDir = rot({ x: -nRight.x, y: -nRight.y }, ((90 - Math.abs(a.r2Deg)) * Math.PI) / 180);
-        return { ...a, exitPt, endPt: { x: clamp(exitPt.x + refDir.x * 130, leftBase.x + 12, rightBase.x - 12), y: clamp(exitPt.y + refDir.y * 130, apexY + 20, baseY - 6) } };
+        const dot = internalDir.x * nRight.x + internalDir.y * nRight.y;
+        const refDir = {
+          x: internalDir.x - 2 * dot * nRight.x,
+          y: internalDir.y - 2 * dot * nRight.y
+        };
+        let tLim = 130;
+        if (refDir.x < -1e-6) tLim = Math.min(tLim, (leftBase.x + 12 - exitPt.x) / refDir.x);
+        if (refDir.x > 1e-6) tLim = Math.min(tLim, (rightBase.x - 12 - exitPt.x) / refDir.x);
+        if (refDir.y < -1e-6) tLim = Math.min(tLim, (apexY + 20 - exitPt.y) / refDir.y);
+        if (refDir.y > 1e-6) tLim = Math.min(tLim, (baseY - 6 - exitPt.y) / refDir.y);
+        tLim = Math.max(24, tLim);
+        return {
+          ...a,
+          exitPt,
+          refDir,
+          endPt: { x: exitPt.x + refDir.x * tLim, y: exitPt.y + refDir.y * tLim }
+        };
       }
       const er = (a.emergentDeg * Math.PI) / 180;
       const outDir = rot(nRight, er);
@@ -1783,7 +1798,7 @@ export function mountGlassPrism(container, initialState = {}) {
             text(`r₂ = ${mainTrace.r2Deg.toFixed(1)}° > i_c`, 715, 254, { fill: "var(--accent-fault)", "font-size": 11, "font-family": MONO, "text-anchor": "middle" })
           ]
         : [
-            text(state.dispersion ? "Spectrum (ROYGBV)" : "Emergent ray", clamp(mainTrace.endPt.x - 10, 620, 860), clamp(mainTrace.endPt.y - 44, 146, 400), {
+            text(state.dispersion ? "Spectrum (ROYGBV)" : "Emergent ray", clamp(mainTrace.endPt.x - 10, 620, 860), state.dispersion ? clamp((spectralBands[0]?.trace.endPt.y ?? mainTrace.endPt.y) - 28, 144, 380) : clamp(mainTrace.endPt.y - 44, 146, 400), {
               fill: state.dispersion ? "var(--text-primary)" : "var(--accent-primary)", "font-size": 12, "text-anchor": "end"
             })
           ]),
@@ -1968,13 +1983,13 @@ export function mountSlitDiffractionRig(container, initialState = {}) {
   let state = { slitWidthMm: 0.2, wavelengthNm: 633, screenDistanceM: 1.0, ...initialState };
   const host = document.createElement("div");
   host.className = "instrument-mount";
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas diffraction-canvas";
   canvas.setAttribute("aria-label", "Single-slit Fraunhofer diffraction fringe pattern and intensity curve");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
   container.append(host);
 
@@ -2028,7 +2043,7 @@ export function mountSlitDiffractionRig(container, initialState = {}) {
     ctx.beginPath();
     ctx.rect(698, topY, 194, spanY);
     ctx.clip();
-    const gridCol = getCssVar("--border-subtle", "#283344");
+    const gridCol = getCssVar("--border-subtle", "");
     ctx.strokeStyle = gridCol;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -2149,6 +2164,7 @@ export function mountSlitDiffractionRig(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host,
     render,

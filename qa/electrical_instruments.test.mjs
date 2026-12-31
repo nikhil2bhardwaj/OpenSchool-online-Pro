@@ -410,6 +410,8 @@ test("S3-05 DiodeTestRig forward/reverse physics, bias switch, voltage drag + ke
   // Forward bias: tiny leakage below knee, steep mA conduction past knee
   const low = computeDiodeCurrentMa({ biasMode: "forward", voltageV: 0.1, kneeVoltageV: 0.7, seriesResistorOhm: 100 });
   assert.ok(low >= 0.01 && low <= 0.1, `forward leakage below knee must be ~0.01-0.1 mA, got ${low}`);
+  const subKnee = computeDiodeCurrentMa({ biasMode: "forward", voltageV: 0.5, kneeVoltageV: 0.7, seriesResistorOhm: 100 });
+  assert.ok(subKnee < 0.1, `silicon diode must remain off at 0.50 V (got ${subKnee} mA)`);
   const knee = computeDiodeCurrentMa({ biasMode: "forward", voltageV: 0.7, kneeVoltageV: 0.7, seriesResistorOhm: 100 });
   const high = computeDiodeCurrentMa({ biasMode: "forward", voltageV: 1.2, kneeVoltageV: 0.7, seriesResistorOhm: 100 });
   const maxFwd = computeDiodeCurrentMa({ biasMode: "forward", voltageV: 1.5, kneeVoltageV: 0.7, seriesResistorOhm: 100 });
@@ -428,7 +430,7 @@ test("S3-05 DiodeTestRig forward/reverse physics, bias switch, voltage drag + ke
   const c = makeNode("div");
   const diode = mountDiodeTestRig(c, {});
   assert.match(allText(diode.element), /V_f = 0\.70 V/);
-  assert.match(allText(diode.element), /I_f = 2\.55 mA/);
+  assert.match(allText(diode.element), /I_f = 1\.30 mA/);
 
   const dotBefore = diode.element.querySelector(".diode-op-dot");
   const x0 = Number(dotBefore.getAttribute("cx"));

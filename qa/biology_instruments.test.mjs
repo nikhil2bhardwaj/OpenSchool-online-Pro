@@ -194,14 +194,13 @@ test("S3-04 mountCompoundMicroscope UTF-8 units, scale bar clearance, explicit f
   const { makeNode, allText, fillTextCalls } = createFakeDom();
   const { mountCompoundMicroscope } = await import("../instruments/biology/instruments.js");
 
-  // UTF-8 fillText
+  // Verify zero ctx.fillText calls and crisp SVG scale bar / status readouts instead
   const c1 = makeNode("div");
   const m1 = mountCompoundMicroscope(c1, { eyepiece: 10, objective: 40, fieldRadiusUm: 45 });
-  const cvs = c1.querySelector("canvas");
-  const ctx = cvs.getContext();
-  // trigger draw via lifecycle? In fake DOM lifecycle may not auto-run. Call render to set needsDraw; draw not invoked automatically.
-  // Instead check fillTextCalls after forcing? The instrument uses withCanvasLifecycle; in tests rAF may not fire.
-  // We'll just assert no crash and viewBox.
+  m1.resize();
+  assert.equal(fillTextCalls.length, 0, `CompoundMicroscope must not call ctx.fillText, got: ${fillTextCalls.join(", ")}`);
+  assert.match(allText(m1.element), /20 µm/);
+  assert.match(allText(m1.element), /400×/);
   m1.destroy();
 
   // explicit flags preservation
@@ -305,30 +304,48 @@ test("S3-04 mountPotatoOsmometer liquid clamped and time handle responds", async
   o.destroy();
 });
 
-test("S3-08 all 5 new biology instruments mount 960x560 SVGs, handles, Canvas color hygiene, and clean destroy()", async () => {
-  const { makeNode, totalListeners } = createFakeDom();
-  // Spy on Canvas fillStyle/strokeStyle to ensure zero raw CSS var(--...) tokens
+test("S3-08 all 5 new biology instruments mount 960x560 SVGs, handles, Canvas color hygiene, clip, rAF, and clean destroy()", async () => {
+  const { makeNode, totalListeners, fillTextCalls } = createFakeDom();
+  // Spy on Canvas fillStyle/strokeStyle, clip(), and draw ops to enforce strict token hygiene
   const origCreate = globalThis.document.createElement;
-  const rawVarHits = [];
+  const badColorHits = [];
+  let clipCalls = 0;
+  let drawOps = 0;
+  const isBadColor = (v) => {
+    const s = String(v || "");
+    return /var\(/i.test(s) || /#[0-9a-f]{3,8}/i.test(s) || /rgba\(/i.test(s);
+  };
   globalThis.document.createElement = (tag) => {
     const node = origCreate(tag);
     if (String(tag).toLowerCase() === "canvas") {
       const ctx = node.getContext();
+      ctx.clip = () => { clipCalls += 1; };
+      ctx.fillRect = () => { drawOps += 1; };
+      ctx.fill = () => { drawOps += 1; };
+      ctx.stroke = () => { drawOps += 1; };
+      ctx.ellipse = () => {};
       let _fill = "", _stroke = "";
       Object.defineProperty(ctx, "fillStyle", {
         get: () => _fill,
-        set: (v) => { if (typeof v === "string" && v.includes("var(")) rawVarHits.push(`fill:${v}`); _fill = v; }
+        set: (v) => { if (isBadColor(v)) badColorHits.push(`fill:${v}`); _fill = v; }
       });
       Object.defineProperty(ctx, "strokeStyle", {
         get: () => _stroke,
-        set: (v) => { if (typeof v === "string" && v.includes("var(")) rawVarHits.push(`stroke:${v}`); _stroke = v; }
+        set: (v) => { if (isBadColor(v)) badColorHits.push(`stroke:${v}`); _stroke = v; }
       });
     }
     return node;
   };
   globalThis.__roDisconnects = 0;
+  globalThis.__rafCanceled = 0;
 
   const mod = await import("../instruments/biology/instruments.js");
+  // Also verify CompoundMicroscope uses zero raw colors and zero fillText
+  const mScope = mod.mountCompoundMicroscope(makeNode("div"), { eyepiece: 10, objective: 40 });
+  mScope.resize();
+  assert.equal(fillTextCalls.length, 0, "CompoundMicroscope must emit zero ctx.fillText calls");
+  mScope.destroy();
+
   const cases = [
     ["mountGanongPotometer", { lightIntensity: 0.6, humidityPct: 40, timeMin: 10 }, true],
     ["mountRespirometer", { timeMin: 20, kohPresent: true, germinating: true }, true],
@@ -342,6 +359,9 @@ test("S3-08 all 5 new biology instruments mount 960x560 SVGs, handles, Canvas co
     const container = makeNode("div");
     const docBefore = document.listenerCount();
     const roBefore = globalThis.__roDisconnects;
+    const rafBefore = globalThis.__rafCanceled;
+    const clipsBefore = clipCalls;
+    const opsBefore = drawOps;
     const inst = mod[name](container, init);
     const svg = inst.element.querySelector("svg");
     assert.ok(svg, `${name} must mount an SVG`);
@@ -350,15 +370,20 @@ test("S3-08 all 5 new biology instruments mount 960x560 SVGs, handles, Canvas co
     assert.ok(handles.length >= 1, `${name} must expose at least one interactive handle`);
     assert.equal(handles[0].getAttribute("tabindex"), "0", `${name} handle must be keyboard focusable`);
     inst.resize();
+    if (hasCanvas) {
+      assert.ok(drawOps > opsBefore, `${name} must execute Canvas draw operations`);
+      assert.ok(clipCalls > clipsBefore, `${name} must call ctx.clip()`);
+    }
     inst.destroy();
     assert.equal(container.children.length, 0, `${name} destroy() must detach element`);
     assert.equal(totalListeners(inst.element), 0, `${name} destroy() must clear element listeners`);
     assert.equal(document.listenerCount(), docBefore, `${name} destroy() must clear document listeners`);
     if (hasCanvas) {
       assert.ok(globalThis.__roDisconnects > roBefore, `${name} destroy() must disconnect ResizeObserver`);
+      assert.ok(globalThis.__rafCanceled > rafBefore, `${name} destroy() must cancel active rAF`);
     }
   }
-  assert.deepEqual(rawVarHits, [], `Canvas must never receive raw var(--...): ${rawVarHits.join(", ")}`);
+  assert.deepEqual(badColorHits, [], `Canvas must never receive raw #hex/rgba()/var(--...): ${badColorHits.join(", ")}`);
   globalThis.document.createElement = origCreate;
 });
 

@@ -3,7 +3,32 @@ import { prepareCanvasFrame, withCanvasLifecycle, observeCanvasResize } from "..
 import { calculateMicroscopeReading, calculateOsmometerRise, clampNumber, finiteNumber } from "../instrument_math.js";
 
 const MONO = "var(--font-mono)";
-const MICROSCOPE_CANVAS_STYLE = "position:absolute;left:53%;top:11%;width:44%;height:78%;display:block;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-bench)";
+const MICROSCOPE_CANVAS_STYLE = "position:absolute;left:53%;top:10%;width:44%;height:72%;display:block;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-bench)";
+
+function computeMicroscopeScaleBar(state, fovWidthPx = 422, fovHeightPx = 403) {
+  const isMitosis = state.specimen === "mitosis";
+  const radius = Math.max(24, Math.min(fovWidthPx / 2 - 14, fovHeightPx / 2 - 14));
+  let barMicrons = 20;
+  let barLength = 40;
+  const fieldRadius = Number(state.fieldRadiusUm);
+  if (isMitosis && Number.isFinite(fieldRadius) && fieldRadius > 0) {
+    const candidates = [50, 20, 10, 5, 2];
+    const chosen = candidates.find((microns) => {
+      const px = (microns / fieldRadius) * radius;
+      return px >= radius * 0.28 && px <= radius * 0.6;
+    });
+    if (chosen) {
+      barMicrons = chosen;
+      barLength = Math.max(18, Math.min(radius * 0.7, (barMicrons / fieldRadius) * radius));
+    }
+  }
+  const specimenLabel = isMitosis
+    ? (state.cracked ? "CRACKED" : state.bubble ? "AIR BUBBLE" : state.overstained ? "OVERSTAINED" : "ONION MITOSIS")
+    : "ONION EPIDERMIS";
+  const focusPct = Number.isFinite(Number(state.focusPercent)) ? Number(state.focusPercent) : Math.round(clampNumber(state.focus, 0, 1, 0.5) * 100);
+  const totalMag = Number.isFinite(Number(state.totalMagnification)) ? Number(state.totalMagnification) : Math.round(clampNumber(state.eyepiece, 1, 20, 10) * clampNumber(state.objective, 1, 100, 40));
+  return { barMicrons, barLength, specimenLabel, statusText: `FOCUS ${focusPct}% • ${totalMag}× • ${specimenLabel}` };
+}
 
 function microscopeSvg(state) {
   const eyepiece = Math.round(clampNumber(state.eyepiece, 1, 20, 10));
@@ -72,33 +97,59 @@ function microscopeSvg(state) {
     circle(235, 305, 5, { fill: "var(--inst-bezel)" })
   );
   scopeG.append(knobHandle);
+
+  // Crisp vector scale bar & status readout inside the 960×560 SVG frame (no Canvas fillText).
+  const { barMicrons, barLength, statusText } = computeMicroscopeScaleBar(state);
+  const fovCx = 720;
+  const barY = 486;
+  const barX = fovCx - barLength / 2;
+  const plateW = Math.max(96, barLength + 44);
+  root.append(
+    group({ class: "microscope-scale-readout" }, [
+      rect(fovCx - plateW / 2, barY - 21, plateW, 28, { rx: 6, fill: "var(--bg-app)", stroke: "var(--border-subtle)", "stroke-width": 1.2 }),
+      line(barX, barY, barX + barLength, barY, { stroke: "var(--text-primary)", "stroke-width": 2 }),
+      line(barX, barY - 3, barX, barY + 3, { stroke: "var(--text-primary)", "stroke-width": 2 }),
+      line(barX + barLength, barY - 3, barX + barLength, barY + 3, { stroke: "var(--text-primary)", "stroke-width": 2 }),
+      text(`${barMicrons} µm`, fovCx, barY - 6, { fill: "var(--text-primary)", "font-size": 12, "font-weight": 600, "font-family": MONO, "text-anchor": "middle" })
+    ]),
+    group({ class: "microscope-status-readout" }, [
+      rect(509, 502, 422, 28, { rx: 8, fill: "var(--bg-bench)", stroke: "var(--border-subtle)", "stroke-width": 1.2 }),
+      text(statusText, fovCx, 520, { fill: "var(--text-secondary)", "font-size": 13, "font-family": MONO, "text-anchor": "middle" })
+    ])
+  );
   return root;
 }
 
-const MITOSIS_PALETTES = {
-  normal: {
-    bgCenter: "#fdf6ea", bgEdge: "#e9d5bf",
-    cyto: "rgba(252, 229, 232, 0.96)",
-    wall: "rgba(128, 36, 70, 0.94)",
-    wallInner: "rgba(255, 240, 232, 0.3)",
-    nucleus: "rgba(150, 36, 78, 0.88)",
-    nucleolus: "rgba(74, 10, 36, 0.96)",
-    chrom: "rgba(110, 16, 52, 0.96)",
-    fiber: "rgba(170, 96, 118, 0.42)",
-    pale: "rgba(255, 226, 232, 0.95)"
-  },
-  over: {
-    bgCenter: "#a31545", bgEdge: "#7a1034",
-    cyto: "rgba(122, 18, 46, 0.98)",
-    wall: "rgba(122, 18, 46, 0.92)",
-    wallInner: "rgba(122, 18, 46, 0.4)",
-    nucleus: "rgba(122, 18, 46, 0.95)",
-    nucleolus: "rgba(122, 18, 46, 0.9)",
-    chrom: "rgba(96, 12, 36, 0.85)",
-    fiber: "rgba(122, 18, 46, 0.3)",
-    pale: "rgba(122, 18, 46, 0.85)"
+function getMitosisPalette(overstained) {
+  const face = bioCssVar("--inst-face", "");
+  const faceDim = bioCssVar("--inst-face-dim", "");
+  const fault = bioCssVar("--accent-fault", "");
+  const ink = bioCssVar("--inst-ink", "");
+  if (overstained) {
+    return {
+      bgCenter: fault, bgEdge: ink,
+      cyto: fault, cytoAlpha: 0.72,
+      wall: ink, wallAlpha: 0.7,
+      wallInner: fault, wallInnerAlpha: 0.35,
+      nucleus: ink, nucleusAlpha: 0.8,
+      nucleolus: ink, nucleolusAlpha: 0.92,
+      chrom: ink, chromAlpha: 0.85,
+      fiber: fault, fiberAlpha: 0.3,
+      pale: fault, paleAlpha: 0.5
+    };
   }
-};
+  return {
+    bgCenter: face, bgEdge: faceDim,
+    cyto: fault, cytoAlpha: 0.14,
+    wall: fault, wallAlpha: 0.78,
+    wallInner: face, wallInnerAlpha: 0.4,
+    nucleus: fault, nucleusAlpha: 0.68,
+    nucleolus: ink, nucleolusAlpha: 0.88,
+    chrom: ink, chromAlpha: 0.82,
+    fiber: fault, fiberAlpha: 0.36,
+    pale: face, paleAlpha: 0.85
+  };
+}
 
 function roundedRectPath(ctx, x, y, w, h, r) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -268,7 +319,7 @@ function drawMitoticFigure(ctx, phase, w, h, pal, variant) {
 }
 
 function drawMitosisSpecimen(ctx, width, height, cx, cy, radius, state) {
-  const pal = state.overstained ? MITOSIS_PALETTES.over : MITOSIS_PALETTES.normal;
+  const pal = getMitosisPalette(state.overstained);
   const bg = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.04);
   bg.addColorStop(0, pal.bgCenter);
   bg.addColorStop(1, pal.bgEdge);
@@ -285,15 +336,19 @@ function drawMitosisSpecimen(ctx, width, height, cx, cy, radius, state) {
     ctx.rotate(Number(cell.angle) || 0);
     const corner = Math.min(w, h) * 0.17;
     roundedRectPath(ctx, -w / 2, -h / 2, w, h, corner);
+    ctx.globalAlpha = pal.cytoAlpha;
     ctx.fillStyle = pal.cyto;
     ctx.fill();
+    ctx.globalAlpha = pal.wallAlpha;
     ctx.strokeStyle = pal.wall;
     ctx.lineWidth = Math.max(1.2, w * 0.05);
     ctx.stroke();
     roundedRectPath(ctx, -w / 2 + w * 0.045, -h / 2 + h * 0.065, w * 0.91, h * 0.87, corner * 0.8);
+    ctx.globalAlpha = pal.wallInnerAlpha;
     ctx.strokeStyle = pal.wallInner;
     ctx.lineWidth = Math.max(0.7, w * 0.018);
     ctx.stroke();
+    ctx.globalAlpha = 1;
     drawMitoticFigure(ctx, cell.phase, w, h, pal, Number(cell.variant) || 0);
     ctx.restore();
   }
@@ -301,22 +356,26 @@ function drawMitosisSpecimen(ctx, width, height, cx, cy, radius, state) {
     const br = radius * 0.36;
     const bx = cx + radius * 0.26;
     const by = cy - radius * 0.24;
-    const grad = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
-    grad.addColorStop(0, "rgba(255,255,255,0.1)");
-    grad.addColorStop(0.72, "rgba(214,232,255,0.12)");
-    grad.addColorStop(1, "rgba(18,12,16,0.35)");
+    const face = bioCssVar("--inst-face", "");
+    const ink = bioCssVar("--inst-ink", "");
+    const primary = bioCssVar("--text-primary", "");
+    ctx.save();
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = face;
     ctx.fill();
-    ctx.strokeStyle = "rgba(22, 12, 18, 0.88)";
+    ctx.globalAlpha = 0.86;
+    ctx.strokeStyle = ink;
     ctx.lineWidth = Math.max(4, radius * 0.05);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(bx, by, br * 0.86, -2.5, -0.7);
-    ctx.strokeStyle = "rgba(255,255,255,0.72)";
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = primary;
     ctx.lineWidth = Math.max(1.6, radius * 0.02);
     ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -325,12 +384,14 @@ function drawCrackLines(ctx, cx, cy, radius) {
     [[-0.82, -0.34], [-0.42, -0.2], [-0.18, -0.34], [0.06, -0.02], [0.34, 0.1], [0.52, 0.4]],
     [[-0.5, 0.52], [-0.24, 0.24], [-0.05, 0.16], [0.14, 0.36], [0.3, 0.68]]
   ];
+  const shadowCol = bioCssVar("--bg-app", "");
+  const glintCol = bioCssVar("--text-primary", "");
   for (const crack of cracks) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
     ctx.clip();
-    for (const [offset, color, width] of [[1.4, "rgba(8,12,20,0.6)", 2.4], [0, "rgba(236,246,255,0.92)", 1.6]]) {
+    for (const [offset, color, alpha, width] of [[1.4, shadowCol, 0.6, 2.4], [0, glintCol, 0.92, 1.6]]) {
       ctx.beginPath();
       crack.forEach(([nx, ny], index) => {
         const x = cx + nx * radius + offset;
@@ -338,6 +399,7 @@ function drawCrackLines(ctx, cx, cy, radius) {
         if (index === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
+      ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.lineJoin = "miter";
@@ -359,18 +421,32 @@ export function mountCompoundMicroscope(container, initialState = {}) {
   const host = document.createElement("div");
   host.className = "instrument-mount";
   const scope = document.createElement("div");
-  scope.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  scope.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgHost = document.createElement("div");
-  svgHost.style.cssText = "position:absolute;inset:0;";
+  svgHost.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas microscope-canvas";
   canvas.setAttribute("tabindex", "0");
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Circular microscope field of view with adjustable focus");
-  canvas.style.cssText = MICROSCOPE_CANVAS_STYLE + ";pointer-events:auto;touch-action:none;";
+  canvas.style.cssText = MICROSCOPE_CANVAS_STYLE + ";z-index:2;pointer-events:auto;touch-action:none;";
   scope.append(svgHost, canvas);
   host.append(scope);
   container.append(host);
+
+  function positionCanvas() {
+    const svgEl = svgHost.firstElementChild;
+    const cw = (svgEl && svgEl.clientWidth) || scope.clientWidth || 0;
+    const ch = (svgEl && svgEl.clientHeight) || scope.clientHeight || 0;
+    if (cw <= 0 || ch <= 0) return;
+    const scale = Math.min(cw / 960, ch / 560);
+    const ox = (cw - 960 * scale) / 2;
+    const oy = (ch - 560 * scale) / 2;
+    canvas.style.left = `${ox + 509 * scale}px`;
+    canvas.style.top = `${oy + 56 * scale}px`;
+    canvas.style.width = `${422 * scale}px`;
+    canvas.style.height = `${403 * scale}px`;
+  }
   let disposed = false;
   let needsDraw = true;
 
@@ -381,7 +457,12 @@ export function mountCompoundMicroscope(container, initialState = {}) {
   }
 
   function drawSpecimen(ctx, width, height, blur) {
-    ctx.fillStyle = "#efe4d3";
+    const face = bioCssVar("--inst-face", "");
+    const faceDim = bioCssVar("--inst-face-dim", "");
+    const fault = bioCssVar("--accent-fault", "");
+    const ink = bioCssVar("--inst-ink", "");
+    ctx.save();
+    ctx.fillStyle = faceDim;
     ctx.fillRect(0, 0, width, height);
     const cellWidth = 92;
     const cellHeight = 54;
@@ -406,30 +487,37 @@ export function mountCompoundMicroscope(container, initialState = {}) {
           ctx.closePath();
         };
         path();
-        ctx.fillStyle = `rgba(219, 174, 184, ${0.44 + blur * 0.08})`;
+        ctx.globalAlpha = Math.min(0.4, 0.22 + blur * 0.06);
+        ctx.fillStyle = fault;
         ctx.fill();
-        ctx.strokeStyle = `rgba(124, 54, 78, ${wallAlpha})`;
+        ctx.globalAlpha = wallAlpha * 0.78;
+        ctx.strokeStyle = fault;
         ctx.lineWidth = Math.max(0.9, 2.4 - blur * 1.5);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(250, 226, 222, ${Math.max(0.1, 0.38 - blur * 0.25)})`;
+        ctx.globalAlpha = Math.max(0.1, 0.38 - blur * 0.25);
+        ctx.strokeStyle = face;
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.beginPath();
         ctx.ellipse(x + w * 0.42, y + h * 0.48, w * 0.22, h * 0.24, -0.08, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(155, 89, 108, ${Math.max(0.12, 0.32 - blur * 0.2)})`;
+        ctx.globalAlpha = Math.max(0.12, 0.32 - blur * 0.2);
+        ctx.strokeStyle = fault;
         ctx.lineWidth = 0.8;
         ctx.stroke();
         const nx = x + w * 0.69;
         const ny = y + h * 0.47;
         ctx.beginPath();
         ctx.ellipse(nx, ny, 9.5, 6.8, 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(111, 28, 58, ${nucleusAlpha})`;
+        ctx.globalAlpha = nucleusAlpha * 0.78;
+        ctx.fillStyle = fault;
         ctx.fill();
         ctx.beginPath();
         ctx.arc(nx - 1.5, ny - 1, 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(68, 12, 35, ${nucleusAlpha})`;
+        ctx.globalAlpha = nucleusAlpha * 0.88;
+        ctx.fillStyle = ink;
         ctx.fill();
-        ctx.fillStyle = `rgba(132, 72, 92, ${Math.max(0.08, 0.2 - blur * 0.12)})`;
+        ctx.globalAlpha = Math.max(0.08, 0.2 - blur * 0.12);
+        ctx.fillStyle = ink;
         for (let dot = 0; dot < 3; dot += 1) {
           const dx = x + 12 + ((row * 11 + col * 7 + dot * 23) % Math.max(8, w - 24));
           const dy = y + 9 + ((row * 5 + col * 13 + dot * 17) % Math.max(8, h - 18));
@@ -439,20 +527,26 @@ export function mountCompoundMicroscope(container, initialState = {}) {
         }
       }
     }
+    ctx.restore();
   }
 
   function draw() {
     if (disposed) return;
-    const width = Math.max(1, canvas.clientWidth || 720);
-    const height = Math.max(1, canvas.clientHeight || 300);
+    const width = Math.max(1, canvas.clientWidth || 422);
+    const height = Math.max(1, canvas.clientHeight || 403);
     const { ctx } = prepareCanvasFrame(canvas, width, height);
     const blur = Math.abs(clampNumber(state.focus, 0, 1, 0.5) - 0.5) * 2;
     const cx = width / 2;
-    const cy = (height - 44) / 2;
-    const radius = Math.max(24, Math.min(width / 2 - 14, (height - 52) / 2));
+    const cy = height / 2;
+    const radius = Math.max(24, Math.min(width / 2 - 14, height / 2 - 14));
+    const bezel = bioCssVar("--inst-bezel", "");
+    const bezelLight = bioCssVar("--inst-bezel-light", "");
+    const glassStroke = bioCssVar("--inst-glass-stroke", "");
+    const accent = bioCssVar("--accent-primary", "");
+    ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#2C3542";
+    ctx.fillStyle = bezel;
     ctx.fill();
     ctx.save();
     ctx.beginPath();
@@ -465,15 +559,18 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     if (state.cracked) drawCrackLines(ctx, cx, cy, radius);
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(210,232,255,.7)";
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = glassStroke;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx, cy, radius - 4, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(74,88,110,.9)";
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = bezelLight;
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.strokeStyle = "rgba(45,212,191,.7)";
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(cx - 11, cy);
@@ -481,67 +578,18 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     ctx.moveTo(cx, cy - 11);
     ctx.lineTo(cx, cy + 11);
     ctx.stroke();
-    const isMitosis = state.specimen === "mitosis";
-    let barMicrons = 20;
-    let barLength = 40;
-    const fieldRadius = Number(state.fieldRadiusUm);
-    if (isMitosis && Number.isFinite(fieldRadius) && fieldRadius > 0) {
-      const candidates = [50, 20, 10, 5, 2];
-      const chosen = candidates.find((microns) => {
-        const px = (microns / fieldRadius) * radius;
-        return px >= radius * 0.28 && px <= radius * 0.6;
-      });
-      if (chosen) {
-        barMicrons = chosen;
-        barLength = Math.max(18, Math.min(radius * 0.7, (barMicrons / fieldRadius) * radius));
-      }
-    }
-    const barY = cy + radius + 8;
-    const barX = cx - barLength / 2;
-    const plateX = barX - 10;
-    const plateY = barY - 19;
-    const plateWidth = barLength + 24;
-    const plateHeight = 25;
-    ctx.fillStyle = "rgba(11,15,20,.86)";
-    ctx.beginPath();
-    if (typeof ctx.roundRect === "function") ctx.roundRect(plateX, plateY, plateWidth, plateHeight, 6);
-    else ctx.rect(plateX, plateY, plateWidth, plateHeight);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(240,244,248,.95)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(barX, barY);
-    ctx.lineTo(barX + barLength, barY);
-    ctx.moveTo(barX, barY - 3);
-    ctx.lineTo(barX, barY + 3);
-    ctx.moveTo(barX + barLength, barY - 3);
-    ctx.lineTo(barX + barLength, barY + 3);
-    ctx.stroke();
-    ctx.fillStyle = "#F0F4F8";
-    ctx.font = "600 11px ui-monospace, monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(`${barMicrons} µm`, barX + barLength / 2, barY - 6);
-    ctx.fillStyle = "rgba(17,23,32,.96)";
-    ctx.fillRect(0, height - 24, width, 24);
-    ctx.fillStyle = "#A9B8CC";
-    const statusFontPx = width < 220 ? 9 : width < 320 ? 10 : 12;
-    ctx.font = `${statusFontPx}px ui-monospace, monospace`;
-    ctx.textAlign = "center";
-    const specimenLabel = isMitosis
-      ? (state.cracked ? "CRACKED" : state.bubble ? "AIR BUBBLE" : state.overstained ? "OVERSTAINED" : (width < 220 ? "MITOSIS" : "ONION MITOSIS"))
-      : (width < 220 ? "ONION" : "ONION EPIDERMIS");
-    const statusText = width < 220
-      ? `${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`
-      : `FOCUS ${state.focusPercent}% • ${state.totalMagnification}× • ${specimenLabel}`;
-    ctx.fillText(statusText, width / 2, height - 7);
+    ctx.restore();
     needsDraw = false;
   }
 
   const lifecycle = withCanvasLifecycle(canvas, () => {
     if (!disposed && canvas.isConnected && canvas.clientWidth > 0) draw();
   }, { animate: false });
-  const stopResizeObserver = observeCanvasResize(canvas, () => {
-    if (!disposed && canvas.isConnected && canvas.clientWidth > 0) lifecycle.resize();
+  const stopResizeObserver = observeCanvasResize(scope, () => {
+    if (!disposed && canvas.isConnected && scope.clientWidth > 0) {
+      positionCanvas();
+      lifecycle.resize();
+    }
   });
 
   // drag-to-pan
@@ -637,6 +685,7 @@ export function mountCompoundMicroscope(container, initialState = {}) {
 
     const svg = microscopeSvg(state);
     svgHost.replaceChildren(svg);
+    positionCanvas();
     const svgHandle = svg.querySelector("[data-interactive-handle]");
     if (svgHandle) {
       svgHandle.addEventListener("pointerdown", onPointerDown);
@@ -931,13 +980,13 @@ export function mountGanongPotometer(container, initialState = {}) {
   let state = { lightIntensity: 0.65, humidityPct: 45, timeMin: 10, ...initialState };
   const host = document.createElement("div");
   host.className = "instrument-mount";
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas potometer-canvas";
   canvas.setAttribute("aria-label", "Ganong potometer air bubble movement");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
   container.append(host);
 
@@ -965,11 +1014,14 @@ export function mountGanongPotometer(container, initialState = {}) {
     ctx.translate(offX, offY);
     ctx.scale(scale, scale);
 
+    ctx.beginPath();
+    ctx.rect(306, 304, 412, 14);
+    ctx.clip();
     const rate = computeRate();
     const travel = ((state.timeMin * rate * 1.4) + ((elapsedMs || 0) / 1000) * rate * 1.8) % 340;
     const bubbleX = 686 - travel;
-    const accent = bioCssVar("--accent-primary", "#38bdf8");
-    const face = bioCssVar("--inst-face", "#f0f4f8");
+    const accent = bioCssVar("--accent-primary", "");
+    const face = bioCssVar("--inst-face", "");
     // Water shimmer inside capillary
     ctx.fillStyle = accent;
     ctx.globalAlpha = 0.25;
@@ -1069,6 +1121,7 @@ export function mountGanongPotometer(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host, render, resize: () => lifecycle.resize(),
     destroy() { disposed = true; drag.destroy(); bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },
@@ -1080,13 +1133,13 @@ export function mountRespirometer(container, initialState = {}) {
   let state = { timeMin: 25, kohPresent: true, germinating: true, ...initialState };
   const host = document.createElement("div");
   host.className = "instrument-mount";
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas respirometer-canvas";
   canvas.setAttribute("aria-label", "Respirometer water level rise showing CO2 absorption");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
   container.append(host);
 
@@ -1110,8 +1163,11 @@ export function mountRespirometer(container, initialState = {}) {
     ctx.translate(offX, offY);
     ctx.scale(scale, scale);
 
+    ctx.beginPath();
+    ctx.rect(622, 180, 10, 194);
+    ctx.clip();
     const rise = waterRisePx();
-    const col = bioCssVar("--accent-primary", "#38bdf8");
+    const col = bioCssVar("--accent-primary", "");
     ctx.fillStyle = col;
     ctx.globalAlpha = 0.72;
     ctx.fillRect(622, 344 - rise, 10, rise + 28);
@@ -1195,6 +1251,7 @@ export function mountRespirometer(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host, render, resize: () => lifecycle.resize(),
     destroy() { disposed = true; drag.destroy(); bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },
@@ -1359,13 +1416,13 @@ export function mountPunnettSimCanvas(container, initialState = {}) {
   let state = { mode: "dihybrid", ...initialState };
   const host = document.createElement("div");
   host.className = "instrument-mount";
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;margin:0 auto;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas punnett-canvas";
   canvas.setAttribute("aria-label", "Mendelian Punnett square grid and ratio chart");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
   container.append(host);
 
@@ -1373,29 +1430,33 @@ export function mountPunnettSimCanvas(container, initialState = {}) {
   let disposed = false;
 
   const getData = () => {
+    const colSuccess = bioCssVar("--accent-success", "");
+    const colAmber = bioCssVar("--accent-amber", "");
+    const colPrimary = bioCssVar("--accent-primary", "");
+    const colFault = bioCssVar("--accent-fault", "");
     if (state.mode === "monohybrid") {
       return {
         gametes: ["A", "a"],
         ratioText: "Phenotype 3 : 1   •   Genotype 1 AA : 2 Aa : 1 aa",
-        counts: [{ label: "A_ (Dom)", n: 3, color: "#22c55e" }, { label: "aa (Rec)", n: 1, color: "#f59e0b" }],
-        cellColor: (g) => (g.includes("A") ? "#22c55e" : "#f59e0b")
+        counts: [{ label: "A_ (Dom)", n: 3, color: colSuccess }, { label: "aa (Rec)", n: 1, color: colAmber }],
+        cellColor: (g) => (g.includes("A") ? colSuccess : colAmber)
       };
     }
     return {
       gametes: ["AB", "Ab", "aB", "ab"],
       ratioText: "Phenotype 9 : 3 : 3 : 1   (Dihybrid AaBb × AaBb)",
       counts: [
-        { label: "A_B_ (RY)", n: 9, color: "#22c55e" },
-        { label: "A_bb (RG)", n: 3, color: "#38bdf8" },
-        { label: "aaB_ (WY)", n: 3, color: "#f59e0b" },
-        { label: "aabb (WG)", n: 1, color: "#f43f5e" }
+        { label: "A_B_ (RY)", n: 9, color: colSuccess },
+        { label: "A_bb (RG)", n: 3, color: colPrimary },
+        { label: "aaB_ (WY)", n: 3, color: colAmber },
+        { label: "aabb (WG)", n: 1, color: colFault }
       ],
       cellColor: (g) => {
         const A = g.includes("A"), B = g.includes("B");
-        if (A && B) return "#22c55e";
-        if (A && !B) return "#38bdf8";
-        if (!A && B) return "#f59e0b";
-        return "#f43f5e";
+        if (A && B) return colSuccess;
+        if (A && !B) return colPrimary;
+        if (!A && B) return colAmber;
+        return colFault;
       }
     };
   };
@@ -1425,6 +1486,9 @@ export function mountPunnettSimCanvas(container, initialState = {}) {
     const cell = n === 2 ? 120 : 64;
     const gx = 160;
     const gy = 178;
+    ctx.beginPath();
+    ctx.rect(0, 0, 960, 560);
+    ctx.clip();
     for (let r = 0; r < n; r += 1) {
       for (let c = 0; c < n; c += 1) {
         const geno = combine(d.gametes[r], d.gametes[c]);
@@ -1511,6 +1575,7 @@ export function mountPunnettSimCanvas(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host, render, resize: () => lifecycle.resize(),
     destroy() { disposed = true; bag.clear(); stopRO(); lifecycle.destroy(); host.remove(); },

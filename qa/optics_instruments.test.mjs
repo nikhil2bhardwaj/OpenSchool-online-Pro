@@ -969,13 +969,17 @@ test("S3-06b GlassPrism, GlassSlab, and SlitDiffractionRig physics, handles, Can
         fillRect() { drawnOps += 1; }, stroke() { drawnOps += 1; }
       };
       let _fs = "", _ss = "";
+      const isBadColor = (v) => {
+        const s = String(v || "");
+        return /var\(--/i.test(s) || /#[0-9a-f]{3,8}/i.test(s) || /rgba\(/i.test(s);
+      };
       Object.defineProperty(ctx, "fillStyle", {
         get: () => _fs,
-        set: (v) => { if (/var\(--/i.test(String(v))) badColors.push(String(v)); _fs = String(v); }
+        set: (v) => { if (isBadColor(v)) badColors.push(`fill:${v}`); _fs = String(v); }
       });
       Object.defineProperty(ctx, "strokeStyle", {
         get: () => _ss,
-        set: (v) => { if (/var\(--/i.test(String(v))) badColors.push(String(v)); _ss = String(v); }
+        set: (v) => { if (isBadColor(v)) badColors.push(`stroke:${v}`); _ss = String(v); }
       });
       node.getContext = () => ctx;
     }
@@ -1000,6 +1004,30 @@ test("S3-06b GlassPrism, GlassSlab, and SlitDiffractionRig physics, handles, Can
     assert.equal(prism.getState().angleIncidenceDeg, 46);
     prism.render({ angleIncidenceDeg: 15, dispersion: false });
     assert.match(allText(prism.element), /TOTAL INTERNAL REFLECTION/);
+    // Verify TIR ray reflects strictly across nRight (opposite side of normal, theta_r === theta_i, pointing downward)
+    const tirGroup = prism.element.querySelector(".tir-ray");
+    assert.ok(tirGroup, "TIR reflected ray group must exist");
+    const tirLine = tirGroup.querySelector("line");
+    assert.ok(tirLine, "TIR reflected ray line must exist");
+    const rx1 = Number(tirLine.getAttribute("x1"));
+    const ry1 = Number(tirLine.getAttribute("y1"));
+    const rx2 = Number(tirLine.getAttribute("x2"));
+    const ry2 = Number(tirLine.getAttribute("y2"));
+    const rLen = Math.hypot(rx2 - rx1, ry2 - ry1) || 1;
+    const refUnit = { x: (rx2 - rx1) / rLen, y: (ry2 - ry1) / rLen };
+    // Right face outward normal for A=60 deg equilateral prism is (+cos30, -sin30); inward is (-cos30, +sin30)
+    const inRight = { x: -Math.cos(Math.PI / 6), y: Math.sin(Math.PI / 6) };
+    const cosThetaR = refUnit.x * inRight.x + refUnit.y * inRight.y;
+    const thetaRDeg = (Math.acos(Math.max(-1, Math.min(1, cosThetaR))) * 180) / Math.PI;
+    assert.ok(Math.abs(thetaRDeg - pTir.r2Deg) < 0.5, `TIR theta_r (${thetaRDeg.toFixed(2)}°) must equal r2 (${pTir.r2Deg.toFixed(2)}°)`);
+    assert.ok(ry2 > ry1 + 20, `TIR reflected ray must point downward toward prism base (ry1=${ry1}, ry2=${ry2})`);
+    // Check cross product sign with inward normal: reflected ray must lie on opposite side from incoming internal ray
+    const inLeft = { x: Math.cos(Math.PI / 6), y: Math.sin(Math.PI / 6) };
+    const r1r = (pTir.r1Deg * Math.PI) / 180;
+    const incDir = { x: inLeft.x * Math.cos(-r1r) - inLeft.y * Math.sin(-r1r), y: inLeft.x * Math.sin(-r1r) + inLeft.y * Math.cos(-r1r) };
+    const crossIn = (-incDir.x) * inRight.y - (-incDir.y) * inRight.x;
+    const crossRef = refUnit.x * inRight.y - refUnit.y * inRight.x;
+    assert.ok(crossIn * crossRef < 0, `TIR reflected ray must be on opposite side of normal (crossIn=${crossIn.toFixed(3)}, crossRef=${crossRef.toFixed(3)})`);
     prism.destroy();
     assert.equal(totalListeners(prism.element), 0);
 
@@ -1032,7 +1060,7 @@ test("S3-06b GlassPrism, GlassSlab, and SlitDiffractionRig physics, handles, Can
     diff.destroy();
     assert.equal(totalListeners(diff.element), 0);
     assert.ok(roDisconnects > 0, "SlitDiffractionRig destroy() must disconnect ResizeObserver");
-    assert.ok(rafCancels >= 0);
+    assert.ok(rafCancels > 0, "SlitDiffractionRig destroy() must cancel active rAF");
   } finally {
     globalThis.document.createElement = origCreateEl;
   }

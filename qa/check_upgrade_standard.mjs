@@ -965,6 +965,177 @@ async function runCheck(browser, baseUrl, target) {
   };
 }
 
+async function runFullGalleryAudit(browser, baseUrl) {
+  const missing = [];
+  const errors = [];
+  const result = {
+    card_count: 0,
+    svg_960x560_count: 0,
+    non_conforming_svgs: [],
+    canvas_count: 0,
+    misaligned_canvases: [],
+    desktop_overflow_px: 0,
+    mobile_overflow_px: 0,
+    errors: []
+  };
+
+  const context = await browser.newContext({ viewport: DESKTOP_VIEWPORT, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await page.route("**/*", (route) => {
+    if (!isLocalUrl(route.request().url())) {
+      route.abort("blockedbyclient");
+      return;
+    }
+    route.continue();
+  });
+  page.on("pageerror", (err) => errors.push(`pageerror: ${err.message || err}`));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+  });
+  page.on("requestfailed", (req) => errors.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || "failed"})`));
+
+  try {
+    await page.goto(`${baseUrl}/instruments/gallery.html`, { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForTimeout(450);
+
+    const desktopAudit = await page.evaluate(() => {
+      const norm = (vb) => (vb || "").trim().replace(/[\s,]+/g, " ");
+      const cards = Array.from(document.querySelectorAll(".instrument-card"));
+      const nonConformingSvgs = [];
+      let svg960Count = 0;
+      let canvasCount = 0;
+      const misaligned = [];
+      const round = (n) => Math.round(n * 10) / 10;
+
+      for (const card of cards) {
+        const id = card.id || card.getAttribute("data-instrument-id") || "(unknown)";
+        const svgs = Array.from(card.querySelectorAll("svg")).filter((s) => !s.closest("[data-loupe]"));
+        const mainSvg = svgs.find((s) => norm(s.getAttribute("viewBox")) === "0 0 960 560");
+        if (mainSvg) svg960Count += 1;
+        else nonConformingSvgs.push({ id, viewBox: svgs[0]?.getAttribute("viewBox") || "(none)" });
+
+        const canvases = Array.from(card.querySelectorAll("canvas"));
+        for (const canvas of canvases) {
+          canvasCount += 1;
+          if (!mainSvg) {
+            misaligned.push({ id, reason: "missing 960x560 sibling svg" });
+            continue;
+          }
+          const cr = canvas.getBoundingClientRect();
+          const sr = mainSvg.getBoundingClientRect();
+          if (id === "compound-microscope") {
+            const inside =
+              cr.left >= sr.left - 2 &&
+              cr.top >= sr.top - 2 &&
+              cr.right <= sr.right + 2 &&
+              cr.bottom <= sr.bottom + 2 &&
+              cr.width > 0 && cr.height > 0;
+            if (!inside) {
+              misaligned.push({
+                id,
+                reason: "compound-microscope sub-aperture canvas outside SVG bounds",
+                canvas: { l: round(cr.left), t: round(cr.top), r: round(cr.right), b: round(cr.bottom) },
+                svg: { l: round(sr.left), t: round(sr.top), r: round(sr.right), b: round(sr.bottom) }
+              });
+            }
+          } else {
+            const dx = Math.abs(cr.left - sr.left);
+            const dy = Math.abs(cr.top - sr.top);
+            const dw = Math.abs(cr.width - sr.width);
+            const dh = Math.abs(cr.height - sr.height);
+            if (dx > 2 || dy > 2 || dw > 2 || dh > 2) {
+              misaligned.push({
+                id,
+                dx: round(dx), dy: round(dy), dw: round(dw), dh: round(dh),
+                canvas: { w: round(cr.width), h: round(cr.height) },
+                svg: { w: round(sr.width), h: round(sr.height) }
+              });
+            }
+          }
+        }
+      }
+
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      return {
+        cardCount: cards.length,
+        svg960Count,
+        nonConformingSvgs,
+        canvasCount,
+        misaligned,
+        overflowPx
+      };
+    });
+
+    result.card_count = desktopAudit.cardCount;
+    result.svg_960x560_count = desktopAudit.svg960Count;
+    result.non_conforming_svgs = desktopAudit.nonConformingSvgs;
+    result.canvas_count = desktopAudit.canvasCount;
+    result.misaligned_canvases = desktopAudit.misaligned;
+    result.desktop_overflow_px = desktopAudit.overflowPx;
+
+    if (desktopAudit.cardCount !== 55) {
+      missing.push(`[gallery-55] Expected 55 instrument cards, found ${desktopAudit.cardCount}`);
+    }
+    if (desktopAudit.nonConformingSvgs.length > 0) {
+      missing.push(`[gallery-55] ${desktopAudit.nonConformingSvgs.length} card(s) missing 960x560 SVG: ${desktopAudit.nonConformingSvgs.map((s) => `${s.id}(${s.viewBox})`).join(", ")}`);
+    }
+    if (desktopAudit.misaligned.length > 0) {
+      missing.push(`[gallery-55] ${desktopAudit.misaligned.length} misaligned canvas(es) (>2px): ${JSON.stringify(desktopAudit.misaligned)}`);
+    }
+    if (desktopAudit.overflowPx > 0) {
+      missing.push(`[gallery-55] Desktop horizontal overflow: ${desktopAudit.overflowPx}px`);
+    }
+
+    // Mobile portrait check (390x844)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    const mobileAudit = await page.evaluate(() => {
+      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      const cards = Array.from(document.querySelectorAll(".instrument-card"));
+      const misalignedMobile = [];
+      for (const card of cards) {
+        const id = card.id || "(unknown)";
+        const mainSvg = Array.from(card.querySelectorAll("svg")).find((s) => !s.closest("[data-loupe]") && (s.getAttribute("viewBox") || "").trim().replace(/[\s,]+/g, " ") === "0 0 960 560");
+        if (!mainSvg) continue;
+        for (const canvas of Array.from(card.querySelectorAll("canvas"))) {
+          const cr = canvas.getBoundingClientRect();
+          const sr = mainSvg.getBoundingClientRect();
+          if (id === "compound-microscope") {
+            if (cr.left < sr.left - 2 || cr.top < sr.top - 2 || cr.right > sr.right + 2 || cr.bottom > sr.bottom + 2) {
+              misalignedMobile.push({ id, reason: "outside SVG bounds on mobile" });
+            }
+          } else {
+            const dx = Math.abs(cr.left - sr.left);
+            const dy = Math.abs(cr.top - sr.top);
+            const dw = Math.abs(cr.width - sr.width);
+            const dh = Math.abs(cr.height - sr.height);
+            if (dx > 2 || dy > 2 || dw > 2 || dh > 2) {
+              misalignedMobile.push({ id, dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10, dw: Math.round(dw * 10) / 10, dh: Math.round(dh * 10) / 10 });
+            }
+          }
+        }
+      }
+      return { overflowPx, misalignedMobile };
+    });
+
+    result.mobile_overflow_px = mobileAudit.overflowPx;
+    if (mobileAudit.overflowPx > 0) {
+      missing.push(`[gallery-55] Mobile 390x844 horizontal overflow: ${mobileAudit.overflowPx}px`);
+    }
+    if (mobileAudit.misalignedMobile.length > 0) {
+      missing.push(`[gallery-55] Mobile misaligned canvas(es): ${JSON.stringify(mobileAudit.misalignedMobile)}`);
+    }
+    if (errors.length > 0) {
+      missing.push(`[gallery-55] Runtime errors: ${errors.join("; ")}`);
+    }
+    result.errors = errors;
+  } finally {
+    await context.close();
+  }
+
+  return { passed: missing.length === 0, details: result, missing };
+}
+
 async function main() {
   const args = parseCliArgs(process.argv.slice(2));
   const target = resolveTarget(args);
@@ -974,6 +1145,12 @@ async function main() {
   let result;
   try {
     result = await runCheck(browser, baseUrl, target);
+    if (target.mode === "gallery") {
+      const fullAudit = await runFullGalleryAudit(browser, baseUrl);
+      result.checks.full_gallery_55 = { required: true, passed: fullAudit.passed, details: fullAudit.details };
+      result.missing_requirements.push(...fullAudit.missing);
+      result.passed = result.missing_requirements.length === 0;
+    }
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

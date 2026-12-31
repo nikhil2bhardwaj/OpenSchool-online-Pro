@@ -474,18 +474,25 @@ test("S3-03 bunsen-burner clean lifecycle and canvas color spy", async () => {
   assert.equal(bad.length, 0, `bad canvas color assignments: ${bad.join(", ")}`);
 });
 
-test("S3-07 5 new chemistry instruments mount 960x560, interact cleanly, and destroy()", async () => {
+test("S3-07 5 new chemistry instruments mount 960x560, interact cleanly, clip Canvas, and destroy()", async () => {
   const { makeNode, allText, totalListeners } = createFakeDom();
   let roDisconnects = 0;
+  let rafCancels = 0;
+  let clipCalls = 0;
+  let drawOps = 0;
   globalThis.ResizeObserver = class {
     observe() {}
     disconnect() { roDisconnects += 1; }
   };
   globalThis.requestAnimationFrame = () => 99;
-  globalThis.cancelAnimationFrame = () => {};
+  globalThis.cancelAnimationFrame = () => { rafCancels += 1; };
   globalThis.window = { devicePixelRatio: 2 };
   const origCreate = document.createElement;
   const badColors = [];
+  const isBadColor = (v) => {
+    const s = String(v || "");
+    return /^var\(/i.test(s) || /#[0-9a-f]{3,8}/i.test(s) || /rgba\(/i.test(s);
+  };
   document.createElement = (tag) => {
     const n = origCreate(tag);
     if (String(tag).toLowerCase() === "canvas") {
@@ -494,14 +501,15 @@ test("S3-07 5 new chemistry instruments mount 960x560, interact cleanly, and des
       const ctx = {
         lineWidth: 1, globalAlpha: 1,
         setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
-        beginPath() {}, rect() {}, arc() {}, clip() {}, moveTo() {}, lineTo() {},
-        fillRect() {}, stroke() {}, fill() {},
+        beginPath() {}, rect() {}, arc() {}, clip() { clipCalls += 1; },
+        moveTo() { drawOps += 1; }, lineTo() { drawOps += 1; },
+        fillRect() { drawOps += 1; }, stroke() { drawOps += 1; }, fill() { drawOps += 1; },
         createLinearGradient: () => ({ addColorStop() {} }),
         createRadialGradient: () => ({ addColorStop() {} })
       };
       let _fs = "", _ss = "";
-      Object.defineProperty(ctx, "fillStyle", { get: () => _fs, set: (v) => { if (/^var\(/i.test(String(v))) badColors.push(String(v)); _fs = String(v); } });
-      Object.defineProperty(ctx, "strokeStyle", { get: () => _ss, set: (v) => { if (/^var\(/i.test(String(v))) badColors.push(String(v)); _ss = String(v); } });
+      Object.defineProperty(ctx, "fillStyle", { get: () => _fs, set: (v) => { if (isBadColor(v)) badColors.push(`fill:${v}`); _fs = String(v); } });
+      Object.defineProperty(ctx, "strokeStyle", { get: () => _ss, set: (v) => { if (isBadColor(v)) badColors.push(`stroke:${v}`); _ss = String(v); } });
       n.getContext = () => ctx;
     }
     return n;
@@ -529,28 +537,55 @@ test("S3-07 5 new chemistry instruments mount 960x560, interact cleanly, and des
     assert.equal(totalListeners(bal.element), 0);
 
     // ThermometerCalorimeter
+    let prevOps = drawOps, prevClips = clipCalls, prevRaf = rafCancels;
     const cal = mod.mountThermometerCalorimeter(makeNode("div"), { temperatureC: 35, initialTempC: 25 });
     assert.equal(cal.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
     assert.ok(cal.element.querySelector("[data-loupe]"));
     assert.ok(Math.abs(cal.getState().deltaTC - 10) < 1e-9);
+    assert.ok(drawOps > prevOps, "ThermometerCalorimeter must draw on Canvas");
+    assert.ok(clipCalls > prevClips, "ThermometerCalorimeter must call ctx.clip()");
+    const calHandle = cal.element.querySelector("[data-interactive-handle]");
+    calHandle.dispatch("pointerdown", { clientX: 380, clientY: 200, button: 0, pointerId: 1 });
+    document.dispatch("pointermove", { clientX: 380, clientY: 160, pointerId: 1 });
+    document.dispatch("pointerup", { pointerId: 1 });
+    assert.ok(cal.getState().temperatureC > 35, "dragging calorimeter handle upward must raise temperature");
     cal.destroy();
     assert.equal(totalListeners(cal.element), 0);
+    assert.ok(rafCancels > prevRaf, "ThermometerCalorimeter destroy() must cancel rAF");
 
     // ChromatographyJar
+    prevOps = drawOps; prevClips = clipCalls; prevRaf = rafCancels;
     const ch = mod.mountChromatographyJar(makeNode("div"), { progress: 0.5 });
     assert.equal(ch.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
     assert.match(allText(ch.element), /Rf=0\.55/);
+    assert.ok(drawOps > prevOps, "ChromatographyJar must draw on Canvas");
+    assert.ok(clipCalls > prevClips, "ChromatographyJar must call ctx.clip()");
+    const chHandle = ch.element.querySelector("[data-interactive-handle]");
+    chHandle.dispatch("pointerdown", { clientX: 430, clientY: 293, button: 0, pointerId: 2 });
+    document.dispatch("pointermove", { clientX: 430, clientY: 210, pointerId: 2 });
+    document.dispatch("pointerup", { pointerId: 2 });
+    assert.ok(ch.getState().progress > 0.5, "dragging chromatography front upward must increase progress");
     ch.destroy();
     assert.equal(totalListeners(ch.element), 0);
+    assert.ok(rafCancels > prevRaf, "ChromatographyJar destroy() must cancel rAF");
 
     // BeakerCrossRig
+    prevOps = drawOps; prevClips = clipCalls; prevRaf = rafCancels;
     const bk = mod.mountBeakerCrossRig(makeNode("div"), { turbidity: 0.95, elapsedS: 20 });
     assert.equal(bk.element.querySelector("svg").getAttribute("viewBox"), "0 0 960 560");
     assert.match(allText(bk.element), /CROSS DISAPPEARED/);
+    assert.ok(drawOps > prevOps, "BeakerCrossRig must draw on Canvas");
+    assert.ok(clipCalls > prevClips, "BeakerCrossRig must call ctx.clip()");
+    const bkHandle = bk.element.querySelector("[data-interactive-handle]");
+    bkHandle.dispatch("pointerdown", { clientX: 600, clientY: 472, button: 0, pointerId: 3 });
+    document.dispatch("pointermove", { clientX: 350, clientY: 472, pointerId: 3 });
+    document.dispatch("pointerup", { pointerId: 3 });
+    assert.ok(bk.getState().turbidity < 0.95, "dragging beaker turbidity left must reduce turbidity");
     bk.destroy();
     assert.equal(totalListeners(bk.element), 0);
+    assert.ok(rafCancels > prevRaf, "BeakerCrossRig destroy() must cancel rAF");
 
-    assert.deepEqual(badColors, [], "Canvas must never receive raw var(--...)");
+    assert.deepEqual(badColors, [], `Canvas must never receive raw #hex/rgba()/var(--...): ${badColors.join(", ")}`);
     assert.ok(roDisconnects >= 3, "Canvas mounts must disconnect ResizeObservers on destroy()");
   } finally {
     document.createElement = origCreate;

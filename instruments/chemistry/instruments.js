@@ -1689,13 +1689,13 @@ export function mountDigitalBalance(container, initialState = {}) {
 export function mountThermometerCalorimeter(container, initialState = {}) {
   let state = { temperatureC: 28.5, initialTempC: 25.0, massG: 100, specificHeatJGC: 4.184, ...initialState };
   const host = createHost(container);
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas calorimeter-canvas";
   canvas.setAttribute("aria-label", "Calorimeter liquid thermal shimmer");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
 
   const bag = createListenerBag();
@@ -1720,7 +1720,7 @@ export function mountThermometerCalorimeter(container, initialState = {}) {
     ctx.rect(286, 260, 188, 166);
     ctx.clip();
     const dT = Math.abs(state.temperatureC - state.initialTempC);
-    const col = getCssVar(state.temperatureC >= state.initialTempC ? "--accent-amber" : "--accent-primary", "#38bdf8");
+    const col = getCssVar(state.temperatureC >= state.initialTempC ? "--accent-amber" : "--accent-primary", "");
     const t = (elapsedMs || 0) / 1000;
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.6;
@@ -1852,6 +1852,7 @@ export function mountThermometerCalorimeter(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host,
     render,
@@ -1881,13 +1882,13 @@ export function mountChromatographyJar(container, initialState = {}) {
     ...initialState
   };
   const host = createHost(container);
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas chrom-canvas";
   canvas.setAttribute("aria-label", "Paper chromatography solvent front animation");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
 
   const bag = createListenerBag();
@@ -1911,11 +1912,15 @@ export function mountChromatographyJar(container, initialState = {}) {
     const originY = 408;
     const maxFrontY = 178;
     const frontY = lerp(originY, maxFrontY, clampNumber(state.progress, 0, 1, 0.72));
-    const grad = ctx.createLinearGradient(0, frontY, 0, 444);
-    grad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
-    grad.addColorStop(1, "rgba(56, 189, 248, 0.34)");
-    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.rect(364, 178, 132, 266);
+    ctx.clip();
+    const solventColor = getCssVar("--accent-primary", "");
+    ctx.fillStyle = solventColor;
+    ctx.globalAlpha = 0.22;
     ctx.fillRect(364, frontY, 132, 444 - frontY);
+    ctx.globalAlpha = 0.42;
+    ctx.fillRect(364, lerp(frontY, 444, 0.65), 132, 444 - lerp(frontY, 444, 0.65));
     ctx.restore();
   };
 
@@ -2004,6 +2009,7 @@ export function mountChromatographyJar(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host,
     render,
@@ -2023,13 +2029,13 @@ export function mountChromatographyJar(container, initialState = {}) {
 export function mountBeakerCrossRig(container, initialState = {}) {
   let state = { turbidity: 0.45, elapsedS: 28, ...initialState };
   const host = createHost(container);
-  host.style.cssText = "position:relative;width:100%;max-width:960px;aspect-ratio:960/560;";
+  host.style.cssText = "position:relative;width:100%;max-width:960px;margin:0 auto;";
   const svgLayer = document.createElement("div");
-  svgLayer.style.cssText = "position:absolute;inset:0;z-index:1;";
+  svgLayer.style.cssText = "position:relative;z-index:1;";
   const canvas = document.createElement("canvas");
   canvas.className = "instrument-canvas beaker-cross-canvas";
   canvas.setAttribute("aria-label", "Colloidal sulfur turbidity obscuring cross mark");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;";
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:block;";
   host.append(svgLayer, canvas);
 
   const bag = createListenerBag();
@@ -2054,10 +2060,17 @@ export function mountBeakerCrossRig(container, initialState = {}) {
     ctx.arc(480, 294, 114, 0, Math.PI * 2);
     ctx.clip();
     const alpha = clamp(state.turbidity * 0.96, 0, 0.96);
-    const grad = ctx.createRadialGradient(480, 294, 12, 480, 294, 114);
-    grad.addColorStop(0, `rgba(235, 228, 178, ${alpha})`);
-    grad.addColorStop(1, `rgba(212, 204, 148, ${Math.min(0.98, alpha + 0.08)})`);
-    ctx.fillStyle = grad;
+    const faceCol = getCssVar("--inst-face", "");
+    const dimCol = getCssVar("--inst-face-dim", "");
+    const brassCol = getCssVar("--inst-brass", "");
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = faceCol;
+    ctx.fillRect(360, 174, 240, 240);
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.fillStyle = dimCol;
+    ctx.fillRect(360, 174, 240, 240);
+    ctx.globalAlpha = alpha * 0.16;
+    ctx.fillStyle = brassCol;
     ctx.fillRect(360, 174, 240, 240);
     ctx.restore();
   };
@@ -2140,6 +2153,7 @@ export function mountBeakerCrossRig(container, initialState = {}) {
   }
 
   render();
+  lifecycle.start();
   return {
     element: host,
     render,

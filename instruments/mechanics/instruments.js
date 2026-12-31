@@ -664,7 +664,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
 
     const cx = 204, cy = 210, r = 56;
     // graduation ticks
-    ctx.strokeStyle = getCssVar("--text-secondary", "#cbd5e1");
+    ctx.strokeStyle = getCssVar("--text-secondary", "");
     ctx.lineWidth = 1;
     for (let i = 0; i < 60; i += 1) {
       const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
@@ -1199,15 +1199,15 @@ export const mountArchimedesRig = makeMount(
       const cx = 480, cy = 200;
       ctx.save();
       ctx.globalAlpha = 0.22;
-      ctx.fillStyle = getCssVar("--accent-primary", "#38bdf8");
+      ctx.fillStyle = getCssVar("--accent-primary", "");
       ctx.fillRect(cx - 116, cy, 232, 96);
       ctx.restore();
       ctx.save();
       ctx.globalAlpha = 0.5;
-      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "#94a3b8");
+      ctx.strokeStyle = getCssVar("--inst-glass-stroke", "");
       ctx.strokeRect(cx - 116, cy, 232, 96);
       ctx.restore();
-      ctx.fillStyle = getCssVar("--inst-brass", "#d4a34a");
+      ctx.fillStyle = getCssVar("--inst-brass", "");
       ctx.beginPath();
       ctx.arc(cx, cy + 40, 14, 0, Math.PI * 2);
       ctx.fill();

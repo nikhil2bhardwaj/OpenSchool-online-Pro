@@ -954,12 +954,17 @@ export function computeDiodeCurrentMa(state = {}) {
     return -Number(leakage.toFixed(4));
   }
   const v = clampNumber(source.voltageV, 0, 1.5, 0.7);
-  const kneeEdge = knee * 0.65;
-  if (v < kneeEdge) {
-    return 0.02 + 0.08 * (v / Math.max(kneeEdge, 1e-6));
+  // Smooth Shockley-style silicon knee turning on sharply near 0.65-0.70 V
+  const vt = Math.max(0.025, knee * 0.075);
+  const vTurn = knee * 0.94;
+  if (v < vTurn) {
+    const expSub = Math.exp((v - vTurn) / vt);
+    return clamp(0.01 + 0.45 * expSub, 0.01, 0.6);
   }
-  const excess = v - kneeEdge;
-  return clamp(0.1 + (excess / resistance) * 1000, 0.1, 50);
+  const excess = v - vTurn;
+  const expBoost = 0.45 * (1 - Math.exp(-excess / vt));
+  const seriesMa = (excess / resistance) * 1000;
+  return clamp(0.46 + expBoost + seriesMa * 1.4, 0.46, 50);
 }
 
 export function mountDiodeTestRig(container, initialState = {}) {
