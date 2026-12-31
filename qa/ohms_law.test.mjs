@@ -638,6 +638,99 @@ test("view: active fault shows the badge below the base and clears on resetFault
   view.destroy();
 });
 
+// ---- Round 2 (S4-01): collision-free dial, loupe, rheostat readout and L4 lead ----
+test("view: buildDial unit sits strictly below pivot + tail, range label below unit", async () => {
+  const { container, view } = await mountFresh();
+  const board = findBench(container);
+  const texts = Array.from(board.querySelectorAll("text"));
+  // A_DIAL.cy === V_DIAL.cy === 128; needle tail is 7 px, pivot cap is 5.2 px radius.
+  for (const [unit, range] of [["A", "0 – 2 A"], ["V", "0 – 10 V"]]) {
+    const unitEl = texts.find((t) => t.textContent === unit);
+    const rangeEl = texts.find((t) => t.textContent === range);
+    assert.ok(unitEl, `dial unit "${unit}" missing`);
+    assert.ok(rangeEl, `dial range label "${range}" missing`);
+    const unitY = Number(unitEl.getAttribute("y"));
+    const rangeY = Number(rangeEl.getAttribute("y"));
+    const cy = 128;
+    assert.ok(unitY > cy + 12, `unit "${unit}" y=${unitY} must sit strictly below pivot + tail (y > ${cy + 12})`);
+    assert.ok(rangeY > unitY, `range label y=${rangeY} must sit below unit y=${unitY}`);
+  }
+  view.destroy();
+});
+
+test("view: loupe hairline stays inside the tick band, clear of label, readout and '1'", async () => {
+  const { container, view } = await mountFresh();
+  const loupe = findLoupe(container);
+  const hairline = Array.from(loupe.querySelectorAll("line")).find((l) =>
+    l.getAttribute("x1") === l.getAttribute("x2") &&
+    String(l.getAttribute("stroke") || "").includes("accent-fault")
+  );
+  assert.ok(hairline, "fixed vertical red hairline missing in the loupe");
+  const hy1 = Number(hairline.getAttribute("y1"));
+  const hy2 = Number(hairline.getAttribute("y2"));
+  const texts = Array.from(loupe.querySelectorAll("text"));
+  const label = texts.find((t) => t.textContent === "×3 AMMETER");
+  const one = texts.find((t) => t.textContent === "1");
+  const readout = texts.find((t) => /^\d+\.\d{2} A$/.test(t.textContent));
+  assert.ok(label && one && readout, "loupe label / '1' numeral / readout missing");
+  const labelY = Number(label.getAttribute("y"));
+  const oneY = Number(one.getAttribute("y"));
+  const readoutY = Number(readout.getAttribute("y"));
+  assert.ok(hy1 > labelY, `hairline top y=${hy1} must sit below "×3 AMMETER" (y=${labelY})`);
+  assert.ok(hy2 < oneY, `hairline bottom y=${hy2} must clear the "1" numeral (y=${oneY}) — no slicing`);
+  assert.ok(hy2 < readoutY, `hairline bottom y=${hy2} must stop clear above loupeReadout (y=${readoutY})`);
+  view.destroy();
+});
+
+test("view: rheostat readout sits above the tube, clear of the L5 return lead", async () => {
+  const { container, view } = await mountFresh();
+  const board = findBench(container);
+  const value = Array.from(board.querySelectorAll("text")).find((t) => t.textContent === "10.0 Ω");
+  assert.ok(value, "rheostat value readout missing");
+  const y = Number(value.getAttribute("y"));
+  assert.ok(y < 420, `rheostat readout y=${y} must sit clear of the L5 blue return lead (y < 420)`);
+  assert.ok(y < 328, `rheostat readout y=${y} must clear the rheostat tube top (y = 328)`);
+  view.destroy();
+});
+
+test("view: L4 lead arches clearly above the R₁ bobbin and drops to the right terminal", async () => {
+  const { container, view } = await mountFresh();
+  const board = findBench(container);
+  const l4 = Array.from(board.querySelectorAll("path")).find((p) =>
+    String(p.getAttribute("d") || "").startsWith("M 489 340")
+  );
+  assert.ok(l4, "L4 lead path missing");
+  const d = l4.getAttribute("d");
+  const nums = String(d).match(/-?\d+(?:\.\d+)?/g).map(Number);
+  assert.equal(nums.length, 8, `expected a single M + cubic Bézier, got: ${d}`);
+  const [x0, y0, c1x, c1y, c2x, c2y, x1, y1] = nums;
+  const ctrlMinY = Math.min(c1y, c2y);
+  assert.ok(ctrlMinY < 310, `L4 control points must arch above the R₁ bobbin (min control y = ${ctrlMinY}, need < 310)`);
+  assert.ok(x0 < 576 && y0 > 330, "L4 must start at the plug-key terminal left of the bobbin");
+  assert.ok(Math.abs(x1 - 774.5) < 0.01, `L4 must terminate at the right + terminal x ≈ 774.5, got ${x1}`);
+  // Sample the cubic: across the bobbin body x-span (576..742) the wire must stay above the bobbin top (y = 330).
+  let maxY = -Infinity;
+  for (let i = 0; i <= 100; i += 1) {
+    const t = i / 100;
+    const mt = 1 - t;
+    const x = mt ** 3 * x0 + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t ** 3 * x1;
+    const y = mt ** 3 * y0 + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t ** 3 * y1;
+    if (x >= 576 && x <= 742) maxY = Math.max(maxY, y);
+  }
+  assert.ok(maxY < 330, `L4 must clear the R₁ bobbin body across x ∈ [576, 742]; deepest point y = ${maxY}`);
+  view.destroy();
+});
+
+test("view: R₁ label sits clear below the bobbin, beneath the L4 arch", async () => {
+  const { container, view } = await mountFresh();
+  const board = findBench(container);
+  const r1 = Array.from(board.querySelectorAll("text")).find((t) => /^R₁ = /.test(t.textContent));
+  assert.ok(r1, "R₁ label missing");
+  const y = Number(r1.getAttribute("y"));
+  assert.ok(y > 364 && y < 396, `R₁ label y=${y} must sit in the gap between R₁ (bottom 364) and R₂ (top 396)`);
+  view.destroy();
+});
+
 test("view: companions mirror the sim state", async () => {
   const { container, api, state, view } = await mountFresh();
   const bag = () => collectText(container).join("|");

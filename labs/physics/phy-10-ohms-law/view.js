@@ -305,7 +305,7 @@ function needlePoints(cx, cy, length, angleDeg) {
   const rad = (angleDeg * Math.PI) / 180;
   return {
     tip: { x: cx + Math.cos(rad) * length, y: cy + Math.sin(rad) * length },
-    tail: { x: cx - Math.cos(rad) * 12, y: cy - Math.sin(rad) * 12 }
+    tail: { x: cx - Math.cos(rad) * 7, y: cy - Math.sin(rad) * 7 }
   };
 }
 
@@ -320,8 +320,8 @@ function l3PathD() {
   return "M 346 120 C 380 118, 386 230, 386 300 C 388 322, 391 332, 396 338.5";
 }
 function l4PathD(modeIdx) {
-  if (modeIdx === 2) return "M 489 340 C 570 336, 665 348, 774.5 379";
-  return "M 489 340 C 560 332, 650 330, 720 334 C 748 337, 764 341, 774.5 345";
+  if (modeIdx === 2) return "M 489 340 C 555 250, 720 252, 774.5 379";
+  return "M 489 340 C 550 275, 680 262, 774.5 345";
 }
 function l5PathD(modeIdx) {
   if (modeIdx === 1) return "M 776 413 C 690 450, 380 458, 160 452 C 40 448, 0 330, 2 185 C 12 110, 55 72, 157 46";
@@ -651,8 +651,8 @@ export function mount(container, api) {
     });
     // unit letter + range note under the pivot
     groupEl.append(
-      nsText(unit, { x: cx, y: cy + 16, fill: "var(--inst-ink)", "font-size": "17", "font-weight": "700", "text-anchor": "middle" }),
-      nsText(rangeLabel, { x: cx, y: cy + 29, fill: "var(--inst-ink)", "font-size": "7.5", "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.85 })
+      nsText(unit, { x: cx, y: cy + 25, fill: "var(--inst-ink)", "font-size": "13", "font-weight": "700", "text-anchor": "middle" }),
+      nsText(rangeLabel, { x: cx, y: cy + 37, fill: "var(--inst-ink)", "font-size": "8", "font-family": "var(--font-mono)", "text-anchor": "middle", opacity: 0.85 })
     );
     // pins
     groupEl.append(
@@ -662,7 +662,7 @@ export function mount(container, api) {
     // needle (updated in render)
     const pivotY = cy;
     const needle = nsEl("line", { x1: cx, y1: pivotY, x2: cx, y2: cy - (r - 12), stroke: "var(--accent-fault)", "stroke-width": 2.6, "stroke-linecap": "round" });
-    const tail = nsEl("line", { x1: cx, y1: pivotY, x2: cx, y2: cy + 12, stroke: "var(--accent-fault)", "stroke-width": 2.2, "stroke-linecap": "round", opacity: 0.8 });
+    const tail = nsEl("line", { x1: cx, y1: pivotY, x2: cx, y2: cy + 7, stroke: "var(--accent-fault)", "stroke-width": 2.2, "stroke-linecap": "round", opacity: 0.8 });
     groupEl.append(needle, tail, nsEl("circle", { cx, cy: pivotY, r: 5.2, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.4 }));
     boardSvg.append(groupEl);
     return { needle, tail, cx, cy };
@@ -714,7 +714,7 @@ export function mount(container, api) {
     nsEl("circle", { cx: 334, cy: 349, r: 6.5, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1.4, opacity: 0.55 }),
     nsText("SLIDING RHEOSTAT · RH", { x: 181, y: 314, fill: "var(--text-secondary)", "font-size": "11", "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": "1.1" })
   );
-  const rheoValueText = nsText("10.0 Ω", { x: 181, y: 442, fill: "var(--accent-primary)", "font-size": "14", "font-weight": "700", "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const rheoValueText = nsText("10.0 Ω", { x: 181, y: 296, fill: "var(--accent-primary)", "font-size": "14", "font-weight": "700", "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(rheoValueText);
 
   // wiper handle — the drag/keyboard target ([data-interactive-handle])
@@ -773,7 +773,7 @@ export function mount(container, api) {
     nsEl("circle", { cx: 576, cy: R2_BOBBIN.cy, r: 6.5, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1.4 }),
     nsEl("circle", { cx: 776, cy: R2_BOBBIN.cy, r: 6.5, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1.4 })
   );
-  const r1Label = nsText("R₁ = 10.0 Ω", { x: 676, y: 322, fill: "var(--text-secondary)", "font-size": "12.5", "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const r1Label = nsText("R₁ = 10.0 Ω", { x: 676, y: 383, fill: "var(--text-secondary)", "font-size": "12.5", "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const r2Label = nsText("R₂ = 15.0 Ω", { x: 676, y: 451, fill: "var(--text-secondary)", "font-size": "12.5", "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(r1Label, r2Label);
   boardSvg.append(
@@ -826,10 +826,10 @@ export function mount(container, api) {
   // fixed vertical hairline + pivot cap + readouts
   loupeG.append(
     nsEl("circle", { cx: arcCx, cy: arcCy, r: 7.5, fill: "var(--inst-brass)", stroke: "var(--inst-bezel)", "stroke-width": 1.6 }),
-    nsEl("line", { x1: LOUPE.cx, y1: LOUPE.cy - LOUPE.inner + 6, x2: LOUPE.cx, y2: 148, stroke: "var(--accent-fault)", "stroke-width": 1.3 }),
-    nsText("×3 AMMETER", { x: LOUPE.cx, y: LOUPE.cy - 30, fill: "var(--inst-ink)", "font-size": "8.5", "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": "1.3", opacity: 0.8 })
+    nsEl("line", { x1: LOUPE.cx, y1: 116, x2: LOUPE.cx, y2: 134, stroke: "var(--accent-fault)", "stroke-width": 1.3 }),
+    nsText("×3 AMMETER", { x: LOUPE.cx, y: LOUPE.cy - 46, fill: "var(--inst-ink)", "font-size": "9", "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": "1.3", opacity: 0.8 })
   );
-  const loupeReadout = nsText("0.00 A", { x: LOUPE.cx, y: LOUPE.cy + 44, fill: "var(--inst-ink)", "font-size": "17", "font-weight": "700", "font-family": "var(--font-mono)", "text-anchor": "middle" });
+  const loupeReadout = nsText("0.00 A", { x: LOUPE.cx, y: LOUPE.cy + 58, fill: "var(--inst-ink)", "font-size": "16", "font-weight": "700", "font-family": "var(--font-mono)", "text-anchor": "middle" });
   loupeG.append(loupeReadout);
   boardSvg.append(loupeG);
 
