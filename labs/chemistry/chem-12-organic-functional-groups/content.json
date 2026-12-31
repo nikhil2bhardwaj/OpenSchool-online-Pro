@@ -1,0 +1,139 @@
+{
+  "lab_id": "chem-12-organic-functional-groups",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Organic Chemistry Practicals",
+    "section": "Tests for functional groups present in organic compounds (CBSE Class 12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Six diagnostic reagents separate alkenes, alcohols, phenols, aldehydes, carboxylic acids, and amines by crisp colour, gas, or silver-mirror transitions.",
+    "core_intuition": "Each organic functional group undergoes a characteristic wet chemical reaction: Br₂/KMnO₄ decolourises with unsaturation, CAN turns red with −OH, neutral FeCl₃ yields a violet complex with phenols, Tollens reagent deposits a metallic silver mirror with −CHO inside a 70 °C water bath, NaHCO₃ evolves brisk CO₂ with −COOH, and diazotisation–coupling forms an orange-red azo dye with aromatic −NH₂. Strict safety rules prohibit direct flames on Tollens reagent or wet tubes with metallic sodium.",
+    "equation_ids": [
+      "fg_tests"
+    ],
+    "sign_convention_note": "Controlled heating for Tollens/Fehling tests uses a 70 °C water bath; never direct flame exposure.",
+    "key_takeaways": [
+      "Neutral FeCl₃ gives violet with phenols; CAN gives red with aliphatic alcohols.",
+      "Always warm Tollens reagent inside a 70 °C water bath — never directly over a bare Bunsen flame.",
+      "Never place metallic sodium inside a wet test tube; water reacts violently releasing H₂ gas.",
+      "Brisk CO₂ effervescence with aqueous NaHCO₃ uniquely flags carboxylic acids (−COOH)."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Test tube rack",
+      "role": "Holds clean, dry borosilicate tubes for parallel group tests",
+      "range_or_spec": "6 tubes (15 × 150 mm), dried completely before sodium tests"
+    },
+    {
+      "name": "Bunsen burner & water bath",
+      "role": "Heats the 70 °C water bath safely for Tollens and Fehling tests",
+      "range_or_spec": "Regulated water bath maintained near 70 °C"
+    },
+    {
+      "name": "Dropper bottles (group reagents)",
+      "role": "Dispenses Br₂/KMnO₄, CAN, neutral FeCl₃, Tollens, NaHCO₃, and azo reagents",
+      "range_or_spec": "Amber stopper bottles with dedicated clean droppers"
+    }
+  ],
+  "procedure_steps": [
+    "Transfer 1 mL of the unknown organic compound into a clean test tube and observe odour and solubility.",
+    "Add the diagnostic group reagent (Br₂/KMnO₄, CAN, neutral FeCl₃, Tollens, NaHCO₃, or azo-dye reagent).",
+    "Use a 70 °C water bath whenever heating is required (never heat Tollens directly over a bare flame).",
+    "Record reaction temperature, observed indicator wavelength, and test clarity across at least three samples."
+  ],
+  "precautions": [
+    "Always heat Tollens reagent gently in a 70 °C water bath and discard leftover reagent promptly.",
+    "Ensure the test tube is completely dry before any sodium-metal test for −OH.",
+    "Use strictly neutral FeCl₃ solution for the phenol test so free acid does not suppress the violet complex."
+  ],
+  "sources_of_error": [
+    "Direct flame heating causes bumping and ruins silver-mirror deposition along the glass wall.",
+    "Trace moisture gives violent false effervescence with sodium metal, while acidic FeCl₃ suppresses phenol colour."
+  ],
+  "worked_example": {
+    "given": {
+      "sample": "aldehyde (−CHO)",
+      "reagent": "Tollens (ammoniacal AgNO₃)",
+      "water_bath_temp_C": 70
+    },
+    "steps": [
+      "Place the test tube in a controlled hot water bath maintained near 70 °C.",
+      "Avoid direct Bunsen flame heating to prevent bumping or explosive residue.",
+      "Metallic silver deposits cleanly along the inner tube wall, confirming −CHO."
+    ],
+    "final_answer": 70,
+    "unit": "°C"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why must Tollens reagent be heated in a water bath rather than directly over a flame?",
+      "expected_concepts": ["prevents bumping", "avoids silver nitride hazard", "uniform silver mirror"],
+      "model_answer": "Direct heating causes violent bumping and risks forming shock-sensitive silver nitride residue; a 70 °C water bath gives a uniform, safe silver mirror.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "How do you distinguish a phenol from an aliphatic alcohol chemically?",
+      "expected_concepts": ["neutral FeCl₃ violet complex", "CAN reagent red", "functional group distinction"],
+      "model_answer": "Neutral FeCl₃ gives an intense violet complex with phenols, whereas aliphatic alcohols do not give this colour and instead turn red with CAN reagent.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your recorded reaction temperature {{latest.bath_temp_c}} °C, what clarity did the test achieve?",
+      "expected_concepts": ["controlled temperature", "visual clarity", "indicator wavelength"],
+      "model_answer": "Performing the test at {{latest.bath_temp_c}} °C achieved {{latest.confidence_pct}}% visual clarity at indicator wavelength {{latest.color_nm}} nm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean test clarity {{mean.confidence_pct}}% indicate about safe lab technique?",
+      "expected_concepts": ["mean clarity", "safe bath temperature", "clean group confirmation"],
+      "model_answer": "A mean clarity of {{mean.confidence_pct}}% at mean temperature {{mean.bath_temp_c}} °C confirms clean, hazard-free functional group testing.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why is a wet test tube hazardous when adding metallic sodium for an alcohol test?",
+      "expected_concepts": ["violent reaction with water", "H₂ gas evolution", "ignition and NaOH splatter"],
+      "model_answer": "Sodium reacts violently with water to evolve hydrogen gas and heat, risking ignition and caustic NaOH splatter.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What gas causes brisk effervescence when carboxylic acid reacts with aqueous NaHCO₃?",
+      "expected_concepts": ["carbon dioxide CO₂", "brisk effervescence", "limewater test"],
+      "model_answer": "Carbon dioxide (CO₂) evolves briskly and turns limewater milky.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Heating Tollens reagent directly over a blue flame speeds up the silver mirror.",
+      "correction": "Direct heating creates bumping hazards and poor mirror coating due to rapid decomposition. Always immerse the tube in a 70 °C water bath.",
+      "quick_check": "What heating method is mandatory for the Tollens silver-mirror test?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Any clean washed test tube is fine for the sodium-metal alcohol test.",
+      "correction": "Water reacts violently with Na, producing false-positive effervescence and fire hazard. Dry the tube completely or use CAN reagent.",
+      "quick_check": "Which reagent safely tests alcohols without sodium-metal explosion risk? (CAN)"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Using acidic FeCl₃ still gives a strong violet colour with phenol.",
+      "correction": "Free acid suppresses formation of the violet phenoxide–iron complex. Always prepare neutral FeCl₃ before testing.",
+      "quick_check": "What pH condition must FeCl₃ satisfy for the phenol test? (Neutral.)"
+    }
+  ]
+}

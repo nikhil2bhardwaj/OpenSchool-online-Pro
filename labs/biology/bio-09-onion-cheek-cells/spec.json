@@ -1,0 +1,212 @@
+{
+  "id": "bio-09-onion-cheek-cells",
+  "title": "Temporary Mounts: Plant (Onion Peel) vs Animal (Human Cheek) Cells",
+  "class": 9,
+  "subject": "biology",
+  "chapter": "The Fundamental Unit of Life",
+  "aim": "To prepare temporary stained mounts of onion epidermal peel (plant) and human cheek epithelium (animal) cells and calculate total compound microscope magnification.",
+  "sign_convention": "Total magnification M_total = M_eyepiece × M_objective; both lenses are positive dimensionless magnifiers. Safranin stains plant cell walls pink-red; methylene blue stains animal nuclei blue.",
+  "instruments": [
+    "CompoundMicroscope",
+    "SlidePrepTray",
+    "DropperBottle"
+  ],
+  "constants": {
+    "eyepiece_x": 10
+  },
+  "parameters": [
+    {
+      "key": "objective_x",
+      "label": "Objective lens power",
+      "unit": "×",
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "default": 10
+    },
+    {
+      "key": "specimen_index",
+      "label": "Specimen (0=Onion Peel, 1=Cheek Cells)",
+      "unit": "idx",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "folded_peel_fault",
+      "label": "Folded epidermal peel (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "wrong_stain_fault",
+      "label": "Wrong stain applied (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "air_bubble_fault",
+      "label": "Air bubble under coverslip (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "total_magnification_x",
+      "label": "Total magnification",
+      "unit": "×",
+      "decimals": 0
+    },
+    {
+      "key": "field_diameter_um",
+      "label": "Field of view Ø",
+      "unit": "µm",
+      "decimals": 0
+    }
+  ],
+  "equations": [
+    {
+      "id": "mag",
+      "label": "Total Magnification",
+      "latex": "M_{\\text{total}} = M_{\\text{eyepiece}} \\times M_{\\text{objective}}",
+      "ascii": "TotalMagnification = Eyepiece * Objective"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "eyepiece_x": 10,
+        "objective_x": 10
+      },
+      "steps": [
+        "Multiply eyepiece magnification (10×) by low-power objective (10×).",
+        "Total magnification = 10 × 10 = 100×."
+      ],
+      "final_answer": 100,
+      "unit": "×"
+    },
+    {
+      "given": {
+        "eyepiece_x": 10,
+        "objective_x": 40
+      },
+      "steps": [
+        "Multiply eyepiece magnification (10×) by high-power objective (40×).",
+        "Total magnification = 10 × 40 = 400× (field diameter narrows by 4× to ~450 µm)."
+      ],
+      "final_answer": 400,
+      "unit": "×"
+    }
+  ],
+  "faults": [
+    {
+      "code": "folded_epidermal_peel",
+      "trigger_description": "A folded or curled onion peel overlaps multiple cell layers, obscuring individual cell walls and nuclei under high power.",
+      "severity": "warning",
+      "diagnostic_hint": "Spread the thin epidermal peel completely flat with a camel-hair brush before lowering the coverslip."
+    },
+    {
+      "code": "wrong_stain_safranin_vs_methylene_blue",
+      "trigger_description": "Using methylene blue on plant cells or safranin on cheek cells gives weak or mismatched nuclear/wall contrast.",
+      "severity": "warning",
+      "diagnostic_hint": "Use safranin for onion peel (plant cell walls) and methylene blue for human cheek cells (animal nuclei)."
+    },
+    {
+      "code": "air_bubble_artifact_coverslip",
+      "trigger_description": "Dropping the coverslip flat traps circular dark-rimmed air bubbles that resemble giant cells.",
+      "severity": "warning",
+      "diagnostic_hint": "Lower the coverslip gently at a 45° angle using a mounting needle to expel air."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "specimen_index",
+        "header": "Specimen",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "objective_x",
+        "header": "Objective",
+        "unit": "×",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "total_magnification_x",
+        "header": "Total Mag",
+        "unit": "×",
+        "derived": true,
+        "decimals": 0
+      },
+      {
+        "key": "field_diameter_um",
+        "header": "Field Ø",
+        "unit": "µm",
+        "derived": true,
+        "decimals": 0
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "objective_x",
+    "y_key": "total_magnification_x",
+    "x_label": "Objective Magnification",
+    "y_label": "Total Magnification",
+    "fit_type": "linear",
+    "slope_meaning": "Slope equals the eyepiece lens magnification (10×)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Cheek Cells\")"
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"40× (400×)\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"air_bubble_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

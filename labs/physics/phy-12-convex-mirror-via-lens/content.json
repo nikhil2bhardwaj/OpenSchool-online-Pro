@@ -1,0 +1,120 @@
+{
+  "lab_id": "phy-12-convex-mirror-via-lens",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Focal Length of a Convex Mirror Using a Convex Lens (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "A convex mirror never makes a real image on its own — pair it with a convex lens so rays hit normal to the glass and bounce straight back onto the pin!",
+    "core_intuition": "Because a convex mirror always diverges light, we use an auxiliary convex lens to form a converging beam aimed at position x_image. Placing the convex mirror between the lens and x_image so the beam meets the mirror normally (along its radii) sends the rays straight back to re-image at the object needle. The distance from the mirror to x_image is its radius of curvature R = x_image − x_mirror, giving f = R/2.",
+    "equation_ids": ["mirror-focal-half-r", "radius-separation"],
+    "sign_convention_note": "Lens centre at x = 0 cm; mirror placed at x_mirror < x_image; R = x_image − x_mirror > 0 and f = R/2 > 0.",
+    "key_takeaways": [
+      "The convex mirror must always sit between the lens and the lens-only image (x_mirror < x_image).",
+      "When the inverted image coincides tip-to-tip with the object needle, incident rays hit the mirror normally.",
+      "Remove the mirror without shifting the lens or object pin to read x_image directly."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Optical bench", "role": "Rigid graduated rail with movable uprights", "range_or_spec": "LC 0.1 cm" },
+    { "name": "Convex lens", "role": "Forms a real converging beam toward x_image", "range_or_spec": "f_L = +15.0 cm" },
+    { "name": "Convex mirror", "role": "Reflects normally incident rays back onto object pin", "range_or_spec": "f = +10.0 cm, R = +20.0 cm" }
+  ],
+  "procedure_steps": [
+    "Mount the convex lens at x = 0 cm and object needle beyond focus (e.g., |u| = 30 cm).",
+    "Locate the sharp inverted lens-only image position x_image on the bench.",
+    "Insert the convex mirror between the lens and x_image (x_mirror < x_image) and adjust until rays retrace tip-to-tip onto the object needle.",
+    "Compute R = x_image − x_mirror and focal length f = R/2 across multiple readings."
+  ],
+  "precautions": [
+    "Do not disturb the lens or object needle when removing the convex mirror to measure x_image.",
+    "Keep x_mirror strictly smaller than x_image so the converging beam meets the mirror before crossing over.",
+    "Eliminate parallax between the object needle and its inverted retraced image."
+  ],
+  "sources_of_error": [
+    "Residual parallax while aligning the inverted retraced image with the object pin.",
+    "Misreading x_mirror or x_image due to optical bench index error.",
+    "Mirror placed too close to or beyond x_image."
+  ],
+  "worked_example": {
+    "given": { "x_mirror_cm": 10.0, "x_image_cm": 30.0 },
+    "steps": [
+      "R = x_image − x_mirror = 30.0 − 10.0 = 20.0 cm.",
+      "f = R / 2 = 20.0 / 2 = +10.0 cm."
+    ],
+    "final_answer": 10.0,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why can't we find the focal length of a convex mirror directly with a single image needle like a concave mirror?",
+      "expected_concepts": ["always forms virtual image", "diverging mirror", "cannot catch on screen"],
+      "model_answer": "A convex mirror always diverges reflected rays for real objects, so it only produces virtual erect diminished images behind the mirror that cannot be located with a real pin or screen.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading with x_mirror = {{latest.x_mirror_cm}} cm and x_image = {{latest.x_image_cm}} cm, verify R = {{latest.radius_cm}} cm and f = {{latest.focal_length_cm}} cm.",
+      "expected_concepts": ["R = x_i - x_m", "f = R/2", "normal incidence"],
+      "model_answer": "Subtracting gives R = {{latest.x_image_cm}} − {{latest.x_mirror_cm}} = {{latest.radius_cm}} cm, so focal length f = R/2 = +{{latest.focal_length_cm}} cm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Across your logged readings, mean focal length is {{result.mean_focal_length_cm}} cm (error {{result.percent_error}}% vs {{result.true_focal_length_cm}} cm). Why must rays meet the mirror normally for self-retracing?",
+      "expected_concepts": ["angle of incidence zero", "aimed at centre of curvature C", "retraces path"],
+      "model_answer": "Rays aimed toward the mirror's centre of curvature C strike the spherical surface perpendicularly (i = 0°), reflect straight back (r = 0°), and confirm f = {{result.mean_focal_length_cm}} cm (true {{result.true_focal_length_cm}} cm).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "At your mean mirror position {{mean.x_mirror_cm}} cm and mean image position {{mean.x_image_cm}} cm, what happens if you move the convex mirror past x_image?",
+      "expected_concepts": ["rays cross and diverge", "cannot hit normally", "no real retraced image"],
+      "model_answer": "Beyond x_image = {{mean.x_image_cm}} cm, the beam has already converged and begun diverging away from the lens, so it cannot strike the mirror normally along its radii.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What is the sign of the focal length of a convex mirror in the New Cartesian convention?",
+      "expected_concepts": ["positive", "focus behind mirror", "f = +R/2"],
+      "model_answer": "A convex mirror has its principal focus behind the reflecting surface along the direction of incident light, so its focal length is positive (f > 0).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "If the convex lens focal length f_L is 15 cm and the convex mirror has R = 20 cm, what is the minimum possible distance between the lens and the object pin?",
+      "expected_concepts": ["must exceed f_L", "real image needed", "x_image > R"],
+      "model_answer": "The lens must form a real image beyond the mirror at distance x_image > R = 20 cm. For x_image = 20 cm, 1/u = 1/20 − 1/15 = −1/60, so |u| must be less than 60 cm and greater than 15 cm.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Forgetting to divide the measured distance (x_image − x_mirror) by 2.",
+      "correction": "The separation between the mirror and the lens-only image equals the radius of curvature R, so f = R / 2.",
+      "quick_check": "R = x_i − x_m, then f = R / 2."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Thinking the convex mirror sits at the focus of the convex lens.",
+      "correction": "The mirror can sit anywhere between the lens and x_image such that the remaining distance to x_image equals R.",
+      "quick_check": "Condition: x_i − x_m = R."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Assigning a negative focal length to a convex mirror.",
+      "correction": "A convex mirror is a diverging mirror whose focus lies behind the pole, so f is positive.",
+      "quick_check": "Convex mirror: f > 0. Concave mirror: f < 0."
+    }
+  ]
+}

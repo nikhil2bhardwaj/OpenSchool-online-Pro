@@ -5,6 +5,8 @@ qa/reports/
 tmpout.txt
 *.log
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
 .DS_Store

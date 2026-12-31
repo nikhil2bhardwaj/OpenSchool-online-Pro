@@ -1,0 +1,121 @@
+{
+  "lab_id": "phy-12-single-slit-diffraction",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Wave Optics",
+    "section": "Diffraction at a Single Slit (NCERT Activity & CBSE 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Pinch a laser beam through a razor-thin slit and watch the light spread sideways into a blazing central band flanked by faint secondary peaks — then widen the slit until diffraction vanishes!",
+    "core_intuition": "Every point inside a single slit of width a acts as a coherent Huygens secondary source. At angle θ where a sin θ = nλ, wavelets from the two halves of the slit cancel destructively in pairs, producing dark minima and the Fraunhofer intensity curve I(θ) = I₀ (sin β / β)². Narrowing the slit dramatically widens the central bright maximum W = 2λD / a.",
+    "equation_ids": ["slit-minima", "slit-intensity"],
+    "sign_convention_note": "Transverse fringe position y is measured symmetrically from the central maximum (y = 0) with SI conversions handled internally.",
+    "key_takeaways": [
+      "The central bright maximum is twice as wide as every secondary maximum (W = 2λD / a).",
+      "Secondary peaks drop rapidly in intensity (~4.7%, ~1.6%, ~0.8% of I₀).",
+      "If slit width a becomes too large (a ≫ λ), fringes squeeze together into a plain geometric shadow."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Single-slit diffraction rig", "role": "Produces tunable narrow aperture a", "range_or_spec": "a = 0.05–2.00 mm" },
+    { "name": "Monochromatic light source", "role": "Coherent illumination λ", "range_or_spec": "λ = 400–700 nm" },
+    { "name": "Observation screen", "role": "Displays bright central & secondary fringes", "range_or_spec": "D = 0.50–2.00 m" }
+  ],
+  "procedure_steps": [
+    "Set default He-Ne laser wavelength λ = 633 nm and screen distance D = 1.00 m with narrow slit a = 0.20 mm.",
+    "Observe the glowing central bright maximum on the screen and verify first dark minima at y₁ = ±3.17 mm.",
+    "Vary slit width a across 0.15 mm, 0.20 mm, 0.30 mm, and 0.40 mm and log W = 2y₁ against 1/a.",
+    "Widen the slit beyond 1.20 mm to confirm how diffraction fringes collapse into a geometric shadow."
+  ],
+  "precautions": [
+    "Keep slit width comparable to a few hundred wavelengths (0.10–0.50 mm) so fringes stay cleanly separated.",
+    "Use strictly monochromatic light to avoid overlapping coloured spectra.",
+    "Keep the screen perpendicular to the incident beam axis."
+  ],
+  "sources_of_error": [
+    "Slit too wide (a ≥ 1.20 mm) causing fringes to merge into a geometric shadow.",
+    "Inaccurate reading of faint first dark minimum position y₁.",
+    "Screen distance D mismeasured from source instead of slit plane."
+  ],
+  "worked_example": {
+    "given": { "slit_width_mm": 0.2, "wavelength_nm": 633, "screen_distance_m": 1.0 },
+    "steps": [
+      "a = 2.00 × 10⁻⁴ m, λ = 6.33 × 10⁻⁷ m, D = 1.00 m.",
+      "y₁ = λD/a = 3.17 mm.",
+      "W = 2y₁ = 6.33 mm."
+    ],
+    "final_answer": 6.33,
+    "unit": "mm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is the central bright maximum in single-slit diffraction twice as wide as each secondary maximum?",
+      "expected_concepts": ["two halves symmetric", "first minima at ±lambda/a", "secondary width lambda/a"],
+      "model_answer": "The central maximum spans from θ = −λ/a to +λ/a (total angular width 2λ/a), whereas every secondary maximum lies between consecutive minima separated by only λ/a.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest setting a = {{latest.slit_width_mm}} mm, λ = {{latest.wavelength_nm}} nm, and D = {{latest.screen_distance_m}} m, verify W = {{latest.central_max_width_mm}} mm.",
+      "expected_concepts": ["W = 2 lambda D / a", "inverse proportionality", "first minimum y1"],
+      "model_answer": "Using W = 2λD/a with y₁ = {{latest.first_min_y_mm}} mm gives central maximum width W = {{latest.central_max_width_mm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "From your logged trials, mean central maximum width is {{result.central_max_width_mm}} mm (y₁ = {{result.first_min_y_mm}} mm). What happens to W if red light is replaced by blue light?",
+      "expected_concepts": ["shorter wavelength", "narrower central maximum", "proportional to lambda"],
+      "model_answer": "Because W = 2λD/a is directly proportional to λ, switching from red to blue shrinks the pattern compared to your mean W = {{result.central_max_width_mm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "With your mean slit width {{mean.slit_width_mm}} mm and central band width {{mean.central_max_width_mm}} mm, why does diffraction fade when the slit is widened past 1.20 mm?",
+      "expected_concepts": ["a >> lambda", "sin theta approaches zero", "geometric shadow"],
+      "model_answer": "Relative to mean slit width {{mean.slit_width_mm}} mm (W = {{mean.central_max_width_mm}} mm), widening a makes θ₁ ≈ λ/a vanish so light follows straight-line geometric optics.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What is the approximate intensity of the first secondary maximum compared to the central peak I₀?",
+      "expected_concepts": ["4.7%", "I0 / 22", "sinc squared"],
+      "model_answer": "At β ≈ 3π/2, I₁/I₀ ≈ (2 / 3π)² ≈ 0.045–0.047 (about 4.7% of the central maximum intensity).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "How does single-slit diffraction differ from Young's double-slit interference pattern?",
+      "expected_concepts": ["unequal fringe widths", "decreasing peak intensities", "envelope"],
+      "model_answer": "Double-slit interference produces equally spaced fringes of nearly equal intensity, while single-slit diffraction produces a double-wide central band and rapidly dimming secondary maxima.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Confusing the dark-minimum formula a sin θ = nλ with constructive bright fringes.",
+      "correction": "In single-slit diffraction, a sin θ = nλ (n = 1, 2, 3...) gives DARK minima, opposite to Young's double-slit interference.",
+      "quick_check": "First dark minimum is at y₁ = λD/a."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming central maximum width W equals fringe width λD/a.",
+      "correction": "The central bright maximum lies between −λD/a and +λD/a, so its width is TWICE that: W = 2λD/a.",
+      "quick_check": "W = 2y₁."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Expecting secondary maxima to stay equally bright as order increases.",
+      "correction": "By I = I₀(sin β / β)², peak intensity drops sharply as ~1/β² (100% → 4.7% → 1.6%).",
+      "quick_check": "Secondary peaks fade quickly."
+    }
+  ]
+}

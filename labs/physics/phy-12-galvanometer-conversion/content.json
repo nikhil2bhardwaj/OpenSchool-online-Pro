@@ -1,0 +1,136 @@
+{
+  "lab_id": "phy-12-galvanometer-conversion",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Moving Charges and Magnetism",
+    "section": "Conversion of a Galvanometer into an Ammeter and into a Voltmeter (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "One sensitive moving-coil galvanometer becomes either a 0–3 V voltmeter or a 0–0.5 A ammeter simply by choosing a series multiplier or a parallel shunt wire.",
+    "core_intuition": "A galvanometer shows full-scale deflection at a tiny current I_g = 1.0 mA. To read higher voltage V in parallel across a load, insert a large multiplier resistance R_series = (V / I_g) − G in series so that at voltage V only I_g flows through the coil. To read higher current I in series with a load, attach a tiny shunt resistance S_shunt = (I_g · G) / (I − I_g) in parallel across the coil so the excess current (I − I_g) bypasses the delicate winding.",
+    "equation_ids": [
+      "voltmeter-multiplier",
+      "ammeter-shunt",
+      "shunt-wire-length",
+      "converted-reading"
+    ],
+    "sign_convention_note": "All internal math uses SI units (Ω, V, A, m). Voltmeter uses series multiplier R_series; ammeter uses parallel constantan wire shunt S_shunt of length L = S_shunt · A / ρ.",
+    "key_takeaways": [
+      "Voltmeter conversion adds high resistance in series: R_series = (V / I_g) − G.",
+      "Ammeter conversion adds low shunt resistance in parallel: S_shunt = (I_g · G) / (I − I_g).",
+      "Always verify the converted scale against a standard voltmeter or ammeter using a linear calibration plot.",
+      "Never connect an un-multiplied galvanometer directly across a voltage source — overcurrent pegs and burns out the coil."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Moving-coil galvanometer", "role": "Base instrument to be converted (G = 100 Ω, I_g = 1.0 mA)", "range_or_spec": "0–30 div, centre zero" },
+    { "name": "Resistance box (R_series)", "role": "Supplies high multiplier resistance for voltmeter conversion", "range_or_spec": "0–10 000 Ω, 50 Ω step" },
+    { "name": "Constantan shunt wire", "role": "Provides low parallel resistance S_shunt for ammeter conversion", "range_or_spec": "d = 0.40 mm, ρ = 4.9 × 10⁻⁷ Ω·m" },
+    { "name": "Standard voltmeter & ammeter", "role": "Reference instruments to verify converted calibration", "range_or_spec": "0–10 V DC, 0–2 A DC" },
+    { "name": "Sliding rheostat", "role": "Varies test voltage smoothly across the verification circuit", "range_or_spec": "0.2–5.0 V output" },
+    { "name": "Battery eliminator & leads", "role": "DC supply and colour-coded connecting leads", "range_or_spec": "Regulated DC supply" }
+  ],
+  "procedure_steps": [
+    "In Voltmeter mode, calculate R_series = (V / I_g) − G for your chosen range (2900 Ω for 3.0 V) and set the series resistance box.",
+    "Slide the rheostat wiper to vary test voltage V_test, record standard voltmeter reading alongside converted reading (θ / 30) × V_range, and log at least two points.",
+    "Switch to Ammeter mode, calculate S_shunt = (I_g · G) / (I − I_g) and required constantan wire length L = S_shunt · A / ρ (5.14 cm for 0.50 A).",
+    "Trim the shunt length to L, sweep the rheostat, compare converted reading against the standard ammeter, and inspect the 1:1 calibration line."
+  ],
+  "precautions": [
+    "Always verify R_series is connected in series before closing the voltmeter test circuit to prevent coil burnout.",
+    "Connect the converted voltmeter in parallel and the converted ammeter in series with the load.",
+    "Measure shunt wire length strictly between the inner edges of the two brass binding posts.",
+    "Keep the sliding rheostat contact steady while logging paired standard and converted readings."
+  ],
+  "sources_of_error": [
+    "Parallax or end-offset error when cutting and clamping the short constantan shunt wire.",
+    "Small deviations in wire diameter d strongly shift cross-section A ∝ d² and shunt resistance S.",
+    "Series contact resistance at brass lugs adds noticeably to tiny shunt resistances (~0.2 Ω).",
+    "Zero error or slight friction in the galvanometer jewel bearing."
+  ],
+  "worked_example": {
+    "given": {
+      "G_ohm": 100,
+      "I_g_mA": 1.0,
+      "V_range_V": 3.0,
+      "I_range_A": 0.5
+    },
+    "steps": [
+      "Voltmeter multiplier: R_series = (3.0 / 0.001) − 100 = 2900 Ω.",
+      "Ammeter shunt: S_shunt = (0.001 × 100) / (0.50 − 0.001) = 0.2004 Ω."
+    ],
+    "final_answer": 2900,
+    "unit": "Ω"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "How is a moving-coil galvanometer converted into a voltmeter of range V?",
+      "expected_concepts": ["high resistance in series", "R = (V/I_g) - G", "parallel across load"],
+      "model_answer": "By connecting a high multiplier resistor R_series = (V / I_g) − G in series with the galvanometer coil, the combination can withstand full voltage V while limiting coil current to I_g.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "In your latest {{latest.mode_label}} trial with standard reading {{latest.std_reading}} and galvanometer deflection {{latest.theta_div}} div, how does the converted reading {{latest.conv_reading}} compare (error {{latest.error_pct}}%)?",
+      "expected_concepts": ["calibration", "theta/theta_max * range", "agreement with standard meter"],
+      "model_answer": "For {{latest.mode_label}} mode, θ = {{latest.theta_div}} div yields a converted reading of {{latest.conv_reading}} against standard {{latest.std_reading}}, an error of {{latest.error_pct}}% using element R/S = {{latest.R_or_S_ohm}} Ω.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Why does an ideal voltmeter have infinite resistance while an ideal ammeter has zero resistance?",
+      "expected_concepts": ["minimal circuit disturbance", "zero current drawn", "zero voltage drop"],
+      "model_answer": "A voltmeter sits in parallel so infinite resistance draws zero current and avoids altering the node voltage. An ammeter sits in series so zero resistance introduces zero voltage drop and preserves the circuit current.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged trials the required voltmeter multiplier is {{result.R_series_req_ohm}} Ω and required ammeter shunt is {{result.S_shunt_req_ohm}} Ω ({{result.L_shunt_req_cm}} cm wire), with mean verification error {{result.mean_abs_error_pct}}%. Explain why S is connected in parallel.",
+      "expected_concepts": ["parallel shunt", "excess current bypass", "low resistance"],
+      "model_answer": "With R_series = {{result.R_series_req_ohm}} Ω for the voltmeter and S = {{result.S_shunt_req_ohm}} Ω ({{result.L_shunt_req_cm}} cm) for the ammeter, your mean error is {{result.mean_abs_error_pct}}%. The shunt sits in parallel across G so excess current (I − I_g) safely bypasses the coil.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Using your mean standard reading {{mean.std_reading}} and mean converted reading {{mean.conv_reading}} (mean error {{mean.error_pct}}%), what should the slope of the calibration graph equal?",
+      "expected_concepts": ["slope = 1", "linear calibration", "zero intercept"],
+      "model_answer": "Plotting converted reading against standard reading should give a straight line through the origin with slope 1.00. Agreement between mean standard {{mean.std_reading}} and mean converted {{mean.conv_reading}} ({{mean.error_pct}}% error) verifies accurate conversion.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "What happens if a galvanometer without a series multiplier is connected directly across a 3 V battery?",
+      "expected_concepts": ["overcurrent", "I = V/G = 30 mA", "coil burnout"],
+      "model_answer": "Without R_series, the current jumps to I = 3.0 / 100 = 30 mA — thirty times its 1.0 mA full-scale rating — slamming the needle against the stop and risking thermal damage to the coil.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Connecting the high resistance R_series in parallel instead of in series to build a voltmeter.",
+      "correction": "A voltmeter requires high total resistance so R_series must be in series with G: R_total = R_series + G.",
+      "quick_check": "Series increases resistance (voltmeter); parallel lowers resistance (ammeter)."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Using S = (I_g · G) / I instead of S = (I_g · G) / (I − I_g).",
+      "correction": "Only the excess current (I − I_g) flows through the shunt branch, so the exact denominator is (I − I_g).",
+      "quick_check": "At full scale, I_g · G = (I − I_g) · S."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Thinking shunt wire length scales linearly with diameter instead of area d².",
+      "correction": "Since L = S · A / ρ and A = π d² / 4, doubling the wire diameter requires 4× the wire length for the same shunt resistance.",
+      "quick_check": "L ∝ d²."
+    }
+  ]
+}

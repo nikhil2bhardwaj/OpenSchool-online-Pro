@@ -1,0 +1,121 @@
+{
+  "lab_id": "phy-12-travelling-microscope-ri",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Refractive Index of a Glass Slab Using a Travelling Microscope (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Slide a travelling microscope vertically across three sharp focus planes — paper cross-mark, raised mark through glass, and lycopodium powder on top — to uncover the hidden refractive index of crown glass!",
+    "core_intuition": "Refraction at the upper face of a rectangular glass slab makes an ink mark on paper appear raised by the normal shift Δ = R2 − R1. Measuring the real thickness (R3 − R1) and the apparent depth (R3 − R2) directly on a precision Vernier scale yields μ = (R3 − R1) / (R3 − R2) without needing any angles.",
+    "equation_ids": ["real-apparent-mu", "normal-shift"],
+    "sign_convention_note": "Vertical scale readings R1, R2, and R3 increase upward with R1 < R2 < R3; always approach each focus plane in one consistent direction.",
+    "key_takeaways": [
+      "Real depth equals R3 − R1 (top powder reading minus bare paper mark reading).",
+      "Apparent depth equals R3 − R2 (top powder reading minus mark viewed through slab).",
+      "Eliminating gear backlash by turning the fine-focus knob consistently upward prevents biased R2 values."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Travelling microscope", "role": "Measures vertical positions R1, R2, R3 sharply", "range_or_spec": "LC 0.001 cm" },
+    { "name": "Rectangular glass slab", "role": "Produces apparent upward shift of cross-mark", "range_or_spec": "t = 3–9 cm, μ = 1.50" },
+    { "name": "White paper & lycopodium powder", "role": "Defines lower mark R1 and upper surface R3", "range_or_spec": "Fine dry grains" }
+  ],
+  "procedure_steps": [
+    "Focus the travelling microscope sharply on the black ink cross-mark drawn on paper and record R1.",
+    "Place the rectangular glass slab gently over the cross-mark without disturbing the paper or base.",
+    "Raise the microscope tube until the cross-mark seen through the glass is sharp again and record R2.",
+    "Sprinkle a pinch of lycopodium powder on top of the slab, focus on the grains to record R3, and compute μ = (R3 − R1)/(R3 − R2)."
+  ],
+  "precautions": [
+    "Turn the rack-and-pinion fine-focus screw in one consistent upward direction to avoid backlash error.",
+    "Keep the microscope levelling base steady so R1 remains valid after placing the slab.",
+    "Verify R1 < R2 < R3 before substituting into μ = (R3 − R1)/(R3 − R2)."
+  ],
+  "sources_of_error": [
+    "Gear backlash error when approaching R2 downward instead of upward.",
+    "Swapping R2 and R3 in the denominator, producing negative apparent depth.",
+    "Parallax between cross-hairs and image inside the eyepiece."
+  ],
+  "worked_example": {
+    "given": { "R1_cm": 2.0, "R2_cm": 4.0, "R3_cm": 8.0 },
+    "steps": [
+      "Real depth = R3 − R1 = 8.00 − 2.00 = 6.00 cm.",
+      "Apparent depth = R3 − R2 = 8.00 − 4.00 = 4.00 cm.",
+      "μ = 6.00 / 4.00 = 1.500."
+    ],
+    "final_answer": 1.5,
+    "unit": "dimensionless"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is lycopodium powder sprinkled on top of the glass slab to take reading R3?",
+      "expected_concepts": ["locate upper surface", "transparent glass", "sharp focus"],
+      "model_answer": "Clean glass is transparent and nearly invisible under magnification, so fine lycopodium grains give a crisp target to focus accurately on the top face for R3.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest readings R1 = {{latest.r1_cm}} cm, R2 = {{latest.r2_cm}} cm, and R3 = {{latest.r3_cm}} cm, calculate the real depth, apparent depth, and μ.",
+      "expected_concepts": ["R3 - R1", "R3 - R2", "ratio"],
+      "model_answer": "Real depth is R3 − R1 = {{latest.real_depth_cm}} cm, apparent depth is R3 − R2 = {{latest.apparent_depth_cm}} cm, giving μ = {{latest.measured_mu}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "From your logged trials, mean refractive index is {{result.measured_mu}} ({{result.percent_error}}% error). How does normal shift change if you use a thicker slab?",
+      "expected_concepts": ["proportional to thickness", "shift = t(1 - 1/mu)", "mu constant"],
+      "model_answer": "Normal shift Δ = t(1 − 1/μ) increases proportionally with slab thickness while μ stays near {{result.measured_mu}} ({{result.percent_error}}% error).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Given your mean real depth {{mean.real_depth_cm}} cm and mean apparent depth {{mean.apparent_depth_cm}} cm, what happens if R2 is shifted upward by backlash?",
+      "expected_concepts": ["smaller apparent depth", "higher measured mu", "consistent direction"],
+      "model_answer": "Across mean real depth {{mean.real_depth_cm}} cm and apparent depth {{mean.apparent_depth_cm}} cm, backlash that raises R2 shrinks R3 − R2 and falsely overestimates μ.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Which reading is always largest among R1, R2, and R3 on an upward-reading vertical scale?",
+      "expected_concepts": ["R3 largest", "R1 < R2 < R3", "top surface"],
+      "model_answer": "R3 is always the largest because the top surface of the slab lies highest, followed by the apparently raised mark R2, and finally the bare paper mark R1.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does viewing at near-normal incidence matter in the formula μ = real depth / apparent depth?",
+      "expected_concepts": ["paraxial rays", "tan equals sin", "small angle"],
+      "model_answer": "The simple ratio μ = (R3 − R1)/(R3 − R2) uses the small-angle approximation sin i / sin r ≈ tan i / tan r, which holds strictly for near-normal rays entering the microscope objective.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Dividing (R3 − R1) by normal shift (R2 − R1) instead of apparent depth (R3 − R2).",
+      "correction": "Refractive index is real depth divided by apparent depth: μ = (R3 − R1) / (R3 − R2).",
+      "quick_check": "(8 − 2)/(8 − 4) = 6/4 = 1.50, not 6/2 = 3.00."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming normal shift depends only on μ and not on slab thickness t.",
+      "correction": "Shift Δ = t(1 − 1/μ) scales linearly with thickness t; doubling t doubles the upward shift.",
+      "quick_check": "For μ = 1.5, Δ = t/3."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Swapping R2 and R3 or turning the focus screw back and forth when reading.",
+      "correction": "Ensure R1 < R2 < R3 and always finish focusing by moving in one upward direction to remove backlash.",
+      "quick_check": "Backlash raises R2 → artificially high μ."
+    }
+  ]
+}

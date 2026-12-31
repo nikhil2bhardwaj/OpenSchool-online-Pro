@@ -652,7 +652,16 @@ export function mountCompoundMicroscope(container, initialState = {}) {
   // (wired after render creates svg? we'll wire in render via delegation not needed; handle in svg is visual only)
   // Actually wire keyboard via document? no.
 
+  let svgHandleCleanups = [];
+  const clearSvgHandleCleanups = () => {
+    while (svgHandleCleanups.length) {
+      const [target, type, fn] = svgHandleCleanups.pop();
+      try { target.removeEventListener(type, fn); } catch (_) {}
+    }
+  };
+
   function render(patch = {}) {
+    clearSvgHandleCleanups();
     state = { ...state, ...patch };
     const reading = calculateMicroscopeReading(state);
     state = { ...state, ...reading };
@@ -688,11 +697,15 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     positionCanvas();
     const svgHandle = svg.querySelector("[data-interactive-handle]");
     if (svgHandle) {
-      svgHandle.addEventListener("pointerdown", onPointerDown);
-      svgHandle.addEventListener("pointermove", onPointerMove);
-      svgHandle.addEventListener("pointerup", onPointerUp);
-      svgHandle.addEventListener("pointercancel", onPointerUp);
-      svgHandle.addEventListener("keydown", keyHandler);
+      const bindHandle = (type, fn) => {
+        svgHandle.addEventListener(type, fn);
+        svgHandleCleanups.push([svgHandle, type, fn]);
+      };
+      bindHandle("pointerdown", onPointerDown);
+      bindHandle("pointermove", onPointerMove);
+      bindHandle("pointerup", onPointerUp);
+      bindHandle("pointercancel", onPointerUp);
+      bindHandle("keydown", keyHandler);
     }
     needsDraw = true;
     lifecycle.stop();
@@ -712,6 +725,7 @@ export function mountCompoundMicroscope(container, initialState = {}) {
     resize: () => lifecycle.resize(),
     destroy() {
       disposed = true;
+      clearSvgHandleCleanups();
       for (const { target, type, fn, options } of listeners) {
         try { target.removeEventListener(type, fn, options); } catch (_) {}
       }
@@ -736,8 +750,16 @@ export function mountSlidePrepTray(container, initialState = {}) {
   container.append(host);
 
   const stainColors = { acetocarmine: "#a31545", safranin: "#d14b72", methylene: "#356a9a", iodine: "#8b5a2b" };
+  let handleCleanups = [];
+  const clearHandleCleanups = () => {
+    while (handleCleanups.length) {
+      const [target, type, fn] = handleCleanups.pop();
+      try { target.removeEventListener(type, fn); } catch (_) {}
+    }
+  };
 
   function render(patch = {}) {
+    clearHandleCleanups();
     state = { ...state, ...patch };
     state.stain = Object.hasOwn(stainColors, state.stain) ? state.stain : "acetocarmine";
     state.coverslip = state.coverslip !== false;
@@ -775,19 +797,21 @@ export function mountSlidePrepTray(container, initialState = {}) {
 
     // wire toggle
     const toggle = () => render({ coverslip: !state.coverslip });
-    handleRect.addEventListener("click", toggle);
-    handleRect.addEventListener("keydown", (e) => {
+    const onKey = (e) => {
       if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         toggle();
       }
-    });
+    };
+    handleRect.addEventListener("click", toggle);
+    handleRect.addEventListener("keydown", onKey);
+    handleCleanups.push([handleRect, "click", toggle], [handleRect, "keydown", onKey]);
 
     svgHost.replaceChildren(root);
     return state;
   }
   render();
-  return { element: host, render, resize() {}, destroy() { host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
+  return { element: host, render, resize() {}, destroy() { clearHandleCleanups(); host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
 }
 
 export function mountPotatoOsmometer(container, initialState = {}) {
@@ -799,7 +823,16 @@ export function mountPotatoOsmometer(container, initialState = {}) {
   host.append(scope);
   container.append(host);
 
+  let handleCleanups = [];
+  const clearHandleCleanups = () => {
+    while (handleCleanups.length) {
+      const [target, type, fn] = handleCleanups.pop();
+      try { target.removeEventListener(type, fn); } catch (_) {}
+    }
+  };
+
   function render(patch = {}) {
+    clearHandleCleanups();
     state = { ...state, ...patch };
     state.solutionConcentration = clampNumber(state.solutionConcentration, 0, 2, 0);
     state.time = clampNumber(state.time, 0, 100000, 0);
@@ -853,21 +886,21 @@ export function mountPotatoOsmometer(container, initialState = {}) {
       const next = clampNumber(state.time + delta, 0, 120, 0);
       render({ time: next });
     };
-    handleRect.addEventListener("click", () => adjustTime(1));
-    handleRect.addEventListener("keydown", (e) => {
+    const onClick = () => adjustTime(1);
+    const onKey = (e) => {
       const coarse = e.shiftKey ? 10 : 1;
       if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); adjustTime(coarse); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); adjustTime(-coarse); }
-    });
+    };
     // drag
     let dragging = false;
     let startX = 0, startTime = 0;
-    handleRect.addEventListener("pointerdown", (e) => {
+    const onDown = (e) => {
       dragging = true;
       startX = e.clientX;
       startTime = state.time;
       try { handleRect.setPointerCapture(e.pointerId); } catch (_) {}
-    });
+    };
     const onMove = (e) => {
       if (!dragging) return;
       const dx = e.clientX - startX;
@@ -875,15 +908,22 @@ export function mountPotatoOsmometer(container, initialState = {}) {
       render({ time: next });
     };
     const onUp = (e) => { dragging = false; try { handleRect.releasePointerCapture(e.pointerId); } catch (_) {} };
-    handleRect.addEventListener("pointermove", onMove);
-    handleRect.addEventListener("pointerup", onUp);
-    handleRect.addEventListener("pointercancel", onUp);
+    const bindHandle = (type, fn) => {
+      handleRect.addEventListener(type, fn);
+      handleCleanups.push([handleRect, type, fn]);
+    };
+    bindHandle("click", onClick);
+    bindHandle("keydown", onKey);
+    bindHandle("pointerdown", onDown);
+    bindHandle("pointermove", onMove);
+    bindHandle("pointerup", onUp);
+    bindHandle("pointercancel", onUp);
 
     svgHost.replaceChildren(root);
     return state;
   }
   render();
-  return { element: host, render, resize() {}, destroy() { host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
+  return { element: host, render, resize() {}, destroy() { clearHandleCleanups(); host.replaceChildren(); host.remove(); }, getState: () => ({ ...state }) };
 }
 
 // =========================================================================

@@ -1,0 +1,268 @@
+{
+  "id": "phy-12-travelling-microscope-ri",
+  "title": "Refractive Index of a Glass Slab Using a Travelling Microscope",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To determine the refractive index of a rectangular glass slab using a travelling microscope by measuring its real and apparent depth.",
+  "sign_convention": "Vertical scale readings R1 (mark on paper), R2 (mark through glass slab), and R3 (lycopodium powder on top surface) are measured upward in cm with least count 0.001 cm (displayed to 0.01 cm).",
+  "instruments": [
+    "TravellingMicroscope",
+    "GlassSlab"
+  ],
+  "constants": {
+    "base_reading_r1_cm": 2,
+    "true_mu": 1.5,
+    "backlash_offset_cm": 0.25,
+    "vernier_lc_cm": 0.001
+  },
+  "parameters": [
+    {
+      "key": "slab_thickness_cm",
+      "label": "Slab thickness t",
+      "unit": "cm",
+      "min": 3,
+      "max": 9,
+      "step": 0.5,
+      "default": 6
+    },
+    {
+      "key": "microscope_height_cm",
+      "label": "Microscope focus height h",
+      "unit": "cm",
+      "min": 1,
+      "max": 12,
+      "step": 0.1,
+      "default": 4
+    },
+    {
+      "key": "backlash_error",
+      "label": "Rack backlash error (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": false
+    },
+    {
+      "key": "swap_r2_r3",
+      "label": "Swap R2 and R3 (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": false
+    }
+  ],
+  "outputs": [
+    {
+      "key": "r1_cm",
+      "label": "R1 (paper mark)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "r2_cm",
+      "label": "R2 (through slab)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "r3_cm",
+      "label": "R3 (powder top)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "real_depth_cm",
+      "label": "Real depth (R3 - R1)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "apparent_depth_cm",
+      "label": "Apparent depth (R3 - R2)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "normal_shift_cm",
+      "label": "Normal shift (R2 - R1)",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "measured_mu",
+      "label": "Refractive index μ",
+      "unit": "1",
+      "decimals": 3
+    },
+    {
+      "key": "percent_error",
+      "label": "% error vs 1.500",
+      "unit": "%",
+      "decimals": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "real-apparent-mu",
+      "label": "Refractive Index from Real & Apparent Depth",
+      "latex": "\\mu = \\frac{R_3 - R_1}{R_3 - R_2}",
+      "ascii": "mu = (R3 - R1) / (R3 - R2)"
+    },
+    {
+      "id": "normal-shift",
+      "label": "Normal Shift",
+      "latex": "\\Delta = R_2 - R_1 = t\\left(1 - \\frac{1}{\\mu}\\right)",
+      "ascii": "shift = R2 - R1 = t * (1 - 1/mu)"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "R1_cm": 2,
+        "R2_cm": 4,
+        "R3_cm": 8
+      },
+      "steps": [
+        "Real depth = R3 − R1 = 8.00 − 2.00 = 6.00 cm.",
+        "Apparent depth = R3 − R2 = 8.00 − 4.00 = 4.00 cm.",
+        "μ = (R3 − R1) / (R3 − R2) = 6.00 / 4.00 = 1.500."
+      ],
+      "final_answer": 1.5,
+      "unit": "dimensionless"
+    },
+    {
+      "given": {
+        "R1_cm": 1.5,
+        "R2_cm": 3,
+        "R3_cm": 6
+      },
+      "steps": [
+        "Real depth = R3 − R1 = 6.00 − 1.50 = 4.50 cm.",
+        "Apparent depth = R3 − R2 = 6.00 − 3.00 = 3.00 cm.",
+        "μ = 4.50 / 3.00 = 1.500."
+      ],
+      "final_answer": 1.5,
+      "unit": "dimensionless"
+    }
+  ],
+  "faults": [
+    {
+      "code": "focus_backlash_error",
+      "trigger_description": "Approaching R1, R2, or R3 from opposite screw directions introduces rack-and-pinion backlash (+0.25 cm shift on R2), biasing apparent depth and μ.",
+      "severity": "warning",
+      "diagnostic_hint": "Always turn the fine-focus screw in one consistent upward direction to eliminate gear backlash before logging readings."
+    },
+    {
+      "code": "swapped_R2_and_R3",
+      "trigger_description": "R2 (apparent mark through slab) and R3 (powder on top surface) are swapped in the calculation, inverting apparent depth to a negative value.",
+      "severity": "error",
+      "diagnostic_hint": "Verify R1 < R2 < R3: R2 is focused on the raised cross-mark through the slab, while R3 is focused on lycopodium powder on the top face."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "slab_thickness_cm",
+        "header": "t",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r1_cm",
+        "header": "R1",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r2_cm",
+        "header": "R2",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "r3_cm",
+        "header": "R3",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "real_depth_cm",
+        "header": "R3-R1",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "apparent_depth_cm",
+        "header": "R3-R2",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "measured_mu",
+        "header": "μ",
+        "unit": "1",
+        "derived": true,
+        "decimals": 3
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "apparent_depth_cm",
+    "y_key": "real_depth_cm",
+    "x_label": "Apparent depth R3 − R2",
+    "y_label": "Real depth R3 − R1",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = μ (refractive index of glass slab ≈ 1.50)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"slab_thickness_cm\"]",
+        "value": 7.5
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"microscope_height_cm\"]",
+        "value": 9.5
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"swap_r2_r3\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

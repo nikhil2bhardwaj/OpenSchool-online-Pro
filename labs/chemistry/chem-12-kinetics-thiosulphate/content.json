@@ -1,0 +1,152 @@
+{
+  "lab_id": "chem-12-kinetics-thiosulphate",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Chemical Kinetics",
+    "section": "Effect of concentration and temperature on the rate of reaction between Na₂S₂O₃ and HCl (CBSE Class 12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch the crisp black cross vanish beneath rising yellow sulphur cloud — 1/t turns stopwatch seconds straight into relative reaction rate.",
+    "core_intuition": "Sodium thiosulphate reacts with HCl to precipitate colloidal sulphur: Na₂S₂O₃ + 2HCl → 2NaCl + H₂O + SO₂↑ + S↓. The same optical mass of sulphur hides the cross mark in every run, so relative reaction rate is directly proportional to 1/t. Holding total volume constant at 50.0 mL makes initial [S₂O₃²⁻] proportional to added thiosulphate volume, while raising temperature accelerates rate exponentially via the Arrhenius law k = A exp(−Ea/RT).",
+    "equation_ids": [
+      "rate",
+      "arrhenius"
+    ],
+    "sign_convention_note": "Relative rate is expressed as 1/t in s⁻¹. Total mixture volume must remain strictly fixed at 50.0 mL across concentration runs.",
+    "key_takeaways": [
+      "Fixed total volume (50.0 mL) keeps initial [S₂O₃²⁻] strictly proportional to V(Na₂S₂O₃).",
+      "Relative reaction rate equals 1/t (s⁻¹), not t.",
+      "Temperature accelerates collisions exponentially according to k = A exp(−Ea/RT).",
+      "Use the exact same marked tile and view vertically from above for consistent cross-disappearance timing."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Conical flask over cross tile",
+      "role": "Holds the reaction mixture directly above a uniform black reference cross",
+      "range_or_spec": "100 mL conical flask on matte white tile with thick black cross"
+    },
+    {
+      "name": "Volumetric pipette (5–50 mL)",
+      "role": "Delivers measured volumes of Na₂S₂O₃, distilled water, and 1 M HCl",
+      "range_or_spec": "±0.05 mL graduations; total volume topped to 50.0 mL"
+    },
+    {
+      "name": "Digital stopwatch",
+      "role": "Times the exact interval until the black cross mark disappears",
+      "range_or_spec": "0.01 s resolution with start/lap/reset controls"
+    },
+    {
+      "name": "Thermometer & water bath",
+      "role": "Maintains and verifies reaction temperature for Arrhenius trials",
+      "range_or_spec": "0–100 °C thermometer; ±0.5 °C stability"
+    },
+    {
+      "name": "Bunsen burner",
+      "role": "Gently warms the water bath for elevated-temperature kinetics runs",
+      "range_or_spec": "Controlled blue flame under tripod & wire gauze"
+    }
+  ],
+  "procedure_steps": [
+    "Pipette a measured volume of Na₂S₂O₃ into a conical flask placed over a white tile bearing a black cross mark.",
+    "Add distilled water so the total volume after adding 5.0 mL HCl equals exactly 50.0 mL.",
+    "Pour in 5.0 mL 1 M HCl while starting the digital stopwatch simultaneously and swirl briefly.",
+    "Stop the timer when the cross mark just disappears under the sulphur precipitate and repeat at other volumes or temperatures."
+  ],
+  "precautions": [
+    "Keep total volume strictly equal to 50.0 mL in every concentration trial.",
+    "Work in a well-ventilated area because irritating acidic SO₂ gas evolves.",
+    "Start the stopwatch immediately upon adding HCl and stop at the exact same cross-disappearance threshold."
+  ],
+  "sources_of_error": [
+    "Human reaction-time lag between HCl addition and pressing START/STOP biases short high-temperature runs.",
+    "Varying pen thickness or ambient lighting alters the turbidity required to hide the cross mark."
+  ],
+  "worked_example": {
+    "given": {
+      "na2s2o3_vol_mL": 30.0,
+      "water_vol_mL": 15.0,
+      "hcl_vol_mL": 5.0,
+      "total_vol_mL": 50.0,
+      "time_s": 40.0
+    },
+    "steps": [
+      "Verify constant total volume: 30.0 + 15.0 + 5.0 = 50.0 mL.",
+      "Take relative reaction rate proportional to reciprocal time: Rate = 1 / t.",
+      "Calculate 1 / 40.0 s = 0.0250 s⁻¹."
+    ],
+    "final_answer": 0.025,
+    "unit": "s⁻¹"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does the reaction mixture turn turbid yellow during Na₂S₂O₃ + 2HCl?",
+      "expected_concepts": ["colloidal sulphur precipitate", "light scattering", "obscures cross mark"],
+      "model_answer": "Colloidal solid sulphur precipitates out of solution, scattering light and obscuring the cross mark beneath the flask.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why must total volume stay constant at 50.0 mL across all concentration trials?",
+      "expected_concepts": ["constant total volume", "initial concentration proportional to volume", "fair comparison"],
+      "model_answer": "Keeping total volume constant ensures initial [S₂O₃²⁻] is directly proportional to the volume of Na₂S₂O₃ solution pipetted.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your recorded volume {{latest.thiosulphate_vol_ml}} mL and time {{latest.time_s}} s, what is the relative rate?",
+      "expected_concepts": ["reciprocal time", "rate = 1/t", "units s⁻¹"],
+      "model_answer": "Taking the reciprocal of t = {{latest.time_s}} s gives a relative reaction rate of {{latest.rate_inv_s}} s⁻¹.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your mean disappearance time {{mean.time_s}} s relate to your mean rate {{mean.rate_inv_s}} s⁻¹?",
+      "expected_concepts": ["inverse proportionality", "mean time vs mean rate", "relative rate"],
+      "model_answer": "Reaction rate varies inversely with time: mean time {{mean.time_s}} s yields a mean relative rate of {{mean.rate_inv_s}} s⁻¹.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why does increasing temperature dramatically reduce disappearance time t?",
+      "expected_concepts": ["Arrhenius equation", "activation energy Ea", "fraction of effective collisions"],
+      "model_answer": "According to the Arrhenius law k = A exp(−Ea/RT), a higher fraction of collisions exceed activation energy Ea at higher temperature.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What precaution must be taken with the SO₂ gas evolved in this reaction?",
+      "expected_concepts": ["SO₂ irritating acidic gas", "well-ventilated area", "fume safety"],
+      "model_answer": "Perform the reaction in a well-ventilated area because SO₂ is an irritating acidic gas.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Omitting distilled water when decreasing Na₂S₂O₃ volume.",
+      "correction": "Changing total volume breaks the direct proportionality between V(Na₂S₂O₃) and [S₂O₃²⁻]. Always top up with water to 50.0 mL.",
+      "quick_check": "If you take 20.0 mL Na₂S₂O₃ and 5.0 mL HCl, how much distilled water is needed? (25.0 mL)"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Redrawing the cross mark with different pen thicknesses between trials.",
+      "correction": "A bolder cross requires greater sulphur turbidity, inflating measured time t systematically. Use the identical marked tile for every trial.",
+      "quick_check": "Why must you view from directly above the same cross mark each run?"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Plotting t instead of 1/t against concentration to test linearity.",
+      "correction": "Rate is proportional to 1/t, not t; a graph of t vs concentration is hyperbolic rather than linear. Plot 1/t (s⁻¹) on the y-axis.",
+      "quick_check": "If doubling concentration halves time t, what happens to 1/t? (It doubles.)"
+    }
+  ]
+}

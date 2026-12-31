@@ -495,7 +495,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "MeterBridge",
         "CenterZeroGalvanometer",
@@ -522,7 +522,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CenterZeroGalvanometer",
         "ResistanceBox",
@@ -548,7 +548,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CenterZeroGalvanometer",
         "AnalogVoltmeter",
@@ -576,7 +576,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "ACSonometer"
       ],
@@ -598,7 +598,7 @@
       "type": "practical",
       "wave": 2,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "DiodeTestRig",
         "AnalogVoltmeter",
@@ -623,7 +623,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "GlassSlab",
         "OpticalPin",
@@ -647,7 +647,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "OpticalBench",
         "ConcaveMirror",
@@ -673,7 +673,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "OpticalBench",
         "ConvexLens",
@@ -699,7 +699,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "OpticalBench",
         "ConvexLens",
@@ -724,7 +724,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "OpticalBench",
         "ConvexLens",
@@ -748,7 +748,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "GlassPrism",
         "OpticalPin",
@@ -772,7 +772,7 @@
       "type": "practical",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TravellingMicroscope",
         "GlassSlab"
@@ -794,7 +794,7 @@
       "type": "concept_activity",
       "wave": 3,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "SlitDiffractionRig",
         "Screen"
@@ -816,7 +816,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeRack",
         "DropperBottle",
@@ -838,7 +838,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "pHStripComparator",
         "TestTubeRack",
@@ -862,7 +862,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeRack",
         "BunsenBurner",
@@ -887,7 +887,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "GraduatedBurette",
         "ConicalFlask",
@@ -914,7 +914,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeRack",
         "DropperBottle"
@@ -935,7 +935,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "BeakerCrossRig",
         "VolumetricPipette",
@@ -961,7 +961,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "ThermometerCalorimeter",
         "DigitalBalance",
@@ -985,7 +985,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeRack",
         "BunsenBurner",
@@ -1009,7 +1009,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeRack",
         "BunsenBurner",
@@ -1032,7 +1032,7 @@
       "type": "practical",
       "wave": 4,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "ChromatographyJar",
         "DropperBottle"
@@ -1054,7 +1054,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CompoundMicroscope",
         "SlidePrepTray",
@@ -1078,7 +1078,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CompoundMicroscope",
         "SlidePrepTray",
@@ -1101,7 +1101,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "Respirometer"
       ],
@@ -1124,7 +1124,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "PotatoOsmometer",
         "CompoundMicroscope",
@@ -1148,7 +1148,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeBioAssay",
         "BunsenBurner",
@@ -1171,7 +1171,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "CompoundMicroscope",
         "SlidePrepTray",
@@ -1195,7 +1195,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "TestTubeBioAssay",
         "DropperBottle",
@@ -1218,7 +1218,7 @@
       "type": "practical",
       "wave": 5,
       "golden_slice": false,
-      "status": "planned",
+      "status": "implemented",
       "instruments": [
         "PunnettSimCanvas"
       ],

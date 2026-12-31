@@ -1,0 +1,113 @@
+{
+  "id": "phy-12-concave-mirror-uv",
+  "title": "Concave Mirror: Finding v for Different u & Focal Length",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To find the value of image distance v for different values of object distance u in the case of a concave mirror and determine its focal length using 1/f = 1/v + 1/u and a 1/u versus 1/v graph.",
+  "sign_convention": "New Cartesian sign convention: pole P is the origin, incident light travels left-to-right (+x). For a concave mirror, object distance u < 0, real image distance v < 0, and focal length f < 0 (−15.0 cm). Internal calculations use SI metres.",
+  "instruments": [
+    "OpticalBench",
+    "ConcaveMirror",
+    "OpticalPin",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "TRUE_FOCAL_LENGTH_CM": { "value": -15.0, "unit": "cm", "symbol": "f", "description": "Standard focal length of the concave mirror (New Cartesian f = −15.0 cm)." },
+    "RADIUS_OF_CURVATURE_CM": { "value": -30.0, "unit": "cm", "symbol": "R", "description": "Radius of curvature R = 2f = −30.0 cm." },
+    "BENCH_LEAST_COUNT_CM": { "value": 0.1, "unit": "cm", "symbol": "LC", "description": "Optical bench metre scale least count." }
+  },
+  "parameters": [
+    { "key": "objectDistCm", "label": "Object distance magnitude |u|", "unit": "cm", "min": 8, "max": 60, "step": 1, "default": 30, "least_count": 1 },
+    { "key": "indexErrorCm", "label": "Bench index error Δx", "unit": "cm", "min": -2.0, "max": 2.0, "step": 0.5, "default": 0.0, "least_count": 0.5 },
+    { "key": "parallaxFault", "label": "Uncorrected parallax (fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 },
+    { "key": "indexErrorFault", "label": "Ignore index error (fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "mean_focal_length_cm", "label": "Mean measured focal length f", "unit": "cm", "precision": 2 },
+    { "key": "true_focal_length_cm", "label": "True focal length f", "unit": "cm", "precision": 2 },
+    { "key": "percent_error", "label": "Percentage error in f", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "mirror-formula", "expression": "1/f = 1/v + 1/u", "latex": "\\frac{1}{f} = \\frac{1}{v} + \\frac{1}{u}", "variables": ["f", "v", "u"] },
+    { "id": "focal-product-sum", "expression": "f = (u * v) / (u + v)", "latex": "f = \\frac{u v}{u + v}", "variables": ["f", "u", "v"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Object at centre of curvature u = −30.0 cm",
+      "given": "A concave mirror has focal length f = −15.0 cm. An object needle stands at u = −30.0 cm.",
+      "steps": [
+        "Mirror formula: 1/v = 1/f − 1/u = 1/(−15.0) − 1/(−30.0) = −2/30 + 1/30 = −1/30 cm⁻¹.",
+        "Therefore v = −30.0 cm (real, inverted, same size: m = −v/u = −1.00).",
+        "Focal length check: f = (u v)/(u + v) = (−30)(−30)/(−60) = −15.0 cm."
+      ],
+      "final_answer": "v = −30.0 cm, f = −15.0 cm, m = −1.00"
+    },
+    {
+      "title": "Object beyond C at u = −45.0 cm",
+      "given": "The object needle is shifted back to u = −45.0 cm in front of the same concave mirror (f = −15.0 cm).",
+      "steps": [
+        "1/v = 1/(−15.0) − 1/(−45.0) = −3/45 + 1/45 = −2/45 cm⁻¹.",
+        "v = −45/2 = −22.5 cm (real, inverted, diminished: m = −0.50).",
+        "f = (−45)(−22.5)/(−67.5) = −15.0 cm."
+      ],
+      "final_answer": "v = −22.5 cm, f = −15.0 cm, m = −0.50"
+    }
+  ],
+  "faults": [
+    {
+      "code": "object_inside_focus_virtual_image",
+      "trigger_description": "The object distance magnitude |u| is smaller than or equal to |f| (15 cm), producing a virtual erect image behind the mirror that cannot be located on the bench pin.",
+      "severity": "critical",
+      "diagnostic_hint": "Move the object needle beyond the focus (|u| > 15 cm, ideally 22–50 cm) to obtain a real inverted image."
+    },
+    {
+      "code": "parallax_between_pin_and_image",
+      "trigger_description": "Image needle and inverted real image show lateral separation as the eye shifts sideways (residual parallax).",
+      "severity": "warning",
+      "diagnostic_hint": "Eliminate parallax by adjusting the image needle along the bench until tips stay locked tip-to-tip."
+    },
+    {
+      "code": "index_error_uncorrected",
+      "trigger_description": "Optical bench index error is left uncorrected, systematically biasing u, v, and the calculated focal length f.",
+      "severity": "warning",
+      "diagnostic_hint": "Set index error Δx = 0 (or clear the index-error fault) before logging readings."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "u_cm", "header": "Object u", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "v_cm", "header": "Image v", "unit": "cm", "derived": true, "decimals": 2 },
+      { "key": "inv_u_cm", "header": "1/u", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "inv_v_cm", "header": "1/v", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "focal_length_cm", "header": "f = uv/(u+v)", "unit": "cm", "derived": true, "decimals": 2 },
+      { "key": "magnification", "header": "Mag. m", "unit": "1", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "inv_u_cm",
+    "y_key": "inv_v_cm",
+    "x_label": "1/u (cm⁻¹)",
+    "y_label": "1/v (cm⁻¹)",
+    "fit_type": "linear",
+    "slope_meaning": "Intercept = 1/f (slope ≈ −1)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 45 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 25 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 10 },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

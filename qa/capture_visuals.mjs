@@ -99,9 +99,13 @@ async function collectLayoutMetrics(page) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const labId = args[args.indexOf("--lab-id") + 1];
-  const labPath = args[args.indexOf("--lab-path") + 1];
-  const urlOverride = args.includes("--url") ? args[args.indexOf("--url") + 1] : null;
+  const getArg = (flag) => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
+  };
+  const labId = getArg("--lab-id");
+  const labPath = getArg("--lab-path");
+  const urlOverride = getArg("--url");
 
   if (!labId) {
     console.error("Usage: node qa/capture_visuals.mjs --lab-id <id> [--lab-path <path>] [--url <relative-url>]");
@@ -153,7 +157,7 @@ async function main() {
     if (spec.qa_script_actions?.active_state) {
       await runScriptedActions(page, spec.qa_script_actions.active_state);
     } else {
-      const recordBtn = page.locator('[data-qa="log-reading"], button:has-text("Record"), button:has-text("Log")').first();
+      const recordBtn = page.locator('[data-qa="log-reading"], button:has-text("Log Reading"), button:has-text("Record Reading")').first();
       if (await recordBtn.count()) await recordBtn.click();
       await page.waitForTimeout(300);
     }

@@ -1,0 +1,154 @@
+{
+  "lab_id": "chem-11-acid-base-titration",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Some Basic Concepts of Chemistry / Volumetric Analysis",
+    "section": "Titration of NaOH against standard oxalic acid and HCl against standard Na₂CO₃ (CBSE Class 11 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "One permanent faint-pink drop turns a colourless flask into an exact molarity — a₁·M₁·V₁ = a₂·M₂·V₂ turns concordant burette readings into g/L strength.",
+    "core_intuition": "In acid–base volumetric analysis, a standard primary solution of known molarity M₁ and volume V₁ is neutralised by an unknown titrant from the burette. Equivalents match at the endpoint, so a₁·M₁·V₁ = a₂·M₂·V₂ accounts for basicity and acidity (oxalic acid has a₁ = 2; NaOH has a₂ = 1). Phenolphthalein transitions across pH 8.3–10.0, matching the slightly basic equivalence point of sodium oxalate (pH ≈ 8.7). Reading the lower meniscus at eye level and adding base dropwise near equivalence prevent systematic overshoot.",
+    "equation_ids": [
+      "molarity",
+      "strength"
+    ],
+    "sign_convention_note": "M₁, V₁, and a₁ always denote the pipetted standard solution in the conical flask; M₂, V₂, and a₂ denote the titrant delivered from the burette. Colourless solutions are read at the lower meniscus.",
+    "key_takeaways": [
+      "Equivalence obeys a₁·M₁·V₁ = a₂·M₂·V₂; oxalic acid is dibasic (a₁ = 2) and NaOH is monoacidic (a₂ = 1).",
+      "Phenolphthalein matches the weak-acid vs strong-base equivalence point (pH ≈ 8.7).",
+      "Strength in g/L equals molarity (mol/L) × molar mass (40.0 g/mol for NaOH).",
+      "Read colourless burette liquids at the lower meniscus at eye level and remove nozzle air bubbles first."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Graduated burette (50 mL)",
+      "role": "Delivers unknown NaOH dropwise and records concordant volume V₂",
+      "range_or_spec": "50 mL capacity; least count 0.05 mL; class A borosilicate"
+    },
+    {
+      "name": "Conical flask (250 mL)",
+      "role": "Holds pipetted oxalic acid and indicator while swirling over a white tile",
+      "range_or_spec": "250 mL borosilicate flask, rinsed with distilled water"
+    },
+    {
+      "name": "Volumetric pipette (20 mL)",
+      "role": "Transfers an exact aliquot V₁ of standard 0.050 M oxalic acid",
+      "range_or_spec": "Single-mark 20.0 mL pipette with pipette bulb"
+    },
+    {
+      "name": "Dropper bottle (phenolphthalein)",
+      "role": "Adds 2 drops of acid–base indicator before titrating",
+      "range_or_spec": "pH transition 8.3–10.0; colourless to faint pink"
+    },
+    {
+      "name": "Digital balance",
+      "role": "Weighs primary standard oxalic acid crystals when preparing M₁",
+      "range_or_spec": "0.001 g readability; tared weighing boat"
+    }
+  ],
+  "procedure_steps": [
+    "Rinse and fill the graduated burette with unknown NaOH solution, checking that no air bubble remains in the nozzle.",
+    "Pipette 20.0 mL of standard 0.050 M oxalic acid into a clean conical flask and add 2 drops of phenolphthalein indicator.",
+    "Add NaOH from the burette with steady swirling until the first permanent faint-pink colour persists for 30 seconds.",
+    "Record concordant burette readings V₂, compute molarity M₂ = (a₁·M₁·V₁)/(a₂·V₂), and calculate strength in g/L."
+  ],
+  "precautions": [
+    "Expel any air bubble trapped in the burette nozzle before recording the initial reading.",
+    "Read the lower meniscus of colourless NaOH strictly at eye level to eliminate parallax error.",
+    "Add NaOH dropwise near equivalence over a white tile to avoid overshooting the faint-pink endpoint.",
+    "Rinse the conical flask only with distilled water, never with the standard solution."
+  ],
+  "sources_of_error": [
+    "Escaping air bubbles from the burette tip inflate the recorded titre V₂.",
+    "Overshooting the faint-pink endpoint to deep magenta biases calculated molarity M₂ low.",
+    "Reading the upper meniscus or off-axis parallax systematically under- or over-estimates delivered volume."
+  ],
+  "worked_example": {
+    "given": {
+      "standard_molarity_M": 0.05,
+      "standard_volume_mL": 20.0,
+      "titre_volume_mL": 20.0,
+      "oxalic_basicity": 2,
+      "naoh_acidity": 1
+    },
+    "steps": [
+      "Use molarity equivalence: a₁ · M₁ · V₁ = a₂ · M₂ · V₂.",
+      "Calculate M₂ = (2 × 0.050 × 20.0) / (1 × 20.0) = 0.100 M.",
+      "Multiply by molar mass of NaOH (40.0 g/mol): Strength = 0.100 × 40.0 = 4.00 g/L."
+    ],
+    "final_answer": 4.0,
+    "unit": "g/L"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is phenolphthalein preferred over methyl orange for oxalic acid vs NaOH titration?",
+      "expected_concepts": ["equivalence around pH 8.7", "phenolphthalein range 8.3–10.0", "basic salt sodium oxalate"],
+      "model_answer": "Equivalence lies around pH 8.7 (basic salt sodium oxalate), matching phenolphthalein's pH 8.3–10.0 transition rather than methyl orange's 3.1–4.4 range.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "What is the basicity of oxalic acid (COOH)₂·2H₂O in this volumetric reaction?",
+      "expected_concepts": ["dibasic", "a₁ = 2", "two ionizable H⁺ ions"],
+      "model_answer": "Oxalic acid is dibasic (a₁ = 2) because each molecule furnishes two ionizable H⁺ ions to neutralize two NaOH molecules.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "At your recorded burette volume {{latest.titrant_volume_ml}} mL, what is the molarity of NaOH?",
+      "expected_concepts": ["equivalence formula", "a₁·M₁·V₁ = a₂·M₂·V₂", "inverse proportionality"],
+      "model_answer": "From a₁·M₁·V₁ = a₂·M₂·V₂ at V₂ = {{latest.titrant_volume_ml}} mL, the calculated NaOH molarity is {{latest.naoh_molarity_m}} M.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your logged strength {{mean.naoh_strength_gl}} g/L relate to molarity?",
+      "expected_concepts": ["molar mass 40.0 g/mol", "strength = molarity × M", "mean calculation"],
+      "model_answer": "Multiplying molarity {{mean.naoh_molarity_m}} M by 40.0 g/mol yields the mean strength {{mean.naoh_strength_gl}} g/L.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why must any trapped air bubble be removed from the burette tip before titration?",
+      "expected_concepts": ["air bubble void", "artificially higher volume V₂", "systematic error"],
+      "model_answer": "If the bubble escapes mid-titration, liquid fills the void and the recorded burette volume V₂ becomes artificially higher than the volume actually delivered.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "How do you identify the correct faint-pink endpoint without overshooting?",
+      "expected_concepts": ["dropwise addition", "continuous swirling", "white tile background", "persistent pale pink"],
+      "model_answer": "Add base dropwise near equivalence while swirling over a white tile and stop at the first permanent pale pink tint.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Using methyl orange with a weak acid gives the same titre as phenolphthalein.",
+      "correction": "Methyl orange turns yellow long before equivalence (pH ≈ 8.7), severely underestimating the required NaOH volume; always select phenolphthalein.",
+      "quick_check": "Which indicator suits oxalic acid vs NaOH, and what is its pH transition range?"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Ignoring oxalic acid basicity (a₁ = 2) and writing M₁V₁ = M₂V₂ directly.",
+      "correction": "Omitting the factor of 2 halves the calculated NaOH strength. Always apply a₁·M₁·V₁ = a₂·M₂·V₂.",
+      "quick_check": "What volume of 0.100 M NaOH neutralises 20.0 mL of 0.050 M oxalic acid? (20.0 mL)"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Reading the upper meniscus of colourless NaOH is acceptable.",
+      "correction": "Parallax error and upper-meniscus readings bias V₂ consistently; align eye level horizontally with the lower meniscus of colourless solutions.",
+      "quick_check": "Which meniscus is read for colourless NaOH vs deeply coloured KMnO₄?"
+    }
+  ]
+}

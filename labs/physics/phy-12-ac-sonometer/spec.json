@@ -1,0 +1,202 @@
+{
+  "id": "phy-12-ac-sonometer",
+  "title": "Frequency of AC Mains Using a Sonometer & Electromagnet",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Alternating Current",
+  "aim": "To determine the frequency of alternating current (AC) mains using a sonometer and an electromagnet by finding the fundamental resonant length of a stretched magnetic steel wire.",
+  "sign_convention": "All internal calculations use SI units (m, kg, s, N, Hz). Tension T = M · g. The electromagnet driven by AC mains of frequency f_AC attracts the magnetic steel wire twice per complete AC cycle (once at the positive peak and once at the negative peak), so at resonance the wire's fundamental frequency equals n = 2 f_AC. Thus f_AC = n / 2 = (1 / 4l) √(T / m).",
+  "instruments": [
+    "ACSonometer"
+  ],
+  "constants": {
+    "GRAVITY_M_S2": {
+      "value": 9.8,
+      "unit": "m/s²",
+      "symbol": "g",
+      "description": "Standard acceleration due to gravity."
+    },
+    "LINEAR_MASS_KG_M": {
+      "value": 0.002,
+      "unit": "kg/m",
+      "symbol": "m",
+      "description": "Linear mass density (mass per unit length) of the steel sonometer wire (2.0 g/m)."
+    },
+    "TRUE_AC_FREQ_HZ": {
+      "value": 50.0,
+      "unit": "Hz",
+      "symbol": "f_AC",
+      "description": "Nominal Indian AC mains supply frequency (50 Hz), giving magnetic excitation at 2f_AC = 100 Hz."
+    },
+    "RESONANCE_TOL_HZ": {
+      "value": 3.5,
+      "unit": "Hz",
+      "symbol": "Δn",
+      "description": "Half-width tolerance for detecting visible standing-wave resonance and throwing the paper rider."
+    }
+  },
+  "parameters": [
+    {
+      "key": "massKg",
+      "label": "Slotted hanging mass M",
+      "unit": "kg",
+      "min": 0.5,
+      "max": 5.0,
+      "step": 0.5,
+      "default": 2.0,
+      "least_count": 0.5
+    },
+    {
+      "key": "bridgeDistanceCm",
+      "label": "Resonant bridge length l",
+      "unit": "cm",
+      "min": 10.0,
+      "max": 90.0,
+      "step": 0.5,
+      "default": 49.5,
+      "least_count": 0.5
+    },
+    {
+      "key": "forgotFactorTwo",
+      "label": "Omit factor of 2 (f_AC = n fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "brassWireFault",
+      "label": "Non-magnetic brass wire (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "mean_f_ac_hz",
+      "label": "Mean measured AC frequency f_AC",
+      "unit": "Hz",
+      "precision": 2
+    },
+    {
+      "key": "true_f_ac_hz",
+      "label": "Standard AC mains frequency",
+      "unit": "Hz",
+      "precision": 2
+    },
+    {
+      "key": "mean_n_wire_hz",
+      "label": "Mean wire frequency n",
+      "unit": "Hz",
+      "precision": 2
+    },
+    {
+      "key": "percent_error",
+      "label": "Percentage error in f_AC",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "wire-frequency",
+      "expression": "n = (1 / (2 * l)) * sqrt(T / m)",
+      "latex": "n = \\frac{1}{2l}\\sqrt{\\frac{T}{m}}",
+      "variables": ["n", "l", "T", "m"]
+    },
+    {
+      "id": "ac-mains-relation",
+      "expression": "f_AC = n / 2",
+      "latex": "f_{\\text{AC}} = \\frac{n}{2}",
+      "variables": ["f_AC", "n"]
+    },
+    {
+      "id": "tension-weight",
+      "expression": "T = M * g",
+      "latex": "T = M g",
+      "variables": ["T", "M", "g"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Exact resonance with M = 1.0 kg load",
+      "given": "A steel sonometer wire of linear mass density m = 0.0020 kg/m carries a hanging mass M = 1.0 kg (g = 9.8 m/s²). The paper rider jumps off at bridge separation l = 35.0 cm = 0.350 m.",
+      "steps": [
+        "Tension in the wire: T = M · g = 1.0 × 9.8 = 9.80 N.",
+        "Transverse wave speed: v = √(T / m) = √(9.80 / 0.0020) = √4900 = 70.0 m/s.",
+        "Fundamental wire frequency: n = v / (2l) = 70.0 / (2 × 0.350) = 100.0 Hz.",
+        "AC mains frequency: f_AC = n / 2 = 100.0 / 2 = 50.00 Hz."
+      ],
+      "final_answer": "f_AC = 50.00 Hz (wire vibrates at n = 100.0 Hz)"
+    },
+    {
+      "title": "Resonance check with M = 4.0 kg load (l doubles when M quadruples)",
+      "given": "The load on the same steel wire (m = 0.0020 kg/m) is quadrupled to M = 4.0 kg. Resonance shifts to l = 70.0 cm = 0.700 m.",
+      "steps": [
+        "Tension: T = 4.0 × 9.8 = 39.2 N.",
+        "Wave speed: v = √(39.2 / 0.0020) = √19600 = 140.0 m/s.",
+        "Fundamental frequency: n = 140.0 / (2 × 0.700) = 100.0 Hz.",
+        "AC mains frequency: f_AC = n / 2 = 50.00 Hz — confirming l ∝ √T."
+      ],
+      "final_answer": "f_AC = 50.00 Hz at l = 70.0 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "forgot_factor_of_two_ac_cycles",
+      "trigger_description": "The student reports f_AC = n (~100 Hz) instead of dividing by 2 to account for magnetic attraction occurring twice per AC cycle.",
+      "severity": "warning",
+      "diagnostic_hint": "Because a magnetic steel wire is pulled on both the positive and negative half-cycles of AC, divide the wire frequency n by 2: f_AC = n / 2."
+    },
+    {
+      "code": "non_magnetic_brass_wire_no_resonance",
+      "trigger_description": "A non-magnetic brass wire is mounted instead of soft-iron/steel, so the AC electromagnet produces zero periodic magnetic force and no resonance occurs.",
+      "severity": "critical",
+      "diagnostic_hint": "Replace the brass wire with a ferromagnetic steel/soft-iron wire so the electromagnet excites transverse vibrations at 2f_AC."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "mass_kg", "header": "Mass M", "unit": "kg", "derived": false, "decimals": 1 },
+      { "key": "tension_N", "header": "Tension T", "unit": "N", "derived": true, "decimals": 1 },
+      { "key": "length_cm", "header": "Length l", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "sqrt_T", "header": "√T", "unit": "N¹ᐟ²", "derived": true, "decimals": 2 },
+      { "key": "n_wire_hz", "header": "Wire n", "unit": "Hz", "derived": true, "decimals": 2 },
+      { "key": "f_ac_hz", "header": "f_AC", "unit": "Hz", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "sqrt_T",
+    "y_key": "length_cm",
+    "x_label": "√T (N¹ᐟ²)",
+    "y_label": "Resonant length l (cm)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = 100 / (4 f_AC √m)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"massKg\"]", "value": 1.0 },
+      { "type": "set_input", "selector": "[data-control=\"bridgeDistanceCm\"]", "value": 35.0 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"massKg\"]", "value": 4.0 },
+      { "type": "set_input", "selector": "[data-control=\"bridgeDistanceCm\"]", "value": 70.0 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"brassWireFault\"]" },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

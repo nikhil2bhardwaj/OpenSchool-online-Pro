@@ -1,0 +1,145 @@
+{
+  "lab_id": "phy-12-galvanometer-half-deflection",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Moving Charges and Magnetism",
+    "section": "Resistance of a Galvanometer by Half-Deflection Method and its Figure of Merit (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Halve a galvanometer's deflection with a precision shunt and you directly weigh the resistance of its hair-fine moving coil — without ever opening its casing.",
+    "core_intuition": "In the half-deflection method, a high resistance box R in series with battery EMF E limits the current through the galvanometer (true resistance G) to give a clean even deflection θ on the ±30 division scale. When shunt resistance box S is switched in parallel via key K₂ and tuned until the needle falls exactly to θ/2, the current splits equally between G and S (as long as R ≫ G so total current barely changes). Therefore G ≈ S, and the exact formula G = RS/(R − S) corrects for the slight rise in total current. Knowing G and θ immediately yields the figure of merit k = E / [(R + G) · θ] in A/div (or µA/div).",
+    "equation_ids": [
+      "galv-resistance",
+      "figure-of-merit",
+      "shunt-current",
+      "half-deflection-condition"
+    ],
+    "sign_convention_note": "All internal calculations use SI units (Ω, V, A). Deflection θ is read in scale divisions from the centre zero. Ensure main key K₁ is closed and R ≥ 2500 Ω before taking readings.",
+    "key_takeaways": [
+      "Choose R very large compared with G (R ≫ G) so the total circuit current stays nearly constant when K₂ closes.",
+      "Always set R so the initial deflection θ is an even number of divisions (e.g. 20, 16, or 10 div) for an exact θ/2 mark.",
+      "Galvanometer resistance is G = RS / (R − S); figure of merit is k = E / [(R + G) · θ].",
+      "Never close K₁ with small R — low series resistance risks burning out the delicate moving coil."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Centre-zero galvanometer", "role": "Moving-coil meter whose resistance G and figure of merit k are measured", "range_or_spec": "±30 divisions, centre zero, G ≈ 100 Ω" },
+    { "name": "High resistance box (R)", "role": "Limits coil current and sets an even initial deflection θ", "range_or_spec": "500–15 000 Ω, 50 Ω step" },
+    { "name": "Shunt resistance box (S)", "role": "Connected in parallel across G via K₂ to halve the deflection", "range_or_spec": "10–500 Ω, 5 Ω step" },
+    { "name": "Battery eliminator (E)", "role": "Provides steady DC EMF to drive the main series loop", "range_or_spec": "1.5–4.0 V DC (default 2.0 V)" },
+    { "name": "Two one-way plug keys (K₁, K₂)", "role": "K₁ controls main loop; K₂ introduces shunt S across G", "range_or_spec": "Brass block tapping keys" },
+    { "name": "Connecting leads", "role": "Low-resistance colour-coded copper leads with lugs", "range_or_spec": "Red (+) and blue (−) leads" }
+  ],
+  "procedure_steps": [
+    "Assemble the main loop with battery eliminator E, plug key K₁, high resistance box R, and the centre-zero galvanometer in series.",
+    "Connect the shunt branch (plug key K₂ in series with low-resistance box S) directly across the two terminals of the galvanometer.",
+    "Keep K₂ open, set a high resistance in R (at least 4500 Ω), close K₁, and tune R until θ lands cleanly on an even division (such as 20.0 div).",
+    "Close shunt key K₂ and adjust S carefully until the galvanometer needle falls to exactly half the initial deflection (θ/2 = 10.0 div).",
+    "Log the reading and repeat for at least two more higher values of R (e.g. 6150 Ω and 9900 Ω) to verify G = RS/(R − S) and k = E/[(R + G)θ]."
+  ],
+  "precautions": [
+    "Always keep R very high (at least 4500 Ω) before closing K₁ to prevent overcurrent damage to the moving coil.",
+    "Select an even initial deflection θ so θ/2 coincides with a ruled scale graduation.",
+    "Open both plug keys when not taking readings to keep the cell EMF steady and prevent coil heating.",
+    "Check all copper lugs and plug keys tightly so stray contact resistance does not bias S."
+  ],
+  "sources_of_error": [
+    "Finite ratio R/G causes total circuit current to rise slightly when shunt S is added, making RS/(R − S) slightly higher than true G.",
+    "Odd or fractional initial deflection introduces half-division parallax and visual estimation error.",
+    "Fluctuation in battery eliminator EMF shifts θ and therefore biases the figure of merit k.",
+    "Non-zero contact resistance in plug keys K₁, K₂ and brass lugs adds directly to the small shunt box S."
+  ],
+  "worked_example": {
+    "given": {
+      "E_V": 2.0,
+      "R_ohm": 4900,
+      "S_ohm": 100,
+      "theta_div": 20.0
+    },
+    "steps": [
+      "Compute G_exp = (R × S) / (R − S) = (4900 × 100) / (4900 − 100) = 102.08 Ω.",
+      "Compute k = E / [(R + G_exp) × θ] = 2.0 / [(4900 + 102.08) × 20.0] = 1.999 × 10⁻⁵ A/div = 19.99 µA/div."
+    ],
+    "final_answer": 102.08,
+    "unit": "Ω"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What is the working formula for galvanometer resistance G by the half-deflection method?",
+      "expected_concepts": ["G = RS/(R-S)", "parallel shunt", "half deflection", "R >> G"],
+      "model_answer": "With main resistance R and parallel shunt S that reduces deflection from θ to θ/2, the galvanometer resistance is G = (R · S) / (R − S). When R ≫ G, G is approximately equal to S.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading with E = {{latest.E_V}} V, R = {{latest.R_ohm}} Ω, initial θ = {{latest.theta_div}} div, and shunt S = {{latest.S_ohm}} Ω, verify G = {{latest.G_exp_ohm}} Ω and k = {{latest.k_uA_per_div}} µA/div.",
+      "expected_concepts": ["RS/(R-S)", "E/((R+G)theta)", "unit ohm", "microampere per division"],
+      "model_answer": "Substituting R = {{latest.R_ohm}} Ω and S = {{latest.S_ohm}} Ω gives G = (R·S)/(R − S) = {{latest.G_exp_ohm}} Ω. Using E = {{latest.E_V}} V and θ = {{latest.theta_div}} div yields k = E/[(R + G)θ] = {{latest.k_uA_per_div}} µA/div.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Why must the series resistance R be very large compared with the galvanometer resistance G?",
+      "expected_concepts": ["constant total current", "shunt added in parallel", "error minimization"],
+      "model_answer": "Closing K₂ places S in parallel with G, lowering the combined resistance from G to GS/(G+S). Only when R ≫ G does the total circuit current stay practically constant, allowing half-deflection to represent equal current sharing between G and S.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged trials the mean galvanometer resistance is {{result.G_exp_ohm}} Ω (error {{result.percent_error_G}}% relative to {{result.G_true_ohm}} Ω) and mean figure of merit is {{result.k_uA_per_div}} µA/div. Why does raising R improve accuracy?",
+      "expected_concepts": ["smaller fractional change in total resistance", "G = S in limit R->inf", "agreement with true G"],
+      "model_answer": "Your mean G = {{result.G_exp_ohm}} Ω matches true G = {{result.G_true_ohm}} Ω within {{result.percent_error_G}}%, with k = {{result.k_uA_per_div}} µA/div. Larger R keeps total circuit current closer to constant when K₂ closes, pushing RS/(R − S) closer to true G.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What does the figure of merit k of a galvanometer represent and what is its SI unit?",
+      "expected_concepts": ["current per unit deflection", "A/div", "sensitivity reciprocal"],
+      "model_answer": "The figure of merit k is the current required to produce a deflection of one scale division on the galvanometer (k = I / θ). Its SI unit is ampere per division (A/div), commonly reported in µA/div.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Using your average R = {{mean.R_ohm}} Ω and average deflection θ = {{mean.theta_div}} div at mean EMF {{mean.E_V}} V, how does figure of merit relate to the θ versus 1/(R+G) graph?",
+      "expected_concepts": ["slope = E/k", "k = E/slope", "linear graph"],
+      "model_answer": "Since θ = (E/k) · 1/(R + G), the plot of θ against 1/(R + G) is a straight line through the origin with slope E/k. At your mean E = {{mean.E_V}} V, R = {{mean.R_ohm}} Ω, and θ = {{mean.theta_div}} div, k equals E divided by that slope.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v7",
+      "question": "Why should you prefer an even number of divisions for the initial deflection θ?",
+      "expected_concepts": ["half deflection θ/2", "exact scale mark", "no parallax interpolation"],
+      "model_answer": "Because the half-deflection condition requires setting S so the needle stops at θ/2, an even initial deflection (like 20 or 16 div) makes θ/2 fall exactly on a ruled division, eliminating estimation error.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Forgetting to include G in the denominator when computing figure of merit k = E / (R · θ).",
+      "correction": "The total series resistance when K₂ is open is (R + G), so k = E / [(R + G) · θ]. Omitting G gives a slightly too-high k.",
+      "quick_check": "Current I = E / R_total = E / (R + G)."
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Assuming G equals S identically even when R is only a few hundred ohms.",
+      "correction": "G = RS / (R − S) approaches S only when R ≫ G. At small R, the formula diverges and the coil risks burnout.",
+      "quick_check": "If R = 4900 Ω and S = 100 Ω, G_exp = 102.08 Ω (not 100 Ω)."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Connecting shunt box S in series with R instead of in parallel across the galvanometer.",
+      "correction": "The shunt branch (K₂ + S) must bridge directly across the galvanometer terminals so it diverts half the current around the coil.",
+      "quick_check": "Closing K₂ should halve θ, never drive it to zero unless S = 0."
+    }
+  ]
+}

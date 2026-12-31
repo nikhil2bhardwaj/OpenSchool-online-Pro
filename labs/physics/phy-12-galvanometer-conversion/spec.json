@@ -1,0 +1,259 @@
+{
+  "id": "phy-12-galvanometer-conversion",
+  "title": "Conversion of Galvanometer into Voltmeter & Ammeter of Desired Range",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Moving Charges and Magnetism",
+  "aim": "To convert a given galvanometer (of known resistance G and full-scale current I_g) into (a) a voltmeter of desired range V using a series multiplier resistor R_series, and (b) an ammeter of desired range I using a parallel shunt wire S_shunt, and verify against standard meters.",
+  "sign_convention": "All internal physics calculations use SI units (Ω, V, A, m). For voltmeter conversion, R_series = (V / I_g) − G is placed in series with G. For ammeter conversion, S_shunt = (I_g · G) / (I − I_g) is placed in parallel across G, implemented by a measured length L = S_shunt · A / ρ of constantan wire.",
+  "instruments": [
+    "CenterZeroGalvanometer",
+    "AnalogVoltmeter",
+    "AnalogAmmeter",
+    "ResistanceBox",
+    "SlidingRheostat",
+    "BatteryEliminator",
+    "WireRouter"
+  ],
+  "constants": {
+    "GALV_G_OHM": {
+      "value": 100,
+      "unit": "Ω",
+      "symbol": "G",
+      "description": "Coil resistance of the moving-coil galvanometer to be converted."
+    },
+    "GALV_IG_A": {
+      "value": 0.001,
+      "unit": "A",
+      "symbol": "I_g",
+      "description": "Full-scale deflection current of the galvanometer (1.0 mA at 30 divisions)."
+    },
+    "GALV_SCALE_DIV": {
+      "value": 30,
+      "unit": "div",
+      "symbol": "θ_max",
+      "description": "Full-scale division count on the galvanometer."
+    },
+    "WIRE_RHO_OHM_M": {
+      "value": 4.9e-7,
+      "unit": "Ω·m",
+      "symbol": "ρ",
+      "description": "Resistivity of the constantan shunt wire."
+    },
+    "WIRE_DIAMETER_M": {
+      "value": 0.0004,
+      "unit": "m",
+      "symbol": "d",
+      "description": "Diameter of the constantan shunt wire (0.40 mm)."
+    }
+  },
+  "parameters": [
+    {
+      "key": "modeIndex",
+      "label": "Conversion mode (0 = Voltmeter, 1 = Ammeter)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "targetVoltageV",
+      "label": "Target voltmeter range V",
+      "unit": "V",
+      "min": 1.0,
+      "max": 10.0,
+      "step": 0.5,
+      "default": 3.0,
+      "least_count": 0.5
+    },
+    {
+      "key": "seriesBoxOhm",
+      "label": "Series multiplier box R",
+      "unit": "Ω",
+      "min": 0,
+      "max": 10000,
+      "step": 50,
+      "default": 2900,
+      "least_count": 50
+    },
+    {
+      "key": "targetCurrentA",
+      "label": "Target ammeter range I",
+      "unit": "A",
+      "min": 0.2,
+      "max": 2.0,
+      "step": 0.1,
+      "default": 0.5,
+      "least_count": 0.1
+    },
+    {
+      "key": "shuntLengthCm",
+      "label": "Shunt constantan wire length L",
+      "unit": "cm",
+      "min": 1.0,
+      "max": 20.0,
+      "step": 0.1,
+      "default": 5.1,
+      "least_count": 0.1
+    },
+    {
+      "key": "appliedV",
+      "label": "Rheostat test voltage V_test",
+      "unit": "V",
+      "min": 0.2,
+      "max": 5.0,
+      "step": 0.1,
+      "default": 1.5,
+      "least_count": 0.1
+    },
+    {
+      "key": "missingMultiplierFault",
+      "label": "Bypass series multiplier (burnout check)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "shuntFault",
+      "label": "Miscalculated shunt wire length (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "R_series_req_ohm",
+      "label": "Required series R_series",
+      "unit": "Ω",
+      "precision": 1
+    },
+    {
+      "key": "S_shunt_req_ohm",
+      "label": "Required shunt S_shunt",
+      "unit": "Ω",
+      "precision": 4
+    },
+    {
+      "key": "L_shunt_req_cm",
+      "label": "Required shunt wire length",
+      "unit": "cm",
+      "precision": 2
+    },
+    {
+      "key": "mean_abs_error_pct",
+      "label": "Mean verification error",
+      "unit": "%",
+      "precision": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "voltmeter-multiplier",
+      "expression": "R_series = (V / I_g) - G",
+      "latex": "R_{\\text{series}} = \\frac{V}{I_g} - G",
+      "variables": ["R_series", "V", "I_g", "G"]
+    },
+    {
+      "id": "ammeter-shunt",
+      "expression": "S_shunt = (I_g * G) / (I - I_g)",
+      "latex": "S_{\\text{shunt}} = \\frac{I_g G}{I - I_g}",
+      "variables": ["S_shunt", "I_g", "G", "I"]
+    },
+    {
+      "id": "shunt-wire-length",
+      "expression": "L = S_shunt * A / rho",
+      "latex": "L = \\frac{S_{\\text{shunt}} A}{\\rho}",
+      "variables": ["L", "S_shunt", "A", "rho"]
+    },
+    {
+      "id": "converted-reading",
+      "expression": "V_conv = (theta / theta_max) * V_range",
+      "latex": "V_{\\text{conv}} = \\frac{\\theta}{\\theta_{\\max}} V_{\\text{range}}",
+      "variables": ["V_conv", "theta", "theta_max", "V_range"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Converting G = 100 Ω, I_g = 1.0 mA into a 0–3.0 V voltmeter",
+      "given": "A moving-coil galvanometer has resistance G = 100 Ω and full-scale current I_g = 1.0 mA = 0.001 A across 30 divisions. Target range is V = 3.0 V.",
+      "steps": [
+        "Required multiplier: R_series = (V / I_g) − G = (3.0 / 0.001) − 100 = 3000 − 100 = 2900 Ω.",
+        "At test voltage V_test = 1.50 V, current through the coil is I_G = 1.50 / (2900 + 100) = 0.50 mA.",
+        "Galvanometer deflection: θ = 30 × (0.50 / 1.0) = 15.0 div, reading V_conv = (15.0 / 30) × 3.0 = 1.50 V (0.00% error)."
+      ],
+      "final_answer": "R_series = 2900 Ω; V_conv = 1.50 V matches standard voltmeter"
+    },
+    {
+      "title": "Converting G = 100 Ω, I_g = 1.0 mA into a 0–0.50 A ammeter",
+      "given": "The same galvanometer (G = 100 Ω, I_g = 0.001 A) is converted to measure up to I = 0.50 A using constantan wire of resistivity ρ = 4.9 × 10⁻⁷ Ω·m and diameter d = 0.40 mm.",
+      "steps": [
+        "Required shunt: S_shunt = (I_g · G) / (I − I_g) = (0.001 × 100) / (0.50 − 0.001) = 0.100 / 0.499 = 0.2004 Ω.",
+        "Wire cross-section: A = π d² / 4 = π × (0.0004)² / 4 = 1.2566 × 10⁻⁷ m².",
+        "Required length: L = S_shunt · A / ρ = (0.2004 × 1.2566 × 10⁻⁷) / (4.9 × 10⁻⁷) = 0.0514 m = 5.14 cm."
+      ],
+      "final_answer": "S_shunt = 0.2004 Ω, wire length L = 5.14 cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "missing_series_multiplier_burnout",
+      "trigger_description": "In voltmeter mode, the series multiplier resistor R_series is bypassed or far too small, driving coil current above the 1.0 mA full-scale limit.",
+      "severity": "critical",
+      "diagnostic_hint": "Restore the series resistance box R to (V / I_g) − G (2900 Ω for a 3.0 V range) before applying test voltage."
+    },
+    {
+      "code": "shunt_length_miscalculation",
+      "trigger_description": "In ammeter mode (or when fault toggle is enabled), the actual constantan shunt wire length produces a resistance deviating by more than 15% from S_shunt = (I_g·G)/(I − I_g).",
+      "severity": "warning",
+      "diagnostic_hint": "Recalculate L = S_shunt · A / ρ using the wire diameter (0.40 mm) and trim the shunt wire length to match."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "mode_label", "header": "Mode", "unit": "—", "derived": false, "decimals": 0 },
+      { "key": "std_reading", "header": "Standard Reading", "unit": "V/A", "derived": false, "decimals": 2 },
+      { "key": "theta_div", "header": "Galvo θ", "unit": "div", "derived": false, "decimals": 1 },
+      { "key": "conv_reading", "header": "Converted Reading", "unit": "V/A", "derived": true, "decimals": 2 },
+      { "key": "R_or_S_ohm", "header": "R or S", "unit": "Ω", "derived": true, "decimals": 3 },
+      { "key": "error_pct", "header": "Error", "unit": "%", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "std_reading",
+    "y_key": "conv_reading",
+    "x_label": "Standard meter reading (V or A)",
+    "y_label": "Converted galvanometer reading (V or A)",
+    "fit_type": "linear",
+    "slope_meaning": "Ideal slope = 1.00 (1:1 calibration with standard meter)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"appliedV\"]", "value": 2.4 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "click", "selector": "[data-mode=\"1\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-mode=\"0\"]" },
+      { "type": "wait", "ms": 150 },
+      { "type": "click", "selector": "[data-control=\"missingMultiplierFault\"]" },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

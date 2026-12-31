@@ -1,0 +1,195 @@
+{
+  "id": "chem-12-paper-chromatography",
+  "title": "Paper Chromatography: Separation of Pigments & Rf Calculation",
+  "class": 12,
+  "subject": "chemistry",
+  "chapter": "Surface Chemistry / Separation",
+  "aim": "To separate plant leaf pigments or ink dyes by ascending paper chromatography and calculate their retention factor Rf = d_solute / d_solvent.",
+  "sign_convention": "Distances are measured upward from the pencil origin baseline (0.0 cm) to the centre of each separated pigment spot and the solvent front; 0 < Rf < 1.",
+  "instruments": [
+    "ChromatographyJar",
+    "DropperBottle"
+  ],
+  "constants": {
+    "baseline_height_cm": 2
+  },
+  "parameters": [
+    {
+      "key": "solvent_front_cm",
+      "label": "Solvent front rise d_solvent",
+      "unit": "cm",
+      "min": 4,
+      "max": 12,
+      "step": 0.5,
+      "default": 10
+    },
+    {
+      "key": "pigment_index",
+      "label": "Pigment (0=Chl b..3=Carotene)",
+      "unit": "idx",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "spot_submerged_fault",
+      "label": "Spot submerged in solvent (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "ink_bleed_fault",
+      "label": "Ink pen baseline bleed (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "solute_distance_cm",
+      "label": "Solute rise d_solute",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "rf_value",
+      "label": "Retention factor Rf",
+      "unit": "ratio",
+      "decimals": 2
+    }
+  ],
+  "equations": [
+    {
+      "id": "rf",
+      "label": "Retention Factor",
+      "latex": "R_f = \\frac{\\text{Distance}_{\\text{solute}}}{\\text{Distance}_{\\text{solvent front}}}",
+      "ascii": "R_f = Distance_Solute / Distance_SolventFront"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "pigment": "Chlorophyll a",
+        "solute_distance_cm": 5.8,
+        "solvent_front_cm": 10
+      },
+      "steps": [
+        "Measure distance from pencil origin baseline to solvent front: 10.0 cm.",
+        "Measure distance from origin baseline to centre of blue-green Chlorophyll a band: 5.80 cm.",
+        "Compute Rf = 5.80 / 10.0 = 0.58."
+      ],
+      "final_answer": 0.58,
+      "unit": "ratio"
+    },
+    {
+      "given": {
+        "pigment": "β-Carotene",
+        "solute_distance_cm": 9.2,
+        "solvent_front_cm": 10
+      },
+      "steps": [
+        "Non-polar β-Carotene travels furthest with the organic mobile phase: 9.20 cm.",
+        "Divide by solvent front rise 10.0 cm: Rf = 9.20 / 10.0 = 0.92."
+      ],
+      "final_answer": 0.92,
+      "unit": "ratio"
+    }
+  ],
+  "faults": [
+    {
+      "code": "spot_submerged_below_solvent_line",
+      "trigger_description": "Lowering the pencil origin baseline below the liquid level dissolves the pigment spot directly into the jar solvent instead of migrating upward.",
+      "severity": "warning",
+      "diagnostic_hint": "Keep the pencil baseline at least 2.0 cm above the surface of the developing solvent."
+    },
+    {
+      "code": "ink_pen_baseline_bleed",
+      "trigger_description": "Drawing the origin baseline with ballpoint or fountain ink causes soluble ink dyes to bleed upward and contaminate every pigment band.",
+      "severity": "warning",
+      "diagnostic_hint": "Always draw the origin baseline and sample label with an insoluble graphite pencil."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "pigment_index",
+        "header": "Pigment #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "solvent_front_cm",
+        "header": "d_solvent",
+        "unit": "cm",
+        "derived": false,
+        "decimals": 1
+      },
+      {
+        "key": "solute_distance_cm",
+        "header": "d_solute",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "rf_value",
+        "header": "Rf",
+        "unit": "ratio",
+        "derived": true,
+        "decimals": 2
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "solvent_front_cm",
+    "y_key": "solute_distance_cm",
+    "x_label": "Solvent Front Distance",
+    "y_label": "Solute Band Distance",
+    "fit_type": "linear",
+    "slope_meaning": "Slope of d_solute vs d_solvent equals the constant retention factor Rf"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"β-Carotene\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"spot_submerged_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

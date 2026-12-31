@@ -1,0 +1,140 @@
+{
+  "lab_id": "bio-11-potato-osmometer",
+  "ncert_reference": {
+    "class": 11,
+    "chapter": "Plant Physiology",
+    "section": "Study of osmosis by potato osmometer and plasmolysis in Rhoeo peel (NCERT Class 11 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Pure water creeps invisibly through living potato cells until the cavity overflows — van 't Hoff's law Π = i M R T predicts the exact osmotic drive.",
+    "core_intuition": "Osmosis moves water molecules across a selectively permeable membrane from a region of higher water potential (pure water, Ψ_w = 0) toward a lower (more negative) water potential (concentrated sucrose solution, Ψ_s = −Π = −i M R T). In a living potato cup, water enters by endosmosis raising cavity level. Boiling denatures cell membranes and abolishes osmosis completely.",
+    "equation_ids": [
+      "psi",
+      "pi"
+    ],
+    "sign_convention_note": "Osmotic pressure Π is positive (bar); solute potential Ψ_s = −Π is always negative (bar).",
+    "key_takeaways": [
+      "Water moves from high (less negative) Ψ_w to low (more negative) Ψ_w across a semi-permeable membrane.",
+      "van 't Hoff equation: Π = i M R T (with i = 1 for non-electrolyte sucrose, R = 0.08314 L·bar·mol⁻¹·K⁻¹).",
+      "Boiling potato tissue kills the plasma membranes and completely prevents osmotic rise.",
+      "Equal concentrations (isotonic) yield ΔΨ_w = 0 and zero net water flow."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Potato osmometer cup",
+      "role": "Fresh peeled potato tuber carved into a flat-bottomed living semi-permeable cavity",
+      "range_or_spec": "Raw potato cup in distilled water dish; marker pin for initial level"
+    },
+    {
+      "name": "Compound microscope",
+      "role": "Confirms plasmolysis and deplasmolysis in Rhoeo epidermal peels",
+      "range_or_spec": "10×/40× objectives for viewing purple anthocyanin vacuoles"
+    },
+    {
+      "name": "Slide prep tray",
+      "role": "Supports mounting of turgid vs plasmolysed Rhoeo epidermal strips",
+      "range_or_spec": "Slides, coverslips, hypertonic sucrose & distilled water"
+    }
+  ],
+  "procedure_steps": [
+    "Peel a large raw potato tuber, flatten its base, and scoop out a deep cavity inside.",
+    "Fill the cavity with sucrose solution of known molarity M (0.1–1.0 M) and mark the initial meniscus with a pin.",
+    "Stand the potato cup inside a dish containing pure distilled water and leave undisturbed.",
+    "Measure the liquid level rise Δh (mm) and compare with Π = i M R T and Ψ_s = −Π."
+  ],
+  "precautions": [
+    "Always use a fresh raw potato cup; boiling destroys selective membrane permeability.",
+    "Trim the outer peel completely so water diffuses easily through living parenchyma cells.",
+    "Keep the outer dish filled with pure distilled water above the base of the cavity."
+  ],
+  "sources_of_error": [
+    "Using boiled or damaged potato tissue allows free diffusion rather than osmosis.",
+    "Using isotonic sucrose in both dish and cavity cancels the water-potential gradient."
+  ],
+  "worked_example": {
+    "given": {
+      "molarity_M": 0.5,
+      "i": 1,
+      "R_L_bar": 0.08314,
+      "T_K": 298.15
+    },
+    "steps": [
+      "Multiply i M R T = 1 × 0.5 × 0.08314 × 298.15.",
+      "Obtain Π = 12.39 bar and Ψ_s = −12.39 bar."
+    ],
+    "final_answer": 12.39,
+    "unit": "bar"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does water rise inside the potato cavity filled with sucrose solution?",
+      "expected_concepts": ["endosmosis", "higher to lower water potential", "semi-permeable membrane"],
+      "model_answer": "Pure water outside has higher water potential (0 bar) than sucrose solution inside (Ψ_s < 0), so water diffuses inward by endosmosis through living potato membranes.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "What happens if a boiled potato cup is used instead of a raw potato?",
+      "expected_concepts": ["dead membranes", "loss of selective permeability", "zero osmosis"],
+      "model_answer": "Boiling kills the plasma membranes and destroys selective permeability, so osmosis ceases completely.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "For your logged molarity {{latest.sucrose_molarity_m}} M, how do Π and Ψ_s relate?",
+      "expected_concepts": ["Ψ_s = −Π", "Π = i M R T", "liquid rise Δh"],
+      "model_answer": "At {{latest.sucrose_molarity_m}} M sucrose, osmotic pressure is {{latest.osmotic_pressure_bar}} bar and solute potential is {{latest.solute_potential_bar}} bar, producing rise {{latest.level_rise_mm}} mm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean solute potential {{mean.solute_potential_bar}} bar indicate about water direction?",
+      "expected_concepts": ["negative solute potential", "lower Ψ_w draws water", "mean Π"],
+      "model_answer": "A mean Ψ_s of {{mean.solute_potential_bar}} bar (mean Π = {{mean.osmotic_pressure_bar}} bar) is strongly negative relative to pure water, driving inward endosmosis.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What is the van 't Hoff factor i for sucrose versus NaCl?",
+      "expected_concepts": ["sucrose i = 1 non-electrolyte", "NaCl i ≈ 2 electrolyte", "stronger Ψ_s"],
+      "model_answer": "Sucrose does not dissociate in water (i = 1), whereas NaCl dissociates into Na⁺ and Cl⁻ (i ≈ 2), doubling the osmotic pressure at equal molarity.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What happens to a Rhoeo epidermal cell placed in a hypertonic sucrose solution?",
+      "expected_concepts": ["exosmosis", "plasmolysis", "protoplast shrinks from wall"],
+      "model_answer": "Water leaves the vacuole by exosmosis, causing the protoplast to shrink away from the rigid cell wall (plasmolysis).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "NEET",
+      "misconception": "Solute potential Ψ_s is a positive quantity like osmotic pressure Π.",
+      "correction": "Adding solutes lowers water potential below pure water (0 bar), so Ψ_s = −Π is always negative.",
+      "quick_check": "What is the sign of Ψ_s for any aqueous solution? (Negative.)"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "A boiled potato cup speeds up osmosis because heat softens tissue.",
+      "correction": "Boiling denatures plasma membranes, killing selective permeability and halting osmosis entirely.",
+      "quick_check": "Why is a boiled potato cup used as a negative control?"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Placing pure water inside and sucrose outside causes water to rise in the cavity.",
+      "correction": "Reversing solutions triggers exosmosis, causing the cavity liquid level to drop instead of rise.",
+      "quick_check": "In which direction does water move during endosmosis?"
+    }
+  ]
+}

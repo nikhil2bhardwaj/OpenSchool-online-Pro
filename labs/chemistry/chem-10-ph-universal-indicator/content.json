@@ -1,0 +1,120 @@
+{
+  "lab_id": "chem-10-ph-universal-indicator",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Acids, Bases and Salts",
+    "section": "pH of Samples Using pH Paper & Universal Indicator (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Touch a single drop onto universal pH paper and watch the strip swing from fiery red acid (pH 1) through cool emerald water (pH 7) to deep violet base (pH 13)!",
+    "core_intuition": "pH measures hydrogen ion concentration logarithmically as pH = −log₁₀[H⁺]. At 298 K, water obeys [H⁺][OH⁻] = 10⁻¹⁴, so pH + pOH = 14 always holds. Because every unit step changes [H⁺] by a factor of 10, dilute HCl (pH 1) has a million times more H⁺ ions than neutral water (pH 7).",
+    "equation_ids": ["ph-def", "ph-poh"],
+    "sign_convention_note": "Values below 7 are acidic, 7 is neutral, and values above 7 are basic (at 298 K).",
+    "key_takeaways": [
+      "Strong acids (HCl, pH ≈ 1) have high [H⁺]; strong bases (NaOH, pH ≈ 13) have high [OH⁻].",
+      "Dry HCl does not ionize without water, so pH paper stays neutral.",
+      "Always wash the glass dropper between samples to avoid cross-neutralization."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Universal pH strip comparator", "role": "Matches colour to pH 0–14 scale", "range_or_spec": "pH 0–14" },
+    { "name": "Test tube rack (6 samples)", "role": "Holds acids, water, and bases", "range_or_spec": "Labelled tubes" },
+    { "name": "Dropper bottle", "role": "Places one clean drop on strip", "range_or_spec": "Glass pipette" }
+  ],
+  "procedure_steps": [
+    "Arrange six labelled clean test tubes holding HCl, lemon juice, ethanoic acid, water, NaHCO₃, and NaOH.",
+    "Use a clean rinsed dropper to transfer one drop of sample onto a strip of pH paper.",
+    "Compare the immediate colour change against the standard universal pH comparator chart (0–14).",
+    "Record pH, compute pOH = 14 − pH, and verify whether each substance is acidic, neutral, or basic."
+  ],
+  "precautions": [
+    "Rinse the dropper with distilled water between every sample.",
+    "Do not dip dry pH paper directly into dry HCl gas without moistening it first.",
+    "Match colour immediately in good light before evaporation alters the strip."
+  ],
+  "sources_of_error": [
+    "Cross-neutralization from an unwashed dropper.",
+    "Testing dry acid crystals or gas without water for ionization.",
+    "Subjective colour matching between adjacent pH bands."
+  ],
+  "worked_example": {
+    "given": { "sample": "Dilute HCl", "H_plus_M": 0.1 },
+    "steps": [
+      "[H⁺] = 10⁻¹ mol/L.",
+      "pH = −log₁₀(10⁻¹) = 1.0, pOH = 13.0."
+    ],
+    "final_answer": 1.0,
+    "unit": "pH"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What does a pH value of 7 represent at 298 K?",
+      "expected_concepts": ["neutral", "H+ equals OH-", "pure water"],
+      "model_answer": "pH 7 means the solution is neutral with equal concentrations [H⁺] = [OH⁻] = 10⁻⁷ mol/L at 298 K.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading pH = {{latest.ph}}, verify pOH = {{latest.poh}} using pH + pOH = 14.",
+      "expected_concepts": ["14 minus pH", "ionic product of water"],
+      "model_answer": "At 298 K, pOH = 14 − {{latest.ph}} = {{latest.poh}} (sum {{latest.ph_sum}}).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Given your mean pH {{result.ph}} and mean pOH {{result.poh}}, how much more acidic is pH 1 than pH 3?",
+      "expected_concepts": ["logarithmic scale", "100 times", "10^2"],
+      "model_answer": "Each pH unit is a 10× change, so pH 1 has 10² = 100× higher [H⁺] than pH 3 (compared to your mean pH {{result.ph}}, pOH {{result.poh}}).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "Compared to your mean pH {{mean.ph}}, why does dry HCl fail to change dry blue litmus or pH paper?",
+      "expected_concepts": ["no ionization", "hydronium ions needed", "water required"],
+      "model_answer": "Without water, HCl molecules cannot form H₃O⁺ ions so dry paper remains near neutral instead of showing the true acidic pH (mean {{mean.ph}}).",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What colour does universal indicator show in dilute NaOH (pH 13)?",
+      "expected_concepts": ["violet", "dark purple", "blue-violet"],
+      "model_answer": "Strong bases around pH 12–14 turn universal indicator deep blue-violet or dark purple.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does an unwashed dropper distort pH readings of weak acids and bases?",
+      "expected_concepts": ["cross-neutralization", "H+ reacts with OH-", "shifts toward 7"],
+      "model_answer": "Residual acid or base neutralizes part of the next sample drop, pulling the apparent pH artificially toward neutral 7.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Thinking higher pH means stronger acid.",
+      "correction": "pH is −log₁₀[H⁺]: lower pH means higher [H⁺] and stronger acid; higher pH means stronger base.",
+      "quick_check": "pH 1 is strongly acidic; pH 13 is strongly basic."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Treating pH 2 as twice as acidic as pH 4.",
+      "correction": "Because the scale is logarithmic, ΔpH = 2 corresponds to a 10² = 100× factor in [H⁺].",
+      "quick_check": "1 pH unit = 10× [H⁺]."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Expecting dry HCl gas to turn dry litmus red.",
+      "correction": "Acidic character requires aqueous H₃O⁺ ionization; moisture must be present.",
+      "quick_check": "No water → no colour change."
+    }
+  ]
+}

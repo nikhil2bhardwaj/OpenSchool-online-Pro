@@ -1,0 +1,134 @@
+{
+  "lab_id": "chem-12-paper-chromatography",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Surface Chemistry / Separation",
+    "section": "Separation of pigments from leaf/ink extract by paper chromatography and Rf calculation (CBSE Class 11–12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Capillary action splits a single dark spot into a vibrant ribbon of pigments — every pure component owns a reproducible fingerprint Rf = d_solute / d_solvent.",
+    "core_intuition": "In ascending paper chromatography, pigments partition between the stationary water phase trapped in cellulose fibres and the rising organic mobile phase. Components with stronger affinity for the mobile phase travel farther up the strip. Measuring both pigment-centre rise and solvent-front rise strictly from the graphite pencil baseline yields the dimensionless retention factor Rf = d_solute / d_solvent (0 ≤ Rf ≤ 1).",
+    "equation_ids": [
+      "rf"
+    ],
+    "sign_convention_note": "Both d_solute and d_solvent are measured upward from the pencil origin baseline (not from the bottom cut edge of the paper).",
+    "key_takeaways": [
+      "Rf = d_solute / d_solvent is dimensionless and strictly bounded between 0 and 1.",
+      "Draw the baseline with insoluble graphite pencil — never ballpoint or fountain ink.",
+      "Keep the origin spot at least 2.0 cm above the solvent pool so pigment does not wash downward.",
+      "Keep the jar lid closed to saturate the chamber with solvent vapour and prevent uneven drying."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Chromatography jar with lid",
+      "role": "Encloses the paper strip in a vapour-saturated mobile-phase atmosphere",
+      "range_or_spec": "Tall glass jar with ground-glass lid and vertical hook clip"
+    },
+    {
+      "name": "Dropper bottle & capillary spotter",
+      "role": "Applies a small, concentrated pigment spot cleanly on the pencil baseline",
+      "range_or_spec": "Whatman No. 1 filter paper strip; graphite pencil origin mark"
+    }
+  ],
+  "procedure_steps": [
+    "Draw a horizontal origin baseline 2.0 cm above the bottom edge of a chromatography paper strip using a graphite pencil.",
+    "Spot the concentrated leaf extract or ink mixture cleanly at the centre of the baseline and allow it to dry.",
+    "Suspend the strip vertically in the closed chromatography jar so the solvent touches only the bottom edge below the baseline.",
+    "Remove the strip before the solvent reaches the top, mark the solvent front, and compute Rf = d_solute / d_solvent."
+  ],
+  "precautions": [
+    "Always mark the origin baseline and sample labels with a graphite pencil, never ink.",
+    "Keep the pigment spot clearly above the solvent meniscus to prevent washout into the pool.",
+    "Keep the jar lid closed throughout development so the mobile phase rises evenly."
+  ],
+  "sources_of_error": [
+    "Submerging the origin spot washes pigments into the bulk solvent instead of separating them upward.",
+    "Measuring distance from the cut bottom edge rather than the pencil baseline systematically skews Rf."
+  ],
+  "worked_example": {
+    "given": {
+      "pigment": "Chlorophyll a",
+      "solvent_front_cm": 10.0,
+      "solute_distance_cm": 5.8
+    },
+    "steps": [
+      "Verify that the pencil baseline stayed at least 2.0 cm above the solvent pool.",
+      "Apply Rf = d_solute / d_solvent.",
+      "Compute Rf = 5.80 / 10.0 = 0.58 (dimensionless ratio between 0 and 1)."
+    ],
+    "final_answer": 0.58,
+    "unit": "ratio"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is the chromatography baseline drawn with a graphite pencil instead of a ballpoint pen?",
+      "expected_concepts": ["graphite insoluble", "ink dissolves and migrates", "prevents contamination"],
+      "model_answer": "Graphite is insoluble in organic solvents, whereas ballpoint or fountain ink dissolves and migrates upward, contaminating the pigment bands.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why can the retention factor Rf never exceed 1.0?",
+      "expected_concepts": ["mobile phase speed limit", "d_solute ≤ d_solvent", "0 ≤ Rf ≤ 1"],
+      "model_answer": "A solute cannot travel faster or farther than the mobile phase carrying it, so d_solute ≤ d_solvent and 0 ≤ Rf ≤ 1.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "For your logged solute rise {{latest.solute_distance_cm}} cm at solvent front {{latest.solvent_front_cm}} cm, what is Rf?",
+      "expected_concepts": ["Rf = d_solute / d_solvent", "ratio calculation", "dimensionless"],
+      "model_answer": "Dividing d_solute = {{latest.solute_distance_cm}} cm by d_solvent = {{latest.solvent_front_cm}} cm gives Rf = {{latest.rf_value}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your mean solute rise {{mean.solute_distance_cm}} cm correspond to your mean Rf {{mean.rf_value}}?",
+      "expected_concepts": ["mean solute distance", "mean retention factor", "consistency"],
+      "model_answer": "A mean solute rise of {{mean.solute_distance_cm}} cm corresponds to a mean retention factor of {{mean.rf_value}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "What happens if the origin spot is submerged below the solvent level in the jar?",
+      "expected_concepts": ["dissolves downward", "no capillary separation", "baseline height ≥ 2 cm"],
+      "model_answer": "The sample dissolves directly downward into the solvent pool rather than rising cleanly by capillary action up the paper.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why must the chromatography jar stay covered during development?",
+      "expected_concepts": ["vapour saturation", "prevents uneven evaporation", "uniform solvent front"],
+      "model_answer": "Keeping the chamber closed saturates the air with solvent vapour, preventing uneven evaporation from the paper edge.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Submerging the sample spot speeds up separation.",
+      "correction": "Pigment washes into the bulk liquid leaving no separated bands to measure. Place the pencil origin baseline at least 2.0 cm above the liquid meniscus.",
+      "quick_check": "How high above the solvent meniscus should the pencil baseline sit?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Drawing the origin line with a fine ballpoint pen gives cleaner marks.",
+      "correction": "Soluble ink dyes bleed up the chromatogram and produce false spots. Always mark the baseline and labels with graphite pencil.",
+      "quick_check": "Why does ballpoint ink ruin a paper chromatogram?"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Measuring solute distance from the submerged bottom edge of the paper.",
+      "correction": "Distances must start at the origin baseline, not the bottom paper edge. Zero the ruler directly on the pencil baseline.",
+      "quick_check": "Where should zero on your ruler align when computing Rf? (On the pencil baseline.)"
+    }
+  ]
+}

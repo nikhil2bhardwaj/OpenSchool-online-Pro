@@ -713,6 +713,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
   canvasLifecycle.resize();
   canvasLifecycle.start();
 
+  const btnCleanups = [];
   const btn = (label, onClick) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -721,8 +722,13 @@ export function mountDigitalStopwatch(container, initialState = {}) {
     b.setAttribute("aria-label", label);
     b.style.cssText = "padding:6px 14px;margin:4px;border-radius:6px;border:1px solid var(--inst-bezel-light);background:var(--inst-bezel);color:var(--text-primary);font:600 12px var(--font-mono);cursor:pointer;";
     b.textContent = label;
+    const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } };
     b.addEventListener("click", onClick);
-    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } });
+    b.addEventListener("keydown", onKey);
+    btnCleanups.push(() => {
+      b.removeEventListener("click", onClick);
+      b.removeEventListener("keydown", onKey);
+    });
     return b;
   };
 
@@ -870,6 +876,7 @@ export function mountDigitalStopwatch(container, initialState = {}) {
       if (canvasLifecycle) canvasLifecycle.destroy();
       for (const c of handleCleanups) { try { c(); } catch {} }
       handleCleanups = [];
+      for (const c of btnCleanups.splice(0)) { try { c(); } catch {} }
       host.remove();
     },
     getState: () => ({ timeS: state.timeS, running: state.running, laps: [...state.laps], formatted: formatTime(state.timeS) })

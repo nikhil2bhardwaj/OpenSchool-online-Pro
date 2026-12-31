@@ -1,0 +1,143 @@
+{
+  "lab_id": "bio-12-pollen-germination",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Sexual Reproduction in Flowering Plants",
+    "section": "Study of pollen germination on a slide (NCERT Class 12 Biology Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Dust golden pollen onto a drop of 10% sucrose + boric acid and watch living pollen tubes sprout right across the slide.",
+    "core_intuition": "Pollen grains germinate when supplied with water, nutrients (sucrose), and trace minerals (boric acid, calcium, magnesium). Pure water is hypotonic and bursts grains via rapid endosmosis, while excess sucrose (>20%) is hypertonic and inhibits tube extension. Counting germinated grains bearing distinct tubes against total grains in the field yields Germination % = (Germinated / Total) × 100.",
+    "equation_ids": [
+      "germ"
+    ],
+    "sign_convention_note": "Germination percentage is reported on a 0–100% scale from counts inside the same microscope field.",
+    "key_takeaways": [
+      "Optimal medium is ~10% sucrose supplemented with trace boric acid and calcium.",
+      "Pure distilled water is hypotonic and bursts pollen grains before tubes grow.",
+      "Excessive sucrose (>20%) creates hypertonic stress suppressing germination.",
+      "Germination % = (Germinated / Total) × 100 quantifies viability across trials."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Compound microscope",
+      "role": "Counts germinated grains with emerging pollen tubes vs ungerminated grains",
+      "range_or_spec": "10× eyepiece with 10× objective lens"
+    },
+    {
+      "name": "Cavity slide prep tray",
+      "role": "Holds hanging-drop nutrient medium undisturbed during incubation",
+      "range_or_spec": "Clean cavity slide, coverslip, petroleum jelly rim"
+    },
+    {
+      "name": "Dropper bottle (sucrose medium)",
+      "role": "Delivers 10% sucrose + boric acid nutrient drop cleanly",
+      "range_or_spec": "2%–24% sucrose range; optimal 10%"
+    },
+    {
+      "name": "Digital stopwatch",
+      "role": "Tracks 15–30 min incubation interval for consistent pollen tube scoring",
+      "range_or_spec": "0.01 s resolution with start/lap/reset"
+    }
+  ],
+  "procedure_steps": [
+    "Prepare a nutrient medium containing 10 g sucrose and 10 mg boric acid in 100 mL distilled water.",
+    "Place one drop of medium on a clean cavity slide and dust fresh mature pollen grains lightly across it.",
+    "Leave undisturbed for 15–30 minutes at room temperature using the stopwatch.",
+    "Count total pollen grains and grains with distinct pollen tubes under low power, then compute Germination %."
+  ],
+  "precautions": [
+    "Use fresh mature pollen from newly dehisced anthers for high viability.",
+    "Always use balanced 10% sucrose + boric acid medium — never pure distilled water.",
+    "Dust pollen lightly so overlapping clumps do not hide emerging tubes."
+  ],
+  "sources_of_error": [
+    "Pure water bursts pollen grains via hypotonic shock, giving false low counts.",
+    "Overly concentrated sucrose plasmolyses pollen and stunts tube emergence."
+  ],
+  "worked_example": {
+    "given": {
+      "germinated": 17,
+      "total_pollen": 20,
+      "sucrose_pct": 10
+    },
+    "steps": [
+      "Count 17 germinated grains bearing distinct pollen tubes out of 20 total grains.",
+      "Compute Germination % = (17 / 20) × 100 = 85.0%."
+    ],
+    "final_answer": 85.0,
+    "unit": "%"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What is the role of boric acid in the pollen germination medium?",
+      "expected_concepts": ["stimulates pollen tube growth", "sugar transport", "cell wall synthesis"],
+      "model_answer": "Boric acid facilitates sucrose uptake and supports pectin cross-linking at the rapidly growing pollen tube tip.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why does pollen fail to germinate cleanly in pure distilled water?",
+      "expected_concepts": ["hypotonic medium", "rapid endosmosis", "bursting pollen grains"],
+      "model_answer": "Pure water is strongly hypotonic, driving rapid water entry that bursts pollen grains before viable tubes can emerge.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "With your logged counts ({{latest.germinated_pollen}} of {{latest.total_pollen}} grains), what is your germination percentage?",
+      "expected_concepts": ["(germinated/total)×100", "sucrose concentration", "viability"],
+      "model_answer": "In {{latest.sucrose_pct}}% sucrose medium, Germination % = ({{latest.germinated_pollen}} / {{latest.total_pollen}}) × 100 = {{latest.germination_pct}}%.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your mean germination rate {{mean.germination_pct}}% reflect medium osmolarity?",
+      "expected_concepts": ["mean germination", "mean germinated count", "optimal 10% peak"],
+      "model_answer": "A mean count of {{mean.germinated_pollen}} germinated grains yields {{mean.germination_pct}}%, peaking sharply when the medium stays near optimal 10% sucrose.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Through which region of the pollen wall does the pollen tube emerge?",
+      "expected_concepts": ["germ pore", "thin sporopollenin", "intine protrusion"],
+      "model_answer": "The flexible intine protrudes out through a germ pore where the tough outer exine (sporopollenin) is absent.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does excessive sucrose (>20%) inhibit pollen germination?",
+      "expected_concepts": ["hypertonic stress", "prevents water uptake", "exosmosis"],
+      "model_answer": "High sucrose makes the external medium hypertonic, hindering water absorption needed to generate turgor pressure for tube elongation.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Pure distilled water is best for watching pollen germination.",
+      "correction": "Pure water is hypotonic and bursts pollen grains; always use 10% sucrose + trace boric acid.",
+      "quick_check": "What happens to pollen grains placed in pure distilled water?"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "The pollen tube emerges straight through a thick layer of sporopollenin.",
+      "correction": "Pollen tubes emerge only through germ pores where sporopollenin is absent.",
+      "quick_check": "What is the opening in the exine through which the pollen tube emerges?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Doubling sucrose above 20% doubles germination speed.",
+      "correction": "Concentrated sucrose becomes hypertonic, inhibiting osmotic water uptake and tube growth.",
+      "quick_check": "Around what sucrose concentration does germination peak? (~10%)"
+    }
+  ]
+}

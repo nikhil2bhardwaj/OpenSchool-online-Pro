@@ -1,0 +1,143 @@
+{
+  "lab_id": "chem-12-enthalpy-dissolution",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Thermodynamics / Thermochemistry",
+    "section": "Enthalpy of dissolution of CuSO₄ / KNO₃ and enthalpy of neutralization (CBSE Class 11–12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch the thermometer climb with anhydrous CuSO₄ or plunge with KNO₃ — one sign flip turns ΔT straight into molar enthalpy ΔH = −q/n.",
+    "core_intuition": "When a salt dissolves in water inside an insulated calorimeter, heat flows between the reaction system and the surrounding solution plus vessel. Total heat absorbed by the calorimeter is q = (m·c + W)·ΔT, where W is the calorimeter water equivalent. Because the system loses heat whenever the solution warms (ΔT > 0), molar enthalpy carries a negative sign: ΔH = −q/n (negative for exothermic CuSO₄, positive for endothermic KNO₃).",
+    "equation_ids": [
+      "q_cal",
+      "dh"
+    ],
+    "sign_convention_note": "ΔT = T_final − T_initial. A temperature rise gives q > 0 and exothermic ΔH = −q/n < 0; a temperature drop gives q < 0 and endothermic ΔH > 0.",
+    "key_takeaways": [
+      "Total heat capacity equals (m·c + W), including calorimeter water equivalent W.",
+      "ΔH = −q / n flips sign between solution heat change and reaction enthalpy.",
+      "Anhydrous CuSO₄ dissolves exothermically (hydration > lattice); KNO₃ dissolves endothermically (lattice > hydration).",
+      "Strong-acid + strong-base neutralization releases ≈ −57.3 kJ/mol per mole of water formed."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Insulated calorimeter & thermometer",
+      "role": "Minimises heat leak while measuring steady initial and peak/trough temperature",
+      "range_or_spec": "Polystyrene/nested beaker (W = 20.0 J/°C); 0.1 °C thermometer"
+    },
+    {
+      "name": "Digital balance",
+      "role": "Weighs solute mass accurately to calculate moles n = m/M",
+      "range_or_spec": "0.01 g readability; dry weighing paper"
+    },
+    {
+      "name": "Volumetric pipette (100 mL)",
+      "role": "Transfers an exact 100.0 mL volume of distilled water into the calorimeter",
+      "range_or_spec": "100.0 mL nominal (100.0 g water at ~25 °C)"
+    }
+  ],
+  "procedure_steps": [
+    "Measure 100.0 mL of distilled water into the clean insulated calorimeter and record its steady initial temperature (25.0 °C).",
+    "Weigh the chosen solute accurately on the digital balance (e.g., 4.0 g CuSO₄ or KNO₃).",
+    "Add the solute quickly, close the insulated lid immediately, stir gently, and record the maximum or minimum steady temperature.",
+    "Compute heat q = (mc + W)ΔT and molar enthalpy ΔH = −q/n across at least three runs."
+  ],
+  "precautions": [
+    "Keep the insulated lid tightly seated during stirring to minimise convective heat loss.",
+    "Stir gently and continuously with a non-metallic stirrer so the salt dissolves rapidly and uniformly.",
+    "Use freshly opened anhydrous CuSO₄; pre-hydrated salt releases much less heat."
+  ],
+  "sources_of_error": [
+    "Heat exchange with ambient air through an unsealed lid dampens |ΔT| by 20–30%.",
+    "Omitting the calorimeter water equivalent W systematically underestimates |ΔH|."
+  ],
+  "worked_example": {
+    "given": {
+      "solute": "anhydrous CuSO₄",
+      "mass_solute_g": 4.0,
+      "molar_mass_g_mol": 159.61,
+      "mass_water_g": 100.0,
+      "water_equivalent_J_C": 20.0,
+      "delta_T_C": 3.8
+    },
+    "steps": [
+      "Compute moles of solute: n = 4.0 / 159.61 = 0.02506 mol.",
+      "Calculate total heat absorbed by solution + calorimeter: q = (100 × 4.184 + 20.0) × 3.80 = 1666 J.",
+      "Divide by moles with negative sign for exothermic heat release: ΔH = −1.666 / 0.02506 = −66.5 kJ/mol."
+    ],
+    "final_answer": -66.5,
+    "unit": "kJ/mol"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why is dissolution of anhydrous CuSO₄ exothermic whereas KNO₃ is endothermic?",
+      "expected_concepts": ["hydration enthalpy", "lattice enthalpy", "exothermic ΔH < 0 vs endothermic ΔH > 0"],
+      "model_answer": "Hydration energy released for Cu²⁺ and SO₄²⁻ exceeds the lattice enthalpy of anhydrous CuSO₄ (ΔH < 0), while KNO₃ lattice enthalpy exceeds its hydration energy (ΔH > 0).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why must the calorimeter water equivalent W be included in q = (mc + W)ΔT?",
+      "expected_concepts": ["calorimeter wall heat capacity", "underestimates |ΔH|", "total heat capacity"],
+      "model_answer": "The calorimeter wall, stirrer, and thermometer bulb absorb or release heat alongside the liquid; omitting W systematically underestimates |ΔH|.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "From your recorded ΔT = {{latest.delta_t_c}} °C, what is the molar enthalpy ΔH?",
+      "expected_concepts": ["q = (mc + W)ΔT", "ΔH = −q/n", "sign convention"],
+      "model_answer": "Using q = {{latest.heat_q_j}} J from ΔT = {{latest.delta_t_c}} °C gives ΔH = {{latest.enthalpy_kj_mol}} kJ/mol.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean enthalpy {{mean.enthalpy_kj_mol}} kJ/mol indicate about the sign of heat flow?",
+      "expected_concepts": ["negative ΔH exothermic", "positive ΔH endothermic", "mean ΔT correlation"],
+      "model_answer": "A mean ΔT of {{mean.delta_t_c}} °C gives mean ΔH = {{mean.enthalpy_kj_mol}} kJ/mol, where negative ΔH is exothermic and positive ΔH is endothermic.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why is a polystyrene cup preferred over a bare glass beaker for school calorimetry?",
+      "expected_concepts": ["low thermal conductivity", "low heat capacity", "reduced heat loss"],
+      "model_answer": "Expanded polystyrene has low thermal conductivity and low heat capacity, sharply reducing convective and conductive heat loss.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What is the standard enthalpy of neutralization of a strong acid with a strong base?",
+      "expected_concepts": ["−57.3 kJ/mol", "H⁺ + OH⁻ → H₂O", "complete dissociation"],
+      "model_answer": "Approximately −57.3 kJ/mol per mole of water formed, corresponding to H⁺(aq) + OH⁻(aq) → H₂O(l).",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Omitting the negative sign in ΔH = −q/n when temperature rises.",
+      "correction": "A positive solution temperature rise (q > 0) means the reaction itself lost heat (exothermic, ΔH < 0). Always apply ΔH = −q_solution / n.",
+      "quick_check": "If dissolving a salt warms the water, is ΔH positive or negative? (Negative.)"
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Forgetting calorimeter water equivalent W in q = m·c·ΔT.",
+      "correction": "Dropping W reduces calculated heat q and biases |ΔH| low. Always use total heat capacity C_total = m·c + W.",
+      "quick_check": "What units does water equivalent W have when added to m·c? (J/°C or J/K.)"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Leaving the calorimeter lid open while stirring makes reading the thermometer easier.",
+      "correction": "Heat leaks to ambient air, dampening |ΔT| by 20–30%. Keep the insulated lid seated tightly during dissolution.",
+      "quick_check": "How does an open lid distort the measured value of |ΔH|? (Makes it artificially smaller.)"
+    }
+  ]
+}

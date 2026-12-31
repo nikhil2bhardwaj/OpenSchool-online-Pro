@@ -281,7 +281,12 @@ test("all-lab discovery includes implemented labs and ignores planned placeholde
   assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-meter-bridge"))));
   assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-10-ohms-law"))));
   assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-wire-resistivity"))));
-  assert.ok(!labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-meter-bridge-series"))));
+  assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-meter-bridge-series"))));
+  assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-12-galvanometer-half-deflection"))));
+  assert.ok(labs.some((lab) => lab.endsWith(path.join("physics", "phy-10-glass-slab-refraction"))));
+  assert.equal(labs.length, 47);
+  assert.ok(labs.some((lab) => lab.endsWith(path.join("biology", "bio-09-onion-cheek-cells"))));
+  assert.ok(!labs.some((lab) => lab.endsWith(path.join("biology", "bio-99-nonexistent-placeholder"))));
 });
 
 function createMiniRepo(files) {

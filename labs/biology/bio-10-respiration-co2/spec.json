@@ -1,0 +1,214 @@
+{
+  "id": "bio-10-respiration-co2",
+  "title": "Experimental Proof that CO2 is Released During Respiration",
+  "class": 10,
+  "subject": "biology",
+  "chapter": "Life Processes",
+  "aim": "To show experimentally that carbon dioxide is released during aerobic respiration in germinating seeds using KOH absorber and delivery-tube water rise.",
+  "sign_convention": "Water level rise Δh (cm) in the bent delivery tube is positive upward as O₂ is consumed and evolved CO₂ is absorbed by KOH.",
+  "instruments": [
+    "Respirometer"
+  ],
+  "constants": {
+    "rate_cm_per_min": 0.14
+  },
+  "parameters": [
+    {
+      "key": "elapsed_min",
+      "label": "Observation time",
+      "unit": "min",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "default": 30
+    },
+    {
+      "key": "seed_mass_g",
+      "label": "Germinating seed mass",
+      "unit": "g",
+      "min": 10,
+      "max": 50,
+      "step": 10,
+      "default": 20
+    },
+    {
+      "key": "air_leak_fault",
+      "label": "Air leak in cork (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "dry_seeds_fault",
+      "label": "Dry non-germinating seeds (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "no_koh_fault",
+      "label": "Forgot KOH absorber (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "water_rise_cm",
+      "label": "Water rise Δh",
+      "unit": "cm",
+      "decimals": 2
+    },
+    {
+      "key": "co2_absorbed_ml",
+      "label": "CO₂ absorbed",
+      "unit": "mL",
+      "decimals": 1
+    }
+  ],
+  "equations": [
+    {
+      "id": "resp",
+      "label": "Aerobic Respiration",
+      "latex": "\\text{C}_6\\text{H}_{12}\\text{O}_6 + 6\\text{O}_2 \\to 6\\text{CO}_2 + 6\\text{H}_2\\text{O} + \\text{Energy}",
+      "ascii": "C6H12O6 + 6O2 -> 6CO2 + 6H2O + Energy"
+    },
+    {
+      "id": "koh",
+      "label": "KOH CO₂ Absorption",
+      "latex": "2\\text{KOH} + \\text{CO}_2 \\to \\text{K}_2\\text{CO}_3 + \\text{H}_2\\text{O}",
+      "ascii": "2KOH + CO2 -> K2CO3 + H2O"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "elapsed_min": 30,
+        "seed_mass_g": 20,
+        "rate_cm_per_min": 0.14
+      },
+      "steps": [
+        "Scale respiration rate linearly with germinating seed mass (20 g / 20 g = 1.0).",
+        "Compute water rise: Δh = 0.14 × 30 = 4.20 cm."
+      ],
+      "final_answer": 4.2,
+      "unit": "cm"
+    },
+    {
+      "given": {
+        "elapsed_min": 60,
+        "seed_mass_g": 20,
+        "rate_cm_per_min": 0.14
+      },
+      "steps": [
+        "Double the observation time to 60 min with constant moist seed mass (20 g).",
+        "Compute water rise: Δh = 0.14 × 60 = 8.40 cm."
+      ],
+      "final_answer": 8.4,
+      "unit": "cm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "air_leak_cork_no_water_rise",
+      "trigger_description": "An unsealed cork lets outside air equalize internal pressure, preventing water from rising in the delivery tube.",
+      "severity": "warning",
+      "diagnostic_hint": "Seal the rubber cork and tube joints airtight with petroleum jelly (Vaseline)."
+    },
+    {
+      "code": "dry_non_germinating_seeds",
+      "trigger_description": "Dry dormant seeds respire negligibly compared to moist germinating seeds, producing no detectable pressure drop.",
+      "severity": "warning",
+      "diagnostic_hint": "Use freshly soaked, moist germinating gram or pea seeds."
+    },
+    {
+      "code": "forgot_koh_absorber",
+      "trigger_description": "Without KOH solution in the ignition tube, evolved CO₂ replaces consumed O₂ (1:1), leaving net gas volume unchanged.",
+      "severity": "warning",
+      "diagnostic_hint": "Suspend a small test tube containing fresh KOH solution inside the conical flask."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "elapsed_min",
+        "header": "Time (min)",
+        "unit": "min",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "seed_mass_g",
+        "header": "Seeds (g)",
+        "unit": "g",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "water_rise_cm",
+        "header": "Rise Δh",
+        "unit": "cm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "co2_absorbed_ml",
+        "header": "CO₂ (mL)",
+        "unit": "mL",
+        "derived": true,
+        "decimals": 1
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "elapsed_min",
+    "y_key": "water_rise_cm",
+    "x_label": "Elapsed Time",
+    "y_label": "Water Rise Δh",
+    "fit_type": "linear",
+    "slope_meaning": "Slope equals the steady respiration-driven pressure-drop rate (cm/min)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"40 g\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"no_koh_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

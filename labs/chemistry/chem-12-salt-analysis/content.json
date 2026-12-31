@@ -1,0 +1,141 @@
+{
+  "lab_id": "chem-12-salt-analysis",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Systematic Qualitative Analysis",
+    "section": "Identification of one cation and one anion in a given inorganic salt (CBSE Class 12 Chemistry Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Follow the K_sp precipitation ladder from Group 0 to Group V — never skip a rung, or an earlier ion hijacks your precipitate.",
+    "core_intuition": "Inorganic salt analysis separates cations selectively using the common-ion effect and wide differences in solubility product K_sp. Acidic H₂S suppresses [S²⁻] just enough to precipitate Group II sulphides (e.g., CuS, log₁₀ K_sp = −35.2) without touching Group IV sulphides (ZnS, ~10⁻²⁴). Clean platinum-wire flame emission wavelengths (Na⁺ 589 nm, Cu²⁺ 515 nm, Ca²⁺ 622 nm) and sequential anion tests (dil./conc. H₂SO₄, BaCl₂, AgNO₃) confirm both ions unambiguously.",
+    "equation_ids": [
+      "ksp"
+    ],
+    "sign_convention_note": "Precipitate solubility is reported as log₁₀(K_sp); more negative values indicate far less soluble salts that precipitate first.",
+    "key_takeaways": [
+      "Always test cations strictly from Group 0 through Group V, filtering each precipitate completely before advancing.",
+      "Lower K_sp salts precipitate at lower [S²⁻]: CuS (Group II, acidic H₂S) before ZnS (Group IV, basic H₂S).",
+      "Clean the platinum wire in conc. HCl before every flame test so trace Na⁺ (589 nm) cannot mask other ions.",
+      "Add NH₄OH dropwise to avoid dissolving Cu(OH)₂/Zn(OH)₂ into soluble ammine complexes."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Test tube rack & filter funnel",
+      "role": "Organises sequential group separations and confirmatory wet tests",
+      "range_or_spec": "6 borosilicate test tubes with labels for Groups 0–V"
+    },
+    {
+      "name": "Bunsen burner & platinum wire",
+      "role": "Performs dry flame-emission tests after cleaning wire in conc. HCl",
+      "range_or_spec": "Non-luminous blue flame (~1500 °C); clean platinum loop"
+    },
+    {
+      "name": "Dropper bottles (group reagents)",
+      "role": "Delivers dil. HCl, H₂S, NH₄OH, BaCl₂, and AgNO₃ dropwise",
+      "range_or_spec": "Amber/clear glass reagent bottles with fine droppers"
+    }
+  ],
+  "procedure_steps": [
+    "Record preliminary dry tests including salt colour and clean platinum-wire flame emission.",
+    "Test anions sequentially with dilute H₂SO₄, concentrated H₂SO₄, and confirmatory BaCl₂/AgNO₃ reagents.",
+    "Test cations strictly in group order (0 → I → II → III → IV → V), filtering precipitates before advancing.",
+    "Log cation group, precipitate log₁₀(K_sp), and flame wavelength for at least three distinct salts."
+  ],
+  "precautions": [
+    "Never skip a cation group; confirm complete absence before adding the next group reagent.",
+    "Clean the platinum wire repeatedly in conc. HCl until the flame shows zero sodium-yellow tint.",
+    "Add NH₄OH dropwise while shaking so amphoteric hydroxides do not redissolve prematurely."
+  ],
+  "sources_of_error": [
+    "Residual Na⁺ contamination on the wire emits intense 589 nm yellow masking Cu²⁺, Ca²⁺, and K⁺ flames.",
+    "Adding excess NH₄OH dissolves Cu(OH)₂/Zn(OH)₂ precipitates into soluble ammine complexes."
+  ],
+  "worked_example": {
+    "given": {
+      "salt": "CuSO₄",
+      "group_i_dil_hcl": "no precipitate",
+      "group_ii_h2s_acidic": "black CuS precipitate",
+      "flame_nm": 515,
+      "bacl2_test": "white insoluble BaSO₄"
+    },
+    "steps": [
+      "Pass H₂S gas in acidic medium: black CuS precipitates selectively because log₁₀(K_sp) = −35.2.",
+      "Perform flame test on clean platinum wire: bluish-green flame (~515 nm) confirms Cu²⁺.",
+      "Add BaCl₂ to aqueous extract: white insoluble BaSO₄ precipitate confirms SO₄²⁻."
+    ],
+    "final_answer": -35.2,
+    "unit": "log10"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why must cations be tested strictly from Group 0 through Group V?",
+      "expected_concepts": ["sequential separation", "earlier cations interfere", "unique group precipitate"],
+      "model_answer": "Later group reagents precipitate earlier cations as well; sequential separation ensures each precipitate belongs uniquely to its target group.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why does CuS precipitate in acidic H₂S (Group II) whereas ZnS needs basic H₂S (Group IV)?",
+      "expected_concepts": ["K_sp comparison", "common-ion suppression of S²⁻", "Q_ip > K_sp"],
+      "model_answer": "CuS has a far lower K_sp (~10⁻³⁵) than ZnS (~10⁻²⁴), so even the suppressed [S²⁻] in acidic medium exceeds Q_ip > K_sp for CuS.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "For your logged Group {{latest.group_number}} salt, what does log₁₀(K_sp) = {{latest.log_ksp}} tell you?",
+      "expected_concepts": ["low solubility", "selective precipitation", "group reagent"],
+      "model_answer": "A log₁₀(K_sp) of {{latest.log_ksp}} in Group {{latest.group_number}} reflects low solubility enabling selective precipitation with the group reagent.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "With mean flame wavelength {{mean.flame_nm}} nm across your logged trials, what is the mean precipitate log₁₀(K_sp)?",
+      "expected_concepts": ["flame emission wavelength", "mean log₁₀ K_sp", "halides vs sulphides"],
+      "model_answer": "With mean flame emission {{mean.flame_nm}} nm, the mean log₁₀(K_sp) is {{mean.log_ksp}}, spanning soluble-borderline halides to highly insoluble sulphides.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why must the platinum wire be cleaned in conc. HCl before every flame test?",
+      "expected_concepts": ["sodium masking at 589 nm", "volatile chlorides", "clean flame baseline"],
+      "model_answer": "Trace Na⁺ residue emits a dominant golden-yellow flame (589 nm) that masks Cu²⁺ green, Ca²⁺ brick red, and K⁺ lilac colours.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "What happens if excess NH₄OH is added while precipitating Cu(OH)₂ or Zn(OH)₂?",
+      "expected_concepts": ["soluble ammine complex", "redissolution", "masked positive test"],
+      "model_answer": "The precipitates redissolve into soluble ammine complexes ([Cu(NH₃)₄]²⁺ or [Zn(NH₃)₄]²⁺), masking the positive hydroxide test.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Skipping directly to Group IV reagent saves time during analysis.",
+      "correction": "Adding Group IV reagent before clearing Group II precipitates black CuS/PbS alongside ZnS. Always confirm absence of each group before advancing.",
+      "quick_check": "What happens if Cu²⁺ is not removed before adding Group IV reagent?"
+    },
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Brief heating removes sodium from a platinum wire without conc. HCl.",
+      "correction": "Persistent sodium yellow (589 nm) obscures subtle flame hues. Rinse in conc. HCl and heat until the flame shows zero yellow tint.",
+      "quick_check": "Why is HCl used to clean the platinum wire before flame testing?"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Adding excess NH₄OH guarantees complete hydroxide precipitation.",
+      "correction": "Soluble ammine complex formation dissolves precipitates needed for visual confirmation. Add NH₄OH dropwise while shaking.",
+      "quick_check": "What complex forms when Cu(OH)₂ dissolves in excess NH₄OH? ([Cu(NH₃)₄]²⁺)"
+    }
+  ]
+}

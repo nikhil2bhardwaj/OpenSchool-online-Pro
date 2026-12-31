@@ -1,0 +1,124 @@
+{
+  "lab_id": "phy-12-ac-sonometer",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Alternating Current",
+    "section": "Frequency of AC Mains with a Sonometer (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch a tiny folded paper rider leap right off a humming steel wire — and measure the 50 Hz heartbeat of the power grid.",
+    "core_intuition": "An electromagnet powered by AC mains creates an alternating magnetic field that attracts a ferromagnetic steel wire during both the positive and negative half-cycles of every AC wave. That excites the wire twice per AC cycle (at 2f_AC = 100 Hz). Adjusting bridge B until the wire's natural fundamental frequency n = (1 / 2l)√(T / m) matches 2f_AC triggers sharp standing-wave resonance and throws the paper rider off the antinode. Dividing n by 2 gives f_AC directly.",
+    "equation_ids": ["wire-frequency", "ac-mains-relation", "tension-weight"],
+    "sign_convention_note": "SI units internally (m, kg, s, N, Hz). Tension T = M · g; f_AC = n / 2.",
+    "key_takeaways": [
+      "The wire receives two magnetic pulls per AC cycle, so resonance occurs at n = 2f_AC.",
+      "Always divide the measured wire frequency n by 2: f_AC = n / 2.",
+      "Only ferromagnetic wire (steel / soft iron) responds to the AC electromagnet; brass will not resonate.",
+      "Resonant length scales with the square root of tension: l ∝ √T."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Sonometer box", "role": "Hollow wooden sounding box amplifying standing-wave resonance", "range_or_spec": "100 cm metric scale, 0.5 cm LC" },
+    { "name": "AC electromagnet", "role": "Excites the steel wire magnetically at twice the mains frequency", "range_or_spec": "Low-voltage step-down AC coil" },
+    { "name": "Slotted weights & hanger", "role": "Applies calibrated tension T = M · g across the wire", "range_or_spec": "0.5–5.0 kg, 0.5 kg step" },
+    { "name": "Steel wire & paper rider", "role": "Ferromagnetic wire with lightweight V-shaped resonance indicator", "range_or_spec": "m = 0.0020 kg/m" }
+  ],
+  "procedure_steps": [
+    "Pass the uniform steel wire over both wooden bridges and attach slotted mass M = 2.0 kg to the hanger.",
+    "Place the electromagnet poles close above the midpoint of the vibrating wire segment and place the paper rider at the centre.",
+    "Slide movable bridge B along the ruler until the standing-wave amplitude peaks and the paper rider leaps off (resonance).",
+    "Log the resonant length l and repeat for M = 1.0 kg and M = 4.0 kg to confirm l ∝ √T and verify f_AC = n / 2 ≈ 50 Hz."
+  ],
+  "precautions": [
+    "Use a magnetic soft-iron or steel wire — never substitute brass or copper.",
+    "Position the electromagnet slightly clear of the wire so maximum amplitude occurs freely without hitting the pole piece.",
+    "Remember to divide the fundamental frequency n by 2 to account for both AC half-cycles.",
+    "Check that the slotted hanger swings freely without touching the bench."
+  ],
+  "sources_of_error": [
+    "Friction in the pulley slightly reduces effective wire tension below M · g.",
+    "Stiffness of the steel wire shifts resonant frequency slightly upward for short lengths.",
+    "Non-uniform linear mass density m biases all frequency calculations.",
+    "Parallax when reading the movable bridge edge against the wooden ruler."
+  ],
+  "worked_example": {
+    "given": { "mass_kg": 1.0, "m_kg_m": 0.002, "length_cm": 35.0 },
+    "steps": [
+      "T = 1.0 × 9.8 = 9.80 N; √(T / m) = √4900 = 70.0 m/s.",
+      "n = 70.0 / (2 × 0.350) = 100.0 Hz → f_AC = n / 2 = 50.00 Hz."
+    ],
+    "final_answer": 50.0,
+    "unit": "Hz"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why does the sonometer wire vibrate at twice the frequency of the AC mains supply?",
+      "expected_concepts": ["twice per cycle", "positive and negative peak", "ferromagnetic attraction"],
+      "model_answer": "An electromagnet attracts a ferromagnetic steel wire during both the positive and negative half-cycles of alternating current, pulling it twice per full AC cycle and exciting resonance at n = 2f_AC.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading with load M = {{latest.mass_kg}} kg (tension T = {{latest.tension_N}} N) and resonant length l = {{latest.length_cm}} cm, verify that wire frequency n = {{latest.n_wire_hz}} Hz yields f_AC = {{latest.f_ac_hz}} Hz.",
+      "expected_concepts": ["f_AC = n/2", "sqrt(T/m)/(2l)", "units Hz"],
+      "model_answer": "Using T = {{latest.tension_N}} N and l = {{latest.length_cm}} cm gives fundamental frequency n = {{latest.n_wire_hz}} Hz, and dividing by 2 yields AC mains frequency f_AC = {{latest.f_ac_hz}} Hz.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "What happens if the steel wire is replaced by a brass or copper wire?",
+      "expected_concepts": ["non-magnetic", "no magnetic attraction", "no resonance"],
+      "model_answer": "Brass and copper are non-magnetic, so the AC electromagnet exerts no periodic attractive force on the wire. It remains stationary and no resonance occurs.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged readings the mean wire frequency is {{result.mean_n_wire_hz}} Hz giving mean f_AC = {{result.mean_f_ac_hz}} Hz (error {{result.percent_error}}% vs {{result.true_f_ac_hz}} Hz). How does this verify l ∝ √T?",
+      "expected_concepts": ["quadrupling mass doubles length", "constant f_AC", "linear l vs sqrt(T)"],
+      "model_answer": "Mean f_AC = {{result.mean_f_ac_hz}} Hz matches standard {{result.true_f_ac_hz}} Hz within {{result.percent_error}}% (mean n = {{result.mean_n_wire_hz}} Hz), confirming l = [1/(4f_AC√m)]√T stays strictly proportional to √T.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "From your mean √T = {{mean.sqrt_T}} N¹ᐟ² and mean length l = {{mean.length_cm}} cm, what does the slope of the l versus √T graph equal?",
+      "expected_concepts": ["slope = 1/(2n*sqrt(m))", "1/(4*f_AC*sqrt(m))", "linear fit"],
+      "model_answer": "Because l = [1 / (4 f_AC √m)] √T (converted to cm by ×100), the slope is 100 / (4 f_AC √m). Around your mean √T = {{mean.sqrt_T}} N¹ᐟ² and l = {{mean.length_cm}} cm, this recovers f_AC ≈ 50 Hz.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "Why is the hollow wooden box called a sounding box?",
+      "expected_concepts": ["forced vibrations", "larger radiating area", "loud resonance"],
+      "model_answer": "The bridges transfer the wire's vibrations to the large hollow sounding box and enclosed air column, forcing them to vibrate and making the resonant note clearly audible.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Reporting the wire frequency n = 100 Hz as the AC mains frequency directly.",
+      "correction": "The wire is pulled twice per cycle (both half-cycles attract steel), so f_AC = n / 2 = 50 Hz.",
+      "quick_check": "Standard mains frequency in India is 50 Hz, so the wire hums at 100 Hz."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Expecting brass or aluminium wire to resonate with an AC electromagnet.",
+      "correction": "Magnetic attraction requires a ferromagnetic material (steel/soft iron) unless a permanent magnet + AC current passes through the wire itself.",
+      "quick_check": "No magnetism → no periodic pull → no resonance."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Assuming resonant length doubles when hanging mass doubles.",
+      "correction": "Because l ∝ √T, mass must be quadrupled (4×) to double the resonant length.",
+      "quick_check": "M = 1 kg → 35 cm; M = 4 kg → 70 cm."
+    }
+  ]
+}

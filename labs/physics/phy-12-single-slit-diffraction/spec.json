@@ -1,0 +1,223 @@
+{
+  "id": "phy-12-single-slit-diffraction",
+  "title": "Wave Optics Activity: Single-Slit Diffraction Intensity Pattern",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Wave Optics",
+  "aim": "To study the single-slit Fraunhofer diffraction intensity pattern and verify how central maximum width varies inversely with slit width a.",
+  "sign_convention": "Screen transverse position y is measured from the central bright maximum axis (y = 0); slit width a is in mm, wavelength λ in nm, screen distance D in m, with SI math internally.",
+  "instruments": [
+    "SlitDiffractionRig",
+    "Screen"
+  ],
+  "constants": {
+    "default_wavelength_nm": 633,
+    "default_screen_distance_m": 1,
+    "shadow_threshold_mm": 1.2
+  },
+  "parameters": [
+    {
+      "key": "slit_width_mm",
+      "label": "Slit width a",
+      "unit": "mm",
+      "min": 0.05,
+      "max": 2,
+      "step": 0.05,
+      "default": 0.2
+    },
+    {
+      "key": "wavelength_nm",
+      "label": "Wavelength λ",
+      "unit": "nm",
+      "min": 400,
+      "max": 700,
+      "step": 1,
+      "default": 633
+    },
+    {
+      "key": "screen_distance_m",
+      "label": "Screen distance D",
+      "unit": "m",
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "inv_slit_mm",
+      "label": "1 / a",
+      "unit": "mm⁻¹",
+      "decimals": 2
+    },
+    {
+      "key": "first_min_y_mm",
+      "label": "First minimum y₁",
+      "unit": "mm",
+      "decimals": 2
+    },
+    {
+      "key": "central_max_width_mm",
+      "label": "Central max width W",
+      "unit": "mm",
+      "decimals": 2
+    },
+    {
+      "key": "angular_width_deg",
+      "label": "Angular width 2θ₁",
+      "unit": "°",
+      "decimals": 3
+    },
+    {
+      "key": "secondary_max_ratio",
+      "label": "1st secondary I₁/I₀",
+      "unit": "1",
+      "decimals": 3
+    }
+  ],
+  "equations": [
+    {
+      "id": "slit-minima",
+      "label": "Condition for Dark Minima",
+      "latex": "a \\sin\\theta = n \\lambda",
+      "ascii": "a * sin(theta) = n * lambda"
+    },
+    {
+      "id": "slit-intensity",
+      "label": "Fraunhofer Intensity Distribution",
+      "latex": "I(\\theta) = I_0 \\left(\\frac{\\sin\\beta}{\\beta}\\right)^2,\\quad \\beta = \\frac{\\pi a \\sin\\theta}{\\lambda}",
+      "ascii": "I(theta) = I_0 * (sin(beta)/beta)^2"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "slit_width_mm": 0.2,
+        "wavelength_nm": 633,
+        "screen_distance_m": 1
+      },
+      "steps": [
+        "Convert to SI: a = 2.00 × 10⁻⁴ m, λ = 6.33 × 10⁻⁷ m, D = 1.00 m.",
+        "First minimum: y₁ = λD / a = (6.33 × 10⁻⁷ × 1.00) / (2.00 × 10⁻⁴) = 3.165 × 10⁻³ m = 3.17 mm.",
+        "Central maximum width: W = 2y₁ = 6.33 mm."
+      ],
+      "final_answer": 6.33,
+      "unit": "mm"
+    },
+    {
+      "given": {
+        "slit_width_mm": 0.4,
+        "wavelength_nm": 500,
+        "screen_distance_m": 1.2
+      },
+      "steps": [
+        "Convert to SI: a = 4.00 × 10⁻⁴ m, λ = 5.00 × 10⁻⁷ m, D = 1.20 m.",
+        "First minimum: y₁ = λD / a = (5.00 × 10⁻⁷ × 1.20) / (4.00 × 10⁻⁴) = 1.50 × 10⁻³ m = 1.50 mm.",
+        "Central maximum width: W = 2y₁ = 3.00 mm."
+      ],
+      "final_answer": 3,
+      "unit": "mm"
+    }
+  ],
+  "faults": [
+    {
+      "code": "slit_too_wide_geometric_shadow",
+      "trigger_description": "Slit width a ≥ 1.20 mm is too large relative to wavelength λ, compressing diffraction fringes into a sharp geometric shadow.",
+      "severity": "warning",
+      "diagnostic_hint": "Narrow the slit width below 0.50 mm (e.g., 0.15–0.30 mm) so the central bright maximum spreads clearly across the screen."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "slit_width_mm",
+        "header": "a",
+        "unit": "mm",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "wavelength_nm",
+        "header": "λ",
+        "unit": "nm",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "screen_distance_m",
+        "header": "D",
+        "unit": "m",
+        "derived": false,
+        "decimals": 2
+      },
+      {
+        "key": "inv_slit_mm",
+        "header": "1/a",
+        "unit": "mm⁻¹",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "first_min_y_mm",
+        "header": "y₁",
+        "unit": "mm",
+        "derived": true,
+        "decimals": 2
+      },
+      {
+        "key": "central_max_width_mm",
+        "header": "W = 2y₁",
+        "unit": "mm",
+        "derived": true,
+        "decimals": 2
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "inv_slit_mm",
+    "y_key": "central_max_width_mm",
+    "x_label": "Inverse slit width 1/a",
+    "y_label": "Central maximum width W",
+    "fit_type": "linear",
+    "slope_meaning": "Slope = 2λD (in mm²)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"slit_width_mm\"]",
+        "value": 0.15
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "set_input",
+        "selector": "[data-control=\"slit_width_mm\"]",
+        "value": 1.5
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

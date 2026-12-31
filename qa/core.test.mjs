@@ -762,7 +762,7 @@ test("sw.js serves static assets cache-first, precaches manifest/icons, and prun
   listeners.get("activate")({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(cacheNames.has("openschool-runtime-v4"), false);
-  assert.equal(cacheNames.has("openschool-runtime-v8"), true);
+  assert.equal(cacheNames.has("openschool-runtime-v13"), true);
 
   // Cache-first returns cached response immediately without waiting on hung fetch
   let respondedWith;

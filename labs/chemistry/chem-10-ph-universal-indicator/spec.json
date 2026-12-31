@@ -1,0 +1,222 @@
+{
+  "id": "chem-10-ph-universal-indicator",
+  "title": "pH of Acids, Bases & Salts Using pH Paper & Universal Indicator",
+  "class": 10,
+  "subject": "chemistry",
+  "chapter": "Acids, Bases and Salts",
+  "aim": "To determine the pH of dilute HCl, lemon juice, ethanoic acid, water, NaHCO₃ solution, and dilute NaOH using pH paper and universal indicator.",
+  "sign_convention": "pH runs 0–14 at 298 K with pH + pOH = 14 and [H⁺] = 10^(−pH) mol/L.",
+  "instruments": [
+    "pHStripComparator",
+    "TestTubeRack",
+    "DropperBottle"
+  ],
+  "constants": {
+    "kw_298k": 1e-14,
+    "neutral_ph": 7
+  },
+  "parameters": [
+    {
+      "key": "sample_index",
+      "label": "Sample (0=HCl..5=NaOH)",
+      "unit": "idx",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "key": "contaminated_dropper",
+      "label": "Contaminated dropper (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "dry_hcl_fault",
+      "label": "Dry HCl gas/solid (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "ph",
+      "label": "Measured pH",
+      "unit": "pH",
+      "decimals": 1
+    },
+    {
+      "key": "poh",
+      "label": "pOH (14 − pH)",
+      "unit": "pOH",
+      "decimals": 1
+    },
+    {
+      "key": "h_conc_log",
+      "label": "log₁₀([H⁺])",
+      "unit": "log M",
+      "decimals": 1
+    },
+    {
+      "key": "ph_sum",
+      "label": "pH + pOH",
+      "unit": "1",
+      "decimals": 1
+    }
+  ],
+  "equations": [
+    {
+      "id": "ph-def",
+      "label": "pH Definition",
+      "latex": "\\text{pH} = -\\log_{10}[H^+]",
+      "ascii": "pH = -log10([H+])"
+    },
+    {
+      "id": "ph-poh",
+      "label": "Water Ionic Product",
+      "latex": "\\text{pH} + \\text{pOH} = 14 \\text{ (at 298 K)}",
+      "ascii": "pH + pOH = 14 (at 298 K)"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "sample": "Dilute HCl",
+        "H_plus_M": 0.1
+      },
+      "steps": [
+        "[H⁺] = 10⁻¹ mol/L.",
+        "pH = −log₁₀(10⁻¹) = 1.0, pOH = 14 − 1.0 = 13.0."
+      ],
+      "final_answer": 1,
+      "unit": "pH"
+    },
+    {
+      "given": {
+        "sample": "Dilute NaOH",
+        "OH_minus_M": 0.1
+      },
+      "steps": [
+        "[OH⁻] = 10⁻¹ mol/L → pOH = −log₁₀(10⁻¹) = 1.0.",
+        "pH = 14 − 1.0 = 13.0."
+      ],
+      "final_answer": 13,
+      "unit": "pH"
+    }
+  ],
+  "faults": [
+    {
+      "code": "contaminated_dropper_cross_neutralization",
+      "trigger_description": "Using the same unwashed dropper between acidic and alkaline samples cross-neutralizes the drop and shifts the measured pH toward neutral 7.",
+      "severity": "warning",
+      "diagnostic_hint": "Rinse the glass dropper thoroughly with distilled water (or use a clean dropper per sample) before testing."
+    },
+    {
+      "code": "dry_solid_hcl_no_ionization",
+      "trigger_description": "Testing dry HCl without water fails to release H₃O⁺ ions, leaving dry pH paper unchanged near neutral pH 7.",
+      "severity": "warning",
+      "diagnostic_hint": "Moisten the pH strip with distilled water so HCl dissociates into hydronium ions."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "sample_index",
+        "header": "Sample #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "ph",
+        "header": "pH",
+        "unit": "pH",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "poh",
+        "header": "pOH",
+        "unit": "pOH",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "h_conc_log",
+        "header": "log₁₀[H⁺]",
+        "unit": "log M",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "ph_sum",
+        "header": "pH+pOH",
+        "unit": "1",
+        "derived": true,
+        "decimals": 1
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "sample_index",
+    "y_key": "ph",
+    "x_label": "Sample index (0=HCl to 5=NaOH)",
+    "y_label": "Measured",
+    "fit_type": "none",
+    "slope_meaning": "pH rises monotonically from strong acid (1.0) to strong base (13.0)"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"0: Dilute HCl\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"5: Dilute NaOH\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"dry_hcl_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}

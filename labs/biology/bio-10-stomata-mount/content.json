@@ -1,0 +1,137 @@
+{
+  "lab_id": "bio-10-stomata-mount",
+  "ncert_reference": {
+    "class": 10,
+    "chapter": "Life Processes",
+    "section": "Temporary mount of leaf peel to observe stomata (NCERT Class 10 Science Practical)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Twin kidney-shaped guard cells frame microscopic breathing pores — counting S stomata and E epidermal cells reveals the leaf's stomatal index.",
+    "core_intuition": "Stomata regulate gas exchange (CO₂ in, O₂ out) and transpiration water vapour loss. In dicot leaves, stomata cluster predominantly on the lower (abaxial) epidermis to minimise direct solar water loss. Stomatal index SI = [S / (E + S)] × 100 normalises stomatal frequency against ordinary epidermal cell count so leaves of different sizes can be compared fairly.",
+    "equation_ids": [
+      "si"
+    ],
+    "sign_convention_note": "Both S (stomata) and E (epidermal cells) are positive integer counts within the same microscope field of view; SI is reported in percent (%).",
+    "key_takeaways": [
+      "Stomatal index SI = [S / (E + S)] × 100 compares stomatal density independently of cell expansion.",
+      "Dicot leaves carry far more stomata on the lower (abaxial) epidermis than on the upper surface.",
+      "Kidney-shaped guard cells contain chloroplasts and regulate pore opening through turgor pressure.",
+      "Always add glycerine before lowering the coverslip to keep guard cells hydrated and turgid."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Compound microscope",
+      "role": "Resolves individual guard cells, stomatal pores, and epidermal cells",
+      "range_or_spec": "10× eyepiece with 10×/40× objectives"
+    },
+    {
+      "name": "Slide prep tray & forceps",
+      "role": "Peels and flattens the thin lower dicot epidermis without tearing",
+      "range_or_spec": "Slides, coverslips, fine forceps, mounting needle"
+    },
+    {
+      "name": "Dropper bottle (glycerine)",
+      "role": "Prevents dehydration and curling during prolonged observation",
+      "range_or_spec": "Safranin stain and glycerine mounting fluid"
+    }
+  ],
+  "procedure_steps": [
+    "Fold a fresh dicot leaf (e.g., Rhoeo or balsam) gently and pull a thin transparent peel from the lower epidermis.",
+    "Stain the peel in dilute safranin, rinse excess stain, and spread it flat on a clean glass slide.",
+    "Add one drop of glycerine and lower a coverslip at 45° with a mounting needle.",
+    "Count stomata (S) and epidermal cells (E) in the same microscope field and compute SI = [S / (E + S)] × 100."
+  ],
+  "precautions": [
+    "Always peel the lower epidermis of a dicot leaf rather than the upper sunlit surface.",
+    "Keep the peel hydrated with glycerine so guard cells remain turgid and undistorted.",
+    "Count both S and E strictly inside the same circular field of view."
+  ],
+  "sources_of_error": [
+    "Peeling the upper epidermis of a dicot leaf gives unrepresentatively low stomatal counts.",
+    "Dried mounts without glycerine shrivel guard cells and blur stomatal outlines."
+  ],
+  "worked_example": {
+    "given": {
+      "stomata_S": 12,
+      "epidermal_E": 40
+    },
+    "steps": [
+      "Sum total cells in field: E + S = 40 + 12 = 52.",
+      "Calculate SI = (12 / 52) × 100 = 23.1%."
+    ],
+    "final_answer": 23.1,
+    "unit": "%"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "Why are more stomata present on the lower epidermis of a dicot leaf?",
+      "expected_concepts": ["reduces transpiration", "avoids direct sunlight", "abaxial surface"],
+      "model_answer": "The lower (abaxial) surface is shaded from direct sunlight, so placing more stomata there reduces excessive water loss by transpiration while still allowing gas exchange.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "How do guard cells differ from surrounding epidermal cells?",
+      "expected_concepts": ["kidney-shaped", "contain chloroplasts", "regulate pore turgor"],
+      "model_answer": "Guard cells are kidney-shaped (dumbbell-shaped in monocots), contain chloroplasts for photosynthesis, and change turgor pressure to open or close the stomatal pore.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "With your logged S = {{latest.stomata_count}} and E = {{latest.epidermal_count}}, compute the stomatal index.",
+      "expected_concepts": ["SI = S/(E+S)×100", "total cells E+S", "percentage"],
+      "model_answer": "Total cells equal {{latest.total_cells}}, so SI = ({{latest.stomata_count}} / {{latest.total_cells}}) × 100 = {{latest.stomatal_index_pct}}%.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "What does your mean stomatal index {{mean.stomatal_index_pct}}% tell you across fields?",
+      "expected_concepts": ["mean stomatal count", "density consistency", "normalised index"],
+      "model_answer": "A mean count of {{mean.stomata_count}} stomata corresponds to a mean stomatal index of {{mean.stomatal_index_pct}}%, reflecting consistent stomatal spacing across leaf regions.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why is stomatal index preferred over a raw stomatal count per view?",
+      "expected_concepts": ["independent of leaf expansion", "accounts for cell size", "reliable comparison"],
+      "model_answer": "Stomatal index normalises S against total cells (E + S), so environmental stretching or leaf age does not distort comparisons.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why is glycerine added before lowering the coverslip?",
+      "expected_concepts": ["prevents drying", "low evaporation", "keeps guard cells turgid"],
+      "model_answer": "Glycerine retains moisture under the warm microscope lamp so the peel does not dry, curl, or shrink.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Dividing S by E instead of (E + S) gives the stomatal index.",
+      "correction": "The denominator must be total epidermal plus stomatal cells: SI = [S / (E + S)] × 100.",
+      "quick_check": "If S = 20 and E = 60, what is SI? (25.0%, not 33.3%.)"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Upper and lower surfaces of a dicot leaf have identical stomatal density.",
+      "correction": "Dicot leaves are hypostomatic — peel the lower epidermis for abundant stomata.",
+      "quick_check": "Which epidermis of a dicot leaf is mounted to observe stomata?"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Ordinary epidermal cells contain chloroplasts like guard cells.",
+      "correction": "In angiosperm leaves, guard cells contain chloroplasts whereas typical epidermal cells lack them.",
+      "quick_check": "Which cells flanking the stomatal pore contain chloroplasts?"
+    }
+  ]
+}

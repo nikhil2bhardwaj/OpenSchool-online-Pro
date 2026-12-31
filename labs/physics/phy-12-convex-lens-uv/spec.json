@@ -1,0 +1,106 @@
+{
+  "id": "phy-12-convex-lens-uv",
+  "title": "Convex Lens: Focal Length by u-v and 1/u vs 1/v Graphs",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Ray Optics and Optical Instruments",
+  "aim": "To find the focal length of a convex lens by plotting graphs between u and v and between 1/u and 1/v.",
+  "sign_convention": "New Cartesian sign convention: optical centre O is the origin, incident light travels left-to-right (+x). For a convex lens, object distance u < 0, real image distance v > 0, and focal length f > 0 (+15.0 cm). Internal calculations use SI metres.",
+  "instruments": [
+    "OpticalBench",
+    "ConvexLens",
+    "OpticalPin",
+    "Screen",
+    "RayTracer2D"
+  ],
+  "constants": {
+    "TRUE_FOCAL_LENGTH_CM": { "value": 15.0, "unit": "cm", "symbol": "f", "description": "Standard focal length of the thin convex lens (f = +15.0 cm)." },
+    "TWO_F_CM": { "value": 30.0, "unit": "cm", "symbol": "2f", "description": "Symmetric image-object distance 2f = 30.0 cm." },
+    "BENCH_LEAST_COUNT_CM": { "value": 0.1, "unit": "cm", "symbol": "LC", "description": "Optical bench metre scale least count." }
+  },
+  "parameters": [
+    { "key": "objectDistCm", "label": "Object distance magnitude |u|", "unit": "cm", "min": 18, "max": 60, "step": 1, "default": 30, "least_count": 1 },
+    { "key": "pinOffsetCm", "label": "Pin offset Δy", "unit": "cm", "min": -4.0, "max": 4.0, "step": 0.5, "default": 0.0, "least_count": 0.5 },
+    { "key": "signConventionFault", "label": "Use positive u sign (fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 },
+    { "key": "pinOffAxisFault", "label": "Pin off principal axis (fault)", "unit": "1", "min": 0, "max": 1, "step": 1, "default": 0, "least_count": 1 }
+  ],
+  "outputs": [
+    { "key": "mean_focal_length_cm", "label": "Mean measured focal length f", "unit": "cm", "precision": 2 },
+    { "key": "true_focal_length_cm", "label": "True focal length f", "unit": "cm", "precision": 2 },
+    { "key": "percent_error", "label": "Percentage error in f", "unit": "%", "precision": 2 }
+  ],
+  "equations": [
+    { "id": "lens-formula", "expression": "1/f = 1/v - 1/u", "latex": "\\frac{1}{f} = \\frac{1}{v} - \\frac{1}{u}", "variables": ["f", "v", "u"] },
+    { "id": "lens-focal-product", "expression": "f = (u * v) / (u - v)", "latex": "f = \\frac{u v}{u - v}", "variables": ["f", "u", "v"] }
+  ],
+  "worked_examples": [
+    {
+      "title": "Symmetric 2f Position",
+      "given": "A convex lens has focal length f = +15.0 cm. An object pin stands at u = −30.0 cm.",
+      "steps": [
+        "Lens formula: 1/f = 1/v − 1/u = 1/(+30.0) − 1/(−30.0) = 2/30.0 cm⁻¹.",
+        "f = (u v)/(u − v) = (−30.0)(30.0)/(−30.0 − 30.0) = −900/(−60) = +15.00 cm."
+      ],
+      "final_answer": "v = +30.0 cm, f = +15.00 cm, m = −1.00"
+    },
+    {
+      "title": "Object Beyond 2f",
+      "given": "The object pin is moved back to u = −45.0 cm in front of the same convex lens (f = +15.0 cm).",
+      "steps": [
+        "1/v = 1/(+15.0) + 1/(−45.0) = 2/45.0 cm⁻¹ → v = +22.5 cm.",
+        "f = (−45.0)(22.5)/(−45.0 − 22.5) = −1012.5/(−67.5) = +15.00 cm."
+      ],
+      "final_answer": "v = +22.5 cm, f = +15.00 cm, m = −0.50"
+    }
+  ],
+  "faults": [
+    {
+      "code": "sign_convention_error_positive_u",
+      "trigger_description": "Object distance u was entered as positive instead of negative, corrupting 1/f = 1/v − 1/u.",
+      "severity": "critical",
+      "diagnostic_hint": "Restore the New Cartesian sign convention (u < 0 in front of the lens)."
+    },
+    {
+      "code": "pin_height_off_principal_axis",
+      "trigger_description": "Object pin tip is misaligned vertically from the principal axis, tilting the image height and introducing error.",
+      "severity": "warning",
+      "diagnostic_hint": "Align pin offset Δy back to 0.0 cm on the principal axis."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "u_cm", "header": "Object u", "unit": "cm", "derived": false, "decimals": 1 },
+      { "key": "v_cm", "header": "Image v", "unit": "cm", "derived": true, "decimals": 1 },
+      { "key": "inv_u", "header": "1/u", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "inv_v", "header": "1/v", "unit": "cm⁻¹", "derived": true, "decimals": 4 },
+      { "key": "focal_length_cm", "header": "f = uv/(u−v)", "unit": "cm", "derived": true, "decimals": 2 },
+      { "key": "magnification", "header": "Mag. m", "unit": "1", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "inv_u",
+    "y_key": "inv_v",
+    "x_label": "1/u (cm⁻¹)",
+    "y_label": "1/v (cm⁻¹)",
+    "fit_type": "linear",
+    "slope_meaning": "Slope ≈ +1, 1/v-intercept = +1/f"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 45 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"objectDistCm\"]", "value": 25 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"signConventionFault\"]" },
+      { "type": "wait", "ms": 400 }
+    ]
+  }
+}

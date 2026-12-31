@@ -1,0 +1,137 @@
+{
+  "lab_id": "bio-09-onion-cheek-cells",
+  "ncert_reference": {
+    "class": 9,
+    "chapter": "The Fundamental Unit of Life",
+    "section": "Preparation of stained temporary mounts of onion peel and human cheek cells (NCERT Class 9 Science Activity 5.1 & 5.2)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Rigid brick-like plant walls meet soft polygonal animal membranes — two stains and one formula (M_total = Eyepiece × Objective) reveal cell architecture.",
+    "core_intuition": "Plant cells such as onion epidermis possess a rigid cellulose cell wall around a large central vacuole that pushes the nucleus toward the periphery. Animal cheek epithelial cells lack a cell wall and display irregular polygonal outlines with a prominent central nucleus. Safranin highlights plant cell walls pink-red, while methylene blue contrasts animal nuclei blue. Total compound microscope magnification equals the product of eyepiece and objective powers.",
+    "equation_ids": [
+      "mag"
+    ],
+    "sign_convention_note": "Total magnification M_total = M_eyepiece × M_objective (dimensionless). Field-of-view diameter shrinks inversely with objective magnification.",
+    "key_takeaways": [
+      "Onion peel (plant) cells have a rigid cellulose cell wall and peripheral nucleus; cheek (animal) cells lack a cell wall.",
+      "Use safranin for onion peel mounts and methylene blue for human cheek cell mounts.",
+      "Lower the coverslip at a 45° angle with a mounting needle to prevent trapped air bubbles.",
+      "Total magnification multiplies eyepiece power (10×) by objective power (e.g., 10× × 40× = 400×)."
+    ]
+  },
+  "apparatus_checklist": [
+    {
+      "name": "Compound microscope",
+      "role": "Magnifies stained temporary mounts with selectable objective lenses",
+      "range_or_spec": "10× eyepiece; 4×–40× objective range (40×–400× total)"
+    },
+    {
+      "name": "Slide prep tray & coverslips",
+      "role": "Supports flat specimen spreading and 45° coverslip mounting",
+      "range_or_spec": "Clean glass slides, thin coverslips, brush, mounting needle"
+    },
+    {
+      "name": "Dropper bottles (stains)",
+      "role": "Applies safranin (onion) or methylene blue (cheek) cleanly",
+      "range_or_spec": "Safranin, methylene blue, and glycerine mounting medium"
+    }
+  ],
+  "procedure_steps": [
+    "Peel a thin transparent inner epidermis from an onion scale leaf (or gently scrape the inner cheek with a clean toothpick).",
+    "Place the specimen flat on a clean glass slide with a drop of water and add the matching stain (safranin or methylene blue).",
+    "Add a drop of glycerine and gently lower a coverslip at a 45° angle using a mounting needle to expel air bubbles.",
+    "Examine first under low power (10× objective = 100×) and then high power (40× objective = 400×), logging magnification and field diameter."
+  ],
+  "precautions": [
+    "Spread the onion epidermal peel flat without folds so cell layers do not overlap.",
+    "Lower the coverslip gently at a 45° angle to avoid trapping dark-rimmed air bubbles.",
+    "Remove excess stain gently with blotting paper around the coverslip edge."
+  ],
+  "sources_of_error": [
+    "Overlapping folded peels obscure individual cell walls and nuclei under high magnification.",
+    "Trapped circular air bubbles can be mistaken for giant empty cells by beginners."
+  ],
+  "worked_example": {
+    "given": {
+      "eyepiece_x": 10,
+      "objective_x": 40
+    },
+    "steps": [
+      "Multiply eyepiece magnification (10×) by objective magnification (40×).",
+      "Total magnification = 10 × 40 = 400×."
+    ],
+    "final_answer": 400,
+    "unit": "×"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What is the main structural difference visible between onion peel and human cheek cells?",
+      "expected_concepts": ["rigid cell wall in plant", "no cell wall in animal", "peripheral vs central nucleus"],
+      "model_answer": "Onion peel cells have a rigid rectangular cellulose cell wall with a peripheral nucleus pushed aside by a large central vacuole, whereas cheek cells lack a cell wall and have an irregular outline with a central nucleus.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "Why is safranin used for onion peel while methylene blue is used for human cheek cells?",
+      "expected_concepts": ["stain specificity", "safranin pink-red cell wall", "methylene blue nucleus contrast"],
+      "model_answer": "Safranin sharply stains lignified/cellulose plant cell walls pink-red, while methylene blue selectively binds DNA-rich cheek cell nuclei for clear blue contrast.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v3",
+      "question": "With your logged objective power {{latest.objective_x}}×, what total magnification did you achieve?",
+      "expected_concepts": ["M_total = eyepiece × objective", "10× eyepiece", "field diameter inverse relationship"],
+      "model_answer": "Multiplying the 10× eyepiece by the {{latest.objective_x}}× objective gives {{latest.total_magnification_x}}× total magnification with field diameter {{latest.field_diameter_um}} µm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "How does your mean total magnification {{mean.total_magnification_x}}× relate to your mean field diameter {{mean.field_diameter_um}} µm?",
+      "expected_concepts": ["inverse proportionality", "narrower field at higher power", "mean values"],
+      "model_answer": "Field diameter shrinks inversely as magnification increases, so mean magnification {{mean.total_magnification_x}}× corresponds to mean field Ø {{mean.field_diameter_um}} µm.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Why should the coverslip be lowered at a 45° angle using a mounting needle?",
+      "expected_concepts": ["expels air gradually", "avoids dark-rimmed bubbles", "clean image"],
+      "model_answer": "Lowering at 45° pushes air ahead of the mounting fluid so bubbles do not get trapped beneath the glass.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why is glycerine added instead of plain water when finishing a temporary mount?",
+      "expected_concepts": ["prevents drying", "low evaporation", "refractive index clarity"],
+      "model_answer": "Glycerine evaporates very slowly, keeping cells hydrated and preventing shrinkage under the warm microscope lamp.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "Practical Viva",
+      "misconception": "Dropping the coverslip flat onto the slide is faster and gives the same view.",
+      "correction": "Flat drops trap thick black-rimmed air bubbles that mimic cells. Lower slowly at a 45° angle with a mounting needle.",
+      "quick_check": "How can you distinguish an air bubble from a real cell under the microscope?"
+    },
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Total magnification equals the objective lens power alone.",
+      "correction": "Always multiply eyepiece power (10×) by objective power (e.g., 10× × 40× = 400×).",
+      "quick_check": "If eyepiece is 10× and objective is 40×, what is total magnification? (400×)"
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Human cheek cells contain a thin cellulose cell wall around their plasma membrane.",
+      "correction": "Animal cells strictly lack a cell wall; only a flexible plasma membrane encloses the cytoplasm.",
+      "quick_check": "Which boundary is absent in human cheek epithelial cells? (Cell wall.)"
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "id": "phy-12-pn-junction-diode",
+  "title": "P-N Junction Diode: Forward & Reverse Bias I-V Characteristics",
+  "class": 12,
+  "subject": "physics",
+  "chapter": "Semiconductor Electronics",
+  "aim": "To draw the I-V characteristic curve for a p-n junction diode in forward bias and reverse bias, determine the knee (cut-in) voltage, and compute the dynamic resistance r_d = dV/dI.",
+  "sign_convention": "All internal calculations use SI units (V, A, Ω, K, W). Forward bias has anode positive with respect to cathode (V > 0, I > 0, read in mA). Reverse bias has anode negative with respect to cathode (V < 0, I < 0, read in µA). Shockley diode equation: I = I_s (exp(q V / (n k_B T)) − 1).",
+  "instruments": [
+    "DiodeTestRig",
+    "AnalogVoltmeter",
+    "AnalogAmmeter",
+    "WireRouter"
+  ],
+  "constants": {
+    "ELEMENTARY_CHARGE_C": {
+      "value": 1.602176634e-19,
+      "unit": "C",
+      "symbol": "q",
+      "description": "Magnitude of elementary electronic charge."
+    },
+    "BOLTZMANN_J_K": {
+      "value": 1.380649e-23,
+      "unit": "J/K",
+      "symbol": "k_B",
+      "description": "Boltzmann constant."
+    },
+    "TEMP_K": {
+      "value": 300.0,
+      "unit": "K",
+      "symbol": "T",
+      "description": "Junction operating temperature (27 °C room temperature)."
+    },
+    "IDEALITY_FACTOR": {
+      "value": 2.0,
+      "unit": "1",
+      "symbol": "n",
+      "description": "Silicon diode recombination ideality factor."
+    },
+    "SATURATION_CURRENT_A": {
+      "value": 1.0e-8,
+      "unit": "A",
+      "symbol": "I_s",
+      "description": "Reverse saturation current of the silicon p-n junction diode (10 nA)."
+    },
+    "MAX_SAFE_CURRENT_MA": {
+      "value": 50.0,
+      "unit": "mA",
+      "symbol": "I_max",
+      "description": "Safe forward current rating before thermal runaway begins."
+    }
+  },
+  "parameters": [
+    {
+      "key": "biasMode",
+      "label": "Bias polarity (0 = Forward, 1 = Reverse)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "forwardVoltageV",
+      "label": "Forward bias voltage V_F",
+      "unit": "V",
+      "min": 0.0,
+      "max": 0.9,
+      "step": 0.05,
+      "default": 0.7,
+      "least_count": 0.05
+    },
+    {
+      "key": "reverseVoltageV",
+      "label": "Reverse bias magnitude |V_R|",
+      "unit": "V",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "default": 10,
+      "least_count": 5
+    },
+    {
+      "key": "wrongScaleFault",
+      "label": "Wrong ammeter scale (mA vs µA fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    },
+    {
+      "key": "overcurrentFault",
+      "label": "Force overcurrent thermal runaway (fault)",
+      "unit": "1",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "least_count": 1
+    }
+  ],
+  "outputs": [
+    {
+      "key": "knee_voltage_v",
+      "label": "Silicon knee (cut-in) voltage",
+      "unit": "V",
+      "precision": 2
+    },
+    {
+      "key": "mean_forward_rd_ohm",
+      "label": "Mean forward dynamic resistance r_d",
+      "unit": "Ω",
+      "precision": 2
+    },
+    {
+      "key": "max_forward_current_mA",
+      "label": "Peak logged forward current",
+      "unit": "mA",
+      "precision": 2
+    },
+    {
+      "key": "reverse_saturation_uA",
+      "label": "Reverse saturation current magnitude",
+      "unit": "µA",
+      "precision": 3
+    }
+  ],
+  "equations": [
+    {
+      "id": "shockley-diode",
+      "expression": "I = I_s * (exp(q * V / (n * k_B * T)) - 1)",
+      "latex": "I = I_s \\left(e^{\\frac{q V}{n k_B T}} - 1\\right)",
+      "variables": ["I", "I_s", "q", "V", "n", "k_B", "T"]
+    },
+    {
+      "id": "dynamic-resistance",
+      "expression": "r_d = dV / dI = (n * k_B * T) / (q * (I + I_s))",
+      "latex": "r_d = \\frac{\\Delta V}{\\Delta I} = \\frac{n V_T}{I + I_s}",
+      "variables": ["r_d", "n", "V_T", "I", "I_s"]
+    },
+    {
+      "id": "thermal-voltage",
+      "expression": "V_T = k_B * T / q",
+      "latex": "V_T = \\frac{k_B T}{q}",
+      "variables": ["V_T", "k_B", "T", "q"]
+    }
+  ],
+  "worked_examples": [
+    {
+      "title": "Forward bias current & dynamic resistance at V_F = 0.70 V",
+      "given": "A silicon p-n junction diode has I_s = 1.0 × 10⁻⁸ A, ideality factor n = 2.0, and T = 300 K (thermal voltage V_T = k_B T / q = 0.025852 V, so n V_T = 0.051704 V). Applied forward voltage is V = +0.70 V.",
+      "steps": [
+        "Exponent ratio: V / (n V_T) = 0.70 / 0.051704 = 13.5386.",
+        "Forward current: I = 1.0 × 10⁻⁸ × (e^13.5386 − 1) = 7.5812 × 10⁻³ A = 7.58 mA.",
+        "Dynamic resistance: r_d = n V_T / (I + I_s) = 0.051704 / 0.0075812 = 6.82 Ω.",
+        "Power dissipated: P = V · I = 0.70 × 0.0075812 = 5.31 mW (well within safe 50 mA limit)."
+      ],
+      "final_answer": "I = 7.58 mA, r_d = 6.82 Ω, P = 5.31 mW"
+    },
+    {
+      "title": "Reverse bias saturation current at V_R = −10.0 V",
+      "given": "The same silicon diode (I_s = 1.0 × 10⁻⁸ A, n V_T = 0.051704 V) is reversed to V = −10.0 V.",
+      "steps": [
+        "Exponent ratio: V / (n V_T) = −10.0 / 0.051704 = −193.41, so e^(−193.41) ≈ 0.",
+        "Reverse current: I = 1.0 × 10⁻⁸ × (0 − 1) = −1.0 × 10⁻⁸ A = −0.010 µA.",
+        "Because current is in the microampere range, a milliammeter (mA) reads 0.00 mA — always switch to the µA scale in reverse bias."
+      ],
+      "final_answer": "I = −0.010 µA (use µA microammeter range)"
+    }
+  ],
+  "faults": [
+    {
+      "code": "wrong_meter_scale_mA_vs_uA",
+      "trigger_description": "The student keeps the milliammeter (mA) scale selected while measuring microampere reverse-bias leakage current, or mis-scales the forward current on a µA range.",
+      "severity": "warning",
+      "diagnostic_hint": "Use the milliammeter (mA) scale for forward bias and switch to the microammeter (µA) scale for reverse bias."
+    },
+    {
+      "code": "forward_overcurrent_thermal_runaway",
+      "trigger_description": "Forward current exceeds the safe 50 mA rating (V_F ≥ 0.80 V or forced runaway), causing self-heating that lowers the barrier potential and accelerates current destructively.",
+      "severity": "critical",
+      "diagnostic_hint": "Reduce the forward voltage below 0.80 V (keeping I ≤ 50 mA) and clear the overcurrent fault before logging."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      { "key": "bias_flag", "header": "Bias (0=F,1=R)", "unit": "1", "derived": false, "decimals": 0 },
+      { "key": "voltage_v", "header": "Voltage V", "unit": "V", "derived": false, "decimals": 2 },
+      { "key": "current_mA", "header": "Current I (mA)", "unit": "mA", "derived": true, "decimals": 3 },
+      { "key": "current_uA", "header": "Current I (µA)", "unit": "µA", "derived": true, "decimals": 2 },
+      { "key": "dynamic_resistance_ohm", "header": "r_d = dV/dI", "unit": "Ω", "derived": true, "decimals": 2 },
+      { "key": "power_mW", "header": "Power P", "unit": "mW", "derived": true, "decimals": 2 }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "voltage_v",
+    "y_key": "current_mA",
+    "x_label": "Bias Voltage V (V)",
+    "y_label": "Diode Current I (mA)",
+    "fit_type": "none",
+    "slope_meaning": "Forward curve slope dI/dV = 1 / r_d rises sharply past the 0.65–0.70 V silicon knee"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"forwardVoltageV\"]", "value": 0.6 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 200 },
+      { "type": "set_input", "selector": "[data-control=\"forwardVoltageV\"]", "value": 0.75 },
+      { "type": "click", "selector": "[data-qa=\"log-reading\"]" },
+      { "type": "wait", "ms": 350 }
+    ],
+    "fault_state": [
+      { "type": "click", "selector": "[data-control=\"overcurrentFault\"]" },
+      { "type": "wait", "ms": 450 }
+    ]
+  }
+}

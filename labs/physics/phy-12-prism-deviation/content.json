@@ -1,0 +1,120 @@
+{
+  "lab_id": "phy-12-prism-deviation",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Refraction Through a Glass Prism & Minimum Deviation (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Sweep the incidence angle of a beam entering a 60° crown-glass prism and watch deviation dip to a sharp U-shaped floor where i = e — then see total internal reflection snap in below 28°!",
+    "core_intuition": "A light ray passing through an equilateral prism (A = 60°) bends twice toward the base, giving total deviation δ = i + e − A. As incidence angle i increases from 30°, δ drops until the ray travels symmetrically parallel to the base (r₁ = r₂ = A/2 = 30°, i = e ≈ 48.6°), hitting minimum deviation D_m ≈ 37.18°. Substituting into μ = sin((A + D_m)/2) / sin(A/2) recovers μ = 1.50.",
+    "equation_ids": ["prism-deviation", "prism-ri"],
+    "sign_convention_note": "All angles measured in degrees relative to the face normals; internal trigonometry runs in radians.",
+    "key_takeaways": [
+      "At minimum deviation D_m, the refracted ray inside the prism is parallel to the base and i = e.",
+      "Too small an incidence angle (i ≤ 27.9° for μ = 1.50) causes total internal reflection at the second face.",
+      "Always sample readings on both sides of D_m to identify the true minimum cleanly."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Equilateral glass prism", "role": "Bends ray by δ = i + e − A", "range_or_spec": "A = 60°, μ = 1.50" },
+    { "name": "Optical pins (4)", "role": "Fix incident and emergent ray paths", "range_or_spec": "Spacing ≥ 5 cm" },
+    { "name": "Protractor & drawing board", "role": "Measures ∠i, ∠e, ∠A, and δ", "range_or_spec": "LC 1°" }
+  ],
+  "procedure_steps": [
+    "Trace the equilateral glass prism outline (A = 60°) and draw the normal at the first refracting face.",
+    "Fix two incident pins at i = 36° and view the emergent ray through the second face to trace e and δ.",
+    "Repeat across 36°, 42°, 49°, 55°, and 62° to bracket the minimum deviation trough cleanly.",
+    "Read D_m from the lowest point of the i–δ curve and compute μ = sin((A + D_m)/2) / sin(A/2)."
+  ],
+  "precautions": [
+    "Keep angle of incidence i ≥ 30° to prevent total internal reflection at the second face.",
+    "Place pins vertically and at least 5 cm apart for accurate ray sighting.",
+    "Sample enough readings on both sides of 49° to determine D_m accurately."
+  ],
+  "sources_of_error": [
+    "Total internal reflection when angle i is chosen below 28°.",
+    "Too few points around the U-curve minimum causing overestimation of D_m.",
+    "Protractor least-count uncertainty (±0.5°)."
+  ],
+  "worked_example": {
+    "given": { "A_deg": 60.0, "D_m_deg": 37.18 },
+    "steps": [
+      "(A + D_m)/2 = (60.0 + 37.18)/2 = 48.59°.",
+      "μ = sin(48.59°)/sin(30.0°) = 0.7500/0.5000 = 1.500."
+    ],
+    "final_answer": 1.500,
+    "unit": "dimensionless"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What special symmetry holds inside an equilateral prism at the angle of minimum deviation D_m?",
+      "expected_concepts": ["i equals e", "r1 equals r2 equals A/2", "parallel to base"],
+      "model_answer": "At minimum deviation, angle of incidence equals angle of emergence (i = e), internal angles are equal (r₁ = r₂ = A/2 = 30°), and the ray travels parallel to the prism base.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading i = {{latest.angle_i_deg}}°, r₁ = {{latest.angle_r1_deg}}°, and e = {{latest.angle_e_deg}}°, verify δ = {{latest.deviation_deg}}° using δ = i + e − A.",
+      "expected_concepts": ["i + e - 60", "angle of prism A", "deviation"],
+      "model_answer": "δ = {{latest.angle_i_deg}}° + {{latest.angle_e_deg}}° − 60° = {{latest.deviation_deg}}° (with μ estimate {{latest.mu_est}}).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "From your logged trials, minimum deviation D_m = {{result.min_deviation_deg}}° gives μ = {{result.measured_mu}} (error {{result.percent_error}}%). Why is the i–δ graph asymmetric?",
+      "expected_concepts": ["steeper below Dm", "TIR cutoff", "slower rise above Dm"],
+      "model_answer": "Deviation rises steeply as i drops toward the TIR limit (~27.9°), then rises more gently as i approaches 90°, surrounding your trough D_m = {{result.min_deviation_deg}}° (μ = {{result.measured_mu}}).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "At your mean incidence angle {{mean.angle_i_deg}}° and deviation {{mean.deviation_deg}}°, why does a prism split white light into a spectrum while a slab does not?",
+      "expected_concepts": ["non-parallel faces", "different deviation per wavelength", "dispersion"],
+      "model_answer": "Across your mean reading (i = {{mean.angle_i_deg}}°, δ = {{mean.deviation_deg}}°), because the two faces of a prism are inclined at angle A = 60°, violet light (higher μ) deviates more than red light without recombining, unlike parallel faces of a glass slab.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Which colour of visible light suffers the greatest angle of deviation in a glass prism?",
+      "expected_concepts": ["violet", "shortest wavelength", "highest refractive index"],
+      "model_answer": "Violet light has the shortest wavelength and highest refractive index in glass, so it bends most and suffers the maximum angle of deviation.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does the ray fail to emerge from the second face when i drops below 27.9° for A = 60°, μ = 1.50?",
+      "expected_concepts": ["total internal reflection", "r2 > critical angle", "41.8 deg"],
+      "model_answer": "Decreasing i reduces r₁ and pushes r₂ = 60° − r₁ above the critical angle (sin⁻¹(1/1.50) = 41.8°), triggering total internal reflection inside the glass.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Assuming δ = i + e + A instead of δ = i + e − A.",
+      "correction": "By exterior angle geometry of the prism triangle, total deviation is δ = i + e − A.",
+      "quick_check": "i=49°, e=48° → δ = 97 − 60 = 37°."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Thinking two different angles of incidence cannot give the same deviation δ.",
+      "correction": "By reversibility of light, every δ > D_m corresponds to a pair of angles (i, e); only at D_m does i = e.",
+      "quick_check": "Symmetric pair: i and e swap places."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Forgetting that smaller i can trigger total internal reflection at the second face.",
+      "correction": "Because r₁ + r₂ = A, making i smaller makes r₂ larger until r₂ > critical angle.",
+      "quick_check": "r₂ > 41.8° → TIR inside prism."
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "lab_id": "phy-12-convex-lens-uv",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Ray Optics and Optical Instruments",
+    "section": "Focal Length of a Convex Lens (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch a glowing object pin focus through a biconvex lens onto a crisp white screen — swap u and v and notice the exact symmetry around 2f.",
+    "core_intuition": "Under the New Cartesian sign convention, a thin convex lens has positive focal length f = +15.0 cm. When an object stands beyond the principal focus (u < −15 cm), converging rays form a real inverted image on the opposite side satisfying 1/f = 1/v − 1/u. Plotting 1/v against 1/u yields a straight line with slope +1 and intercepts equal to ±1/f.",
+    "equation_ids": ["lens-formula", "lens-focal-product"],
+    "sign_convention_note": "Optical centre O is origin, light travels left-to-right; u < 0, real v > 0, f > 0.",
+    "key_takeaways": [
+      "At u = −2f (−30 cm), the real inverted image forms symmetrically at v = +30 cm (m = −1).",
+      "Always use negative u in 1/f = 1/v − 1/u; treating u as positive breaks the focal length calculation.",
+      "Keep object pin tip, optical centre O, and screen centre collinear on the principal axis."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Optical bench", "role": "Rigid rail with centimetre scale and upright sliders", "range_or_spec": "LC 0.1 cm" },
+    { "name": "Thin convex lens", "role": "Converging spherical refractor", "range_or_spec": "f = +15.0 cm" },
+    { "name": "Object pin & white screen", "role": "Locate object distance u and real inverted image v", "range_or_spec": "Aligned on principal axis" }
+  ],
+  "procedure_steps": [
+    "Mount the convex lens upright at optical centre O (x = 0 cm) and align the pin tip with the principal axis.",
+    "Place the object pin beyond 2f (e.g., u = −45 cm) and adjust the screen until a sharp inverted image forms.",
+    "Record u, v, 1/u, 1/v, and f = uv/(u − v) for at least three positions (u = −30, −45, −25 cm).",
+    "Plot 1/v vs 1/u to confirm a straight line of slope +1 with 1/v-intercept equal to +1/f ≈ 0.067 cm⁻¹."
+  ],
+  "precautions": [
+    "Keep the optical axis parallel to the bench scale and the lens plane strictly vertical.",
+    "Verify the pin offset Δy = 0.0 cm so the object tip lies on the principal axis.",
+    "Record u with a negative sign and real image v with a positive sign."
+  ],
+  "sources_of_error": [
+    "Sign convention mistake when substituting u into 1/f = 1/v − 1/u.",
+    "Vertical misalignment of the object pin tip off the principal axis.",
+    "Residual uncertainty judging exact sharpest focus on the screen."
+  ],
+  "worked_example": {
+    "given": { "u_cm": -30.0, "v_cm": 30.0 },
+    "steps": [
+      "1/f = 1/(+30.0) − 1/(−30.0) = 2/30.0 cm⁻¹.",
+      "f = (−30.0)(30.0)/(−30.0 − 30.0) = +15.00 cm."
+    ],
+    "final_answer": 15.0,
+    "unit": "cm"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What happens to the image formed by a convex lens if its lower half is covered with opaque black paper?",
+      "expected_concepts": ["full image forms", "reduced brightness", "same focal length"],
+      "model_answer": "A complete real inverted image still forms at the same distance v because rays from every object point still refract through the upper half; only image intensity falls to roughly half.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading u = {{latest.u_cm}} cm and v = {{latest.v_cm}} cm, verify the focal length f = {{latest.focal_length_cm}} cm and magnification m = {{latest.magnification}}.",
+      "expected_concepts": ["uv/(u-v)", "v/u", "sign convention"],
+      "model_answer": "Substituting u = {{latest.u_cm}} cm and v = {{latest.v_cm}} cm into f = uv/(u − v) yields f = {{latest.focal_length_cm}} cm and lateral magnification m = v/u = {{latest.magnification}}.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Across your logged trials, mean focal length is {{result.mean_focal_length_cm}} cm (error {{result.percent_error}}% vs {{result.true_focal_length_cm}} cm). What are the slope and intercepts of the 1/v vs 1/u graph?",
+      "expected_concepts": ["slope +1", "1/f intercept", "-1/f intercept"],
+      "model_answer": "Because 1/v = 1/u + 1/f, the graph has slope +1 and y-intercept +1/f, consistent with mean f = {{result.mean_focal_length_cm}} cm (error {{result.percent_error}}%).",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v4",
+      "question": "At your mean object distance {{mean.u_cm}} cm and mean image distance {{mean.v_cm}} cm, why is the minimum distance between a real object and its real image equal to 4f?",
+      "expected_concepts": ["u = -2f, v = +2f", "discriminant >= 0", "D >= 4f"],
+      "model_answer": "For D = |u| + |v| to yield real roots in the lens equation, D ≥ 4f (60 cm here). Minimum separation happens symmetrically at 2f, near mean u = {{mean.u_cm}} cm and v = {{mean.v_cm}} cm.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "How does the focal length of a glass convex lens change when immersed in water?",
+      "expected_concepts": ["increases", "relative refractive index drops", "Lens Maker formula"],
+      "model_answer": "Because relative refractive index drops from 1.50/1.00 to 1.50/1.33 ≈ 1.13, refracting power decreases and focal length increases roughly fourfold in water.",
+      "difficulty": "board",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v6",
+      "question": "Why does the magnification formula for a lens carry a positive sign (m = +v/u) while a mirror carries a negative sign (m = −v/u)?",
+      "expected_concepts": ["real image on opposite side", "v > 0 u < 0 gives m < 0", "inverted"],
+      "model_answer": "For a real inverted image formed by a convex lens, v is positive while u is negative, so m = +v/u is already negative as required for inversion.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Entering object distance u as positive in 1/f = 1/v − 1/u.",
+      "correction": "Always take u negative for a real object placed to the left of the convex lens.",
+      "quick_check": "Convex lens real image: u < 0, v > 0, f > 0."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Assuming slope of 1/v vs 1/u is −1 like the concave mirror 1/v vs 1/u graph.",
+      "correction": "From 1/v = 1/u + 1/f, the lens graph has slope +1 (mirror has slope −1).",
+      "quick_check": "Lens 1/v vs 1/u slope = +1."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Thinking focal length of a lens stays unchanged inside water like a mirror.",
+      "correction": "Refraction depends on relative refractive index, so a glass convex lens has a larger f in water.",
+      "quick_check": "Mirror in water: f unchanged. Lens in water: f increases."
+    }
+  ]
+}

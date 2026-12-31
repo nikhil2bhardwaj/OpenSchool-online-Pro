@@ -233,12 +233,13 @@ test("S3-04 mountCompoundMicroscope UTF-8 units, scale bar clearance, explicit f
   assert.ok(Math.abs(m3.getState().stageX - 1) < 1e-9 || Math.abs(m3.getState().stageX - 2) < 1e-9, "drag should update stageX");
   // keyboard
   const before = m3.getState().stageX;
-  handle.dispatch("keydown", { key: "ArrowRight" });
+  const activeHandle = m3.element.querySelector('[data-interactive-handle="microscope-stage-knob"]');
+  activeHandle.dispatch("keydown", { key: "ArrowRight" });
   assert.ok(Math.abs(m3.getState().stageX - (before + 0.5)) < 1e-9 || Math.abs(m3.getState().stageX - (before + 2)) < 1e-9);
-  handle.dispatch("keydown", { key: "ArrowDown" });
+  activeHandle.dispatch("keydown", { key: "ArrowDown" });
   // clamp test
   m3.render({ stageX: 10, stageY: 10 });
-  handle.dispatch("keydown", { key: "ArrowRight" });
+  m3.element.querySelector('[data-interactive-handle="microscope-stage-knob"]').dispatch("keydown", { key: "ArrowRight" });
   assert.ok(m3.getState().stageX <= 10);
   m3.destroy();
 });
@@ -269,7 +270,7 @@ test("S3-04 mountSlidePrepTray subtitle smaller than title and coverslip toggle"
   assert.equal(t.getState().coverslip, false);
   // keyboard
   t.render({ coverslip: true });
-  handle.dispatch("keydown", { key: " " });
+  t.element.querySelector('[data-interactive-handle="slide-tray-coverslip"]').dispatch("keydown", { key: " " });
   assert.equal(t.getState().coverslip, false);
   t.destroy();
 });

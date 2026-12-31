@@ -1,0 +1,124 @@
+{
+  "lab_id": "phy-12-pn-junction-diode",
+  "ncert_reference": {
+    "class": 12,
+    "chapter": "Semiconductor Electronics",
+    "section": "P-N Junction Diode Characteristic Curve (CBSE Practical 2026-27)",
+    "rationalized_2026_verified": true
+  },
+  "concept_primer": {
+    "hook": "Watch a tiny silicon crystal act like a one-way electrical valve — blocking current in reverse and exploding into conduction right around 0.70 V.",
+    "core_intuition": "A p-n junction contains a built-in depletion barrier separating mobile holes (p-side) and electrons (n-side). Forward bias opposes that barrier, shrinking the depletion layer so current rises exponentially according to the Shockley equation I = I_s (e^(qV / nk_B T) − 1) past the ~0.7 V knee. Reverse bias widens the depletion layer, allowing only tiny microampere saturation leakage (−0.010 µA) until breakdown.",
+    "equation_ids": ["shockley-diode", "dynamic-resistance", "thermal-voltage"],
+    "sign_convention_note": "SI units internally (V, A, Ω, K, W). Forward bias: V > 0, I in mA. Reverse bias: V < 0, I in µA.",
+    "key_takeaways": [
+      "Silicon diodes conduct sharply above the ~0.65–0.70 V knee (cut-in) voltage.",
+      "Dynamic resistance r_d = ΔV / ΔI drops sharply from hundreds of ohms below the knee to a few ohms above it.",
+      "Always use the mA scale in forward bias and the µA scale in reverse bias.",
+      "Exceeding safe forward current (~50 mA) triggers self-heating and thermal runaway."
+    ]
+  },
+  "apparatus_checklist": [
+    { "name": "Silicon p-n junction diode", "role": "Test device exhibiting unidirectional exponential conduction", "range_or_spec": "Si knee ≈ 0.70 V, I_max = 50 mA" },
+    { "name": "DC variable power supply", "role": "Applies smooth forward (0–0.90 V) or reverse (0–50 V) bias", "range_or_spec": "Fine step 0.05 V (fwd) / 5 V (rev)" },
+    { "name": "Milliammeter / Microammeter", "role": "Measures forward current (mA) or reverse leakage (µA)", "range_or_spec": "Dual range: mA / µA" },
+    { "name": "DC Voltmeter", "role": "Reads junction potential difference across anode and cathode", "range_or_spec": "0–1.0 V (fwd) / 0–50 V (rev)" }
+  ],
+  "procedure_steps": [
+    "Keep bias polarity in Forward mode (0) and the ammeter on the milliammeter (mA) scale.",
+    "Vary forward voltage V_F in 0.05 V steps from 0.50 V to 0.75 V and log the diode current I (mA) and dynamic resistance r_d.",
+    "Switch bias polarity to Reverse mode (1), confirm the µA scale is active, and record leakage current at |V_R| = 10 V to 50 V.",
+    "Inspect the I–V curve to locate the ~0.70 V silicon knee and compare forward vs reverse resistance."
+  ],
+  "precautions": [
+    "Never keep the mA scale connected when measuring reverse leakage, or you will read 0.00 mA and miss the microampere current.",
+    "Keep forward current below 50 mA (V_F < 0.80 V) to prevent thermal runaway.",
+    "Verify anode (+, p-side) and cathode (−, n-side) polarity before switching on the DC source.",
+    "Read the voltmeter directly across the diode terminals for accurate knee voltage."
+  ],
+  "sources_of_error": [
+    "Self-heating at higher forward currents shifts the knee voltage slightly downward (−2 mV/°C).",
+    "Contact resistance in leads slightly inflates apparent forward dynamic resistance r_d.",
+    "Parallel voltmeter leakage current adds a small error in reverse-bias µA measurements.",
+    "Parallax error when reading analogue meter needles."
+  ],
+  "worked_example": {
+    "given": { "V_F": 0.7, "I_s_A": 1e-8, "n": 2.0, "T_K": 300 },
+    "steps": [
+      "Thermal voltage V_T = k_B T / q = 0.025852 V; n V_T = 0.051704 V.",
+      "I = 1.0 × 10⁻⁸ × (e^(0.70/0.051704) − 1) = 7.58 mA; r_d = 0.051704 / 0.0075812 = 6.82 Ω."
+    ],
+    "final_answer": 7.58,
+    "unit": "mA"
+  },
+  "viva_bank": [
+    {
+      "id": "v1",
+      "question": "What is meant by the knee (cut-in) voltage of a p-n junction diode?",
+      "expected_concepts": ["forward voltage", "sharp exponential rise", "0.7 V silicon"],
+      "model_answer": "The knee or cut-in voltage is the forward bias voltage at which the diode current begins to increase rapidly. For a silicon diode it is approximately 0.70 V (0.30 V for germanium).",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v2",
+      "question": "For your latest reading at bias voltage V = {{latest.voltage_v}} V with current I = {{latest.current_mA}} mA ({{latest.current_uA}} µA), what is the dynamic resistance r_d?",
+      "expected_concepts": ["dV/dI", "n V_T / I", "low in forward / high in reverse"],
+      "model_answer": "At V = {{latest.voltage_v}} V and I = {{latest.current_mA}} mA ({{latest.current_uA}} µA), the diode exhibits dynamic resistance r_d = {{latest.dynamic_resistance_ohm}} Ω and dissipates {{latest.power_mW}} mW.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v3",
+      "question": "Why is a microammeter (µA) used in reverse bias instead of a milliammeter (mA)?",
+      "expected_concepts": ["minority carriers", "very small leakage", "resolution"],
+      "model_answer": "In reverse bias the widened depletion layer blocks majority carriers, so only a tiny minority-carrier saturation current (nanoamperes to microamperes) flows. A milliammeter lacks the sensitivity and displays zero.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    },
+    {
+      "id": "v4",
+      "question": "Across your logged trials the peak forward current reached {{result.max_forward_current_mA}} mA with mean forward dynamic resistance {{result.mean_forward_rd_ohm}} Ω (knee {{result.knee_voltage_v}} V). Why is r_d much lower than static resistance?",
+      "expected_concepts": ["exponential slope", "dV/dI < V/I", "sharp rise above knee"],
+      "model_answer": "Because current rises exponentially above {{result.knee_voltage_v}} V, the slope dI/dV is much steeper than I/V, making mean dynamic resistance {{result.mean_forward_rd_ohm}} Ω far smaller than static V/I up to {{result.max_forward_current_mA}} mA.",
+      "difficulty": "board",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v5",
+      "question": "Comparing your mean voltage {{mean.voltage_v}} V and mean power {{mean.power_mW}} mW, why can forward overcurrent trigger thermal runaway?",
+      "expected_concepts": ["Joule heating", "barrier drops", "positive feedback"],
+      "model_answer": "Excess power above safe limits heats the junction, lowering its barrier potential and raising saturation current I_s. Around mean {{mean.power_mW}} mW operation is safe, whereas excessive V_F creates destructive positive thermal feedback.",
+      "difficulty": "olympiad_jee_neet",
+      "uses_student_readings": true
+    },
+    {
+      "id": "v6",
+      "question": "How does the width of the depletion region change between forward bias and reverse bias?",
+      "expected_concepts": ["narrower in forward", "wider in reverse", "barrier potential"],
+      "model_answer": "Forward bias opposes the built-in electric field and narrows the depletion region, while reverse bias reinforces it and widens the depletion region.",
+      "difficulty": "foundation",
+      "uses_student_readings": false
+    }
+  ],
+  "exam_traps": [
+    {
+      "exam_tag": "CBSE Board",
+      "misconception": "Connecting a milliammeter (mA) during reverse-bias measurements.",
+      "correction": "Always switch to a microammeter (µA) in reverse bias; reverse saturation current is orders of magnitude smaller than forward current.",
+      "quick_check": "Forward → mA; Reverse → µA."
+    },
+    {
+      "exam_tag": "JEE Main",
+      "misconception": "Calculating dynamic resistance r_d as V / I instead of dV / dI.",
+      "correction": "Because the I–V curve is non-linear (exponential), r_d = dV / dI = n V_T / (I + I_s), NOT the static ratio V / I.",
+      "quick_check": "At 0.70 V, 7.58 mA: V/I ≈ 92 Ω, whereas r_d ≈ 6.8 Ω."
+    },
+    {
+      "exam_tag": "NEET",
+      "misconception": "Thinking the knee voltage of silicon and germanium diodes are identical.",
+      "correction": "Silicon has a higher band gap (1.1 eV) and cut-in voltage (~0.7 V) than germanium (0.7 eV, ~0.3 V).",
+      "quick_check": "Si ≈ 0.7 V · Ge ≈ 0.3 V."
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "id": "chem-10-chemical-reactions-types",
+  "title": "Types of Chemical Reactions & Metal Reactivity Series",
+  "class": 10,
+  "subject": "chemistry",
+  "chapter": "Chemical Reactions and Equations",
+  "aim": "To observe combination, thermal decomposition, displacement (Fe + CuSO₄), and double displacement (Na₂SO₄ + BaCl₂) reactions and verify observable evidence.",
+  "sign_convention": "Temperature changes ΔT are measured in °C relative to 25.0 °C ambient; positive ΔT indicates exothermic heat release.",
+  "instruments": [
+    "TestTubeRack",
+    "BunsenBurner",
+    "DropperBottle",
+    "ThermometerCalorimeter"
+  ],
+  "constants": {
+    "ambient_temp_c": 25
+  },
+  "parameters": [
+    {
+      "key": "reaction_index",
+      "label": "Reaction (0=Comb..3=Double)",
+      "unit": "idx",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "oxidized_nail_fault",
+      "label": "Oxidized iron nail (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "overheat_so2_fault",
+      "label": "Overheating FeSO₄ SO₂ (fault)",
+      "unit": "bool",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0
+    }
+  ],
+  "outputs": [
+    {
+      "key": "delta_t_c",
+      "label": "Temp change ΔT",
+      "unit": "°C",
+      "decimals": 1
+    },
+    {
+      "key": "final_temp_c",
+      "label": "Final temp T",
+      "unit": "°C",
+      "decimals": 1
+    },
+    {
+      "key": "progress_pct",
+      "label": "Conversion",
+      "unit": "%",
+      "decimals": 0
+    }
+  ],
+  "equations": [
+    {
+      "id": "disp",
+      "label": "Displacement",
+      "latex": "\\text{Fe} + \\text{CuSO}_4 \\rightarrow \\text{FeSO}_4 + \\text{Cu}",
+      "ascii": "Fe + CuSO4 -> FeSO4 + Cu"
+    },
+    {
+      "id": "ddisp",
+      "label": "Double Displacement",
+      "latex": "\\text{Na}_2\\text{SO}_4 + \\text{BaCl}_2 \\rightarrow \\text{BaSO}_4(s) + 2\\text{NaCl}",
+      "ascii": "Na2SO4 + BaCl2 -> BaSO4(s) + 2NaCl"
+    }
+  ],
+  "worked_examples": [
+    {
+      "given": {
+        "reaction": "Fe + CuSO4",
+        "initial_temp_c": 25,
+        "final_temp_c": 30.2
+      },
+      "steps": [
+        "Iron lies above copper in the reactivity series and displaces Cu²⁺ ions.",
+        "Blue CuSO₄ fades to pale green FeSO₄ with ΔT = 30.2 − 25.0 = +5.2 °C."
+      ],
+      "final_answer": 5.2,
+      "unit": "°C"
+    },
+    {
+      "given": {
+        "reaction": "CaO + H2O",
+        "initial_temp_c": 25,
+        "final_temp_c": 37.5
+      },
+      "steps": [
+        "Quicklime reacts vigorously with water in an exothermic combination reaction.",
+        "Temperature rises by ΔT = 37.5 − 25.0 = +12.5 °C."
+      ],
+      "final_answer": 12.5,
+      "unit": "°C"
+    }
+  ],
+  "faults": [
+    {
+      "code": "oxidized_iron_nail_slow_displacement",
+      "trigger_description": "Using a rusted iron nail coated in oxide slows contact with CuSO₄, stalling blue-to-green displacement conversion.",
+      "severity": "warning",
+      "diagnostic_hint": "Polish the iron nail bright with sandpaper before immersing it in blue CuSO₄ solution."
+    },
+    {
+      "code": "overheating_feso4_so2_warning",
+      "trigger_description": "Overheating ferrous sulphate releases pungent toxic SO₂ and SO₃ gases — requires angled tube mouth away from students.",
+      "severity": "warning",
+      "diagnostic_hint": "Heat gently, point the boiling tube away from faces, and use fume ventilation."
+    }
+  ],
+  "observation_table": {
+    "min_rows": 3,
+    "columns": [
+      {
+        "key": "reaction_index",
+        "header": "Rxn #",
+        "unit": "idx",
+        "derived": false,
+        "decimals": 0
+      },
+      {
+        "key": "delta_t_c",
+        "header": "ΔT",
+        "unit": "°C",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "final_temp_c",
+        "header": "T final",
+        "unit": "°C",
+        "derived": true,
+        "decimals": 1
+      },
+      {
+        "key": "progress_pct",
+        "header": "Conversion",
+        "unit": "%",
+        "derived": true,
+        "decimals": 0
+      }
+    ]
+  },
+  "graph": {
+    "enabled": true,
+    "x_key": "reaction_index",
+    "y_key": "delta_t_c",
+    "x_label": "Reaction (0=Comb, 1=Decomp, 2=Disp, 3=Double Disp)",
+    "y_label": "Temperature change ΔT",
+    "fit_type": "none",
+    "slope_meaning": "Exothermic combination (CaO + H₂O) gives the largest temperature rise"
+  },
+  "qa_script_actions": {
+    "active_state": [
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 150
+      },
+      {
+        "type": "click",
+        "selector": "button:has-text(\"Combination\")"
+      },
+      {
+        "type": "click",
+        "selector": "[data-qa=\"log-reading\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 300
+      }
+    ],
+    "fault_state": [
+      {
+        "type": "click",
+        "selector": "[data-control=\"overheat_so2_fault\"]"
+      },
+      {
+        "type": "wait",
+        "ms": 400
+      }
+    ]
+  }
+}
