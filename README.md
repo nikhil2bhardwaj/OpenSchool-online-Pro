@@ -148,5 +148,3 @@ npm --prefix qa run smoke             # Zero-CDN headless Chromium smoke test
 ## Contributing & License
 
 Contributions, bug reports, curriculum accuracy reviews, and translations are welcome! Please follow the zero-dependency runtime rules in [`AGENTS.md`](./AGENTS.md) and run `npm --prefix qa run verify` before opening a pull request.
-
-*(Add your chosen license here — e.g., MIT License.)*
