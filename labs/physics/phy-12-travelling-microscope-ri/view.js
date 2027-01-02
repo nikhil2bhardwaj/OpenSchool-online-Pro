@@ -282,7 +282,7 @@ export function mount(container, api) {
   const sumApp = nsText("", { x: 795, y: 414, fill: "var(--accent-success)", "font-size": 11.5, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const sumShift = nsText("", { x: 795, y: 436, fill: "var(--text-secondary)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(
-    nsEl("rect", { x: 682, y: 344, width: 226, height: 108, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 682, y: 344, width: 226, height: 108, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("REAL vs APPARENT DEPTH", { x: 795, y: 368, fill: "var(--text-muted)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     sumReal, sumApp, sumShift
   );

@@ -235,7 +235,7 @@ export function mount(container, api) {
   const infoBox = nsText("", { x: 798, y: 404, fill: "var(--accent-primary)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const infoSub = nsText("", { x: 798, y: 426, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(
-    nsEl("rect", { x: 682, y: 360, width: 232, height: 86, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 682, y: 360, width: 232, height: 86, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("ACTIVE TUBE PROFILE", { x: 798, y: 382, fill: "var(--text-muted)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     infoBox, infoSub
   );

@@ -310,7 +310,7 @@ export function mount(container, api) {
   }
   const curveDot = nsEl("circle", { r: 5, fill: "var(--accent-success)", stroke: "var(--bg-app)", "stroke-width": 1.6 });
   boardSvg.append(
-    nsEl("rect", { x: 702, y: 312, width: 220, height: 158, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 702, y: 312, width: 220, height: 158, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("i–δ CURVE (MIN Dₘ = 37.2°)", { x: 812, y: 334, fill: "var(--text-muted)", "font-size": 9, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     nsEl("line", { x1: gx0, y1: gy1, x2: gx1, y2: gy1, stroke: "var(--text-muted)", "stroke-width": 1.2 }),
     nsEl("line", { x1: gx0, y1: gy0, x2: gx0, y2: gy1, stroke: "var(--text-muted)", "stroke-width": 1.2 }),

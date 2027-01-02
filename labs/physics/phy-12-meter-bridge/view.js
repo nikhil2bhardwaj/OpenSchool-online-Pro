@@ -113,7 +113,7 @@ const STYLE_TEXT = `
 .mb-tab { min-height: 34px; padding: 5px 12px; font-size: 12px; color: var(--text-secondary); }
 .mb-tab.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #0B0F14; font-weight: 700; }
 .mb-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
-.mb-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 22%, #1a2532, var(--bg-bench) 78%); display: grid; gap: 8px; min-width: 0; }
+.mb-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); display: grid; gap: 8px; min-width: 0; }
 .mb-instrument { min-width: 0; display: flex; align-items: center; justify-content: center; }
 .mb-instrument > div { width: 100%; min-width: 0; }
 .mb-instrument .instrument-svg { width: 100%; height: auto; display: block; }
@@ -371,7 +371,7 @@ export function mount(container, api) {
       const lbl = document.createElementNS(SVG_NS, "text");
       const lx = i === 0 ? wireX(i) + 12 : (i === 100 ? wireX(i) - 14 : wireX(i));
       lbl.setAttribute("x", lx); lbl.setAttribute("y", wireY + 32);
-      lbl.setAttribute("fill", "var(--text-secondary)"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("fill", "var(--inst-face)"); lbl.setAttribute("font-size", "11");
       lbl.setAttribute("font-family", "var(--font-mono)"); lbl.setAttribute("text-anchor", "middle");
       lbl.textContent = String(i);
       boardSvg.append(lbl);
@@ -401,12 +401,12 @@ export function mount(container, api) {
   // R and X gap labels
   const rLabel = document.createElementNS(SVG_NS, "text");
   rLabel.setAttribute("x", "290"); rLabel.setAttribute("y", "210");
-  rLabel.setAttribute("fill", "var(--text-secondary)"); rLabel.setAttribute("font-size", "13"); rLabel.setAttribute("font-family", "var(--font-mono)"); rLabel.setAttribute("text-anchor", "middle");
+  rLabel.setAttribute("fill", "var(--inst-face)"); rLabel.setAttribute("font-size", "13"); rLabel.setAttribute("font-family", "var(--font-mono)"); rLabel.setAttribute("text-anchor", "middle");
   rLabel.textContent = "R (left gap)";
   boardSvg.append(rLabel);
   const xLabel = document.createElementNS(SVG_NS, "text");
   xLabel.setAttribute("x", "660"); xLabel.setAttribute("y", "210");
-  xLabel.setAttribute("fill", "var(--text-secondary)"); xLabel.setAttribute("font-size", "13"); xLabel.setAttribute("font-family", "var(--font-mono)"); xLabel.setAttribute("text-anchor", "middle");
+  xLabel.setAttribute("fill", "var(--inst-face)"); xLabel.setAttribute("font-size", "13"); xLabel.setAttribute("font-family", "var(--font-mono)"); xLabel.setAttribute("text-anchor", "middle");
   xLabel.textContent = "X (right gap)";
   boardSvg.append(xLabel);
 

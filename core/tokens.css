@@ -1,11 +1,134 @@
-:root {
-  /* Obsidian green-charcoal surfaces */
+:root,
+:root[data-theme="light"] {
+  /* Warm architectural drafting-paper light surfaces (default) */
+  --bg-app: #F3F0E8;
+  --bg-bench: #F8F6F0;
+  --bg-panel: #FCFAF5;
+  --bg-panel-elevated: #ECE7DC;
+  --border-subtle: #DDD6C8;
+  --border-strong: #B5AC9B;
+
+  /* Drafting-grid backdrop & elevation helpers */
+  --grid-line: rgba(24, 28, 26, 0.055);
+  --grid-major: rgba(24, 28, 26, 0.095);
+  --bench-bg-image:
+    linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  --bench-bg-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  --toast-bg: #FCFAF5;
+  --toast-error-bg: #FDF2F2;
+  --toast-shadow: 0 12px 28px rgba(24, 22, 18, 0.14);
+  --hero-overlay-bg:
+    radial-gradient(circle at 18% 12%, rgba(217, 78, 40, 0.06), transparent 46%),
+    radial-gradient(circle at 88% 78%, rgba(15, 118, 110, 0.05), transparent 48%),
+    var(--bench-bg-image),
+    linear-gradient(180deg, #FAF8F3 0%, #F3F0E8 100%);
+  --ledger-bg: rgba(255, 255, 255, 0.84);
+  --cta-secondary-bg: rgba(255, 255, 255, 0.78);
+  --accent-btn-bg: linear-gradient(180deg, #E85B34, #D44722);
+  --accent-btn-border: #C43E1B;
+  --accent-btn-ink: #FFFFFF;
+  --accent-btn-hover: linear-gradient(180deg, #F06741, #DC4E28);
+  --brand-mark-bg: linear-gradient(155deg, #272B2E 0%, #15181A 100%);
+  --brand-mark-ink: #F8F6F0;
+  --brand-mark-border: rgba(20, 22, 21, 0.18);
+  --brand-mark-shadow: 0 4px 12px rgba(20, 22, 21, 0.16);
+  --ledger-fill-bg: linear-gradient(90deg, #D94E28, #F06C45);
+  --formula-bg: #FFFFFF;
+  --formula-border: #CFC7B7;
+  --formula-ink: #141615;
+  --formula-vars-ink: #555956;
+  --diagram-bg: var(--bench-bg-image), var(--bg-bench);
+
+  /* Realistic physical instrument materials (preserved on light paper!) */
+  --inst-face: #FAF8F3;
+  --inst-face-dim: #EAE4D8;
+  --inst-ink: #181B1E;
+  --inst-bezel: #272C30;
+  --inst-bezel-light: #555D66;
+  --inst-wood: #6E4F3A;
+  --inst-brass: #C99A45;
+  --inst-copper: #C86A3E;
+  /* Crisp slate borosilicate glass so transparent burettes/flasks pop on paper */
+  --inst-glass-stroke: rgba(34, 62, 86, 0.72);
+  --inst-glass-fill: rgba(120, 168, 200, 0.14);
+
+  /* Editorial ink hierarchy (WCAG AA on warm paper) */
+  --text-primary: #141615;
+  --text-secondary: #434845;
+  --text-muted: #666B66;
+
+  /* Surgical vermilion-orange drafting accent */
+  --accent-brass: #D94E28;
+  --accent-brass-bright: #B83D1B;
+  --accent-brass-dim: rgba(217, 78, 40, 0.085);
+  --accent-brass-line: rgba(217, 78, 40, 0.34);
+
+  /* Vivid scientific signals tuned for light paper contrast */
+  --accent-primary: #0F766E;
+  --accent-amber: #B45309;
+  --accent-positive: #C23832;
+  --accent-negative: #1D5FA7;
+  --accent-success: #15803D;
+  --accent-fault: #BE123C;
+
+  /* Offline 2+1 editorial typography stacks */
+  --font-display-hero: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Noto Serif Display", Palatino, Georgia, serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Noto Serif", Palatino, Georgia, serif;
+  --font-sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Spacing & radii */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* Obsidian green-charcoal surfaces (preserved dark mode) */
   --bg-app: #0C1110;
   --bg-bench: #111716;
   --bg-panel: #151C1B;
   --bg-panel-elevated: #1C2523;
   --border-subtle: #25302E;
   --border-strong: #394844;
+
+  --grid-line: transparent;
+  --grid-major: transparent;
+  --bench-bg-image: radial-gradient(circle at 50% 22%, #1C2623, var(--bg-bench) 78%);
+  --bench-bg-size: 100% 100%;
+  --toast-bg: #171E1C;
+  --toast-error-bg: #211517;
+  --toast-shadow: 0 12px 32px rgba(0, 0, 0, .52);
+  --hero-overlay-bg:
+    radial-gradient(circle at 18% 12%, rgba(217, 164, 65, 0.08), transparent 48%),
+    radial-gradient(circle at 88% 76%, rgba(67, 179, 161, 0.07), transparent 46%),
+    linear-gradient(180deg, #131A18 0%, var(--bg-bench) 100%);
+  --ledger-bg: rgba(12, 17, 16, 0.72);
+  --cta-secondary-bg: rgba(17, 23, 22, 0.55);
+  --accent-btn-bg: linear-gradient(180deg, #E8C06E, #D9A441);
+  --accent-btn-border: #D9A441;
+  --accent-btn-ink: #15120A;
+  --accent-btn-hover: linear-gradient(180deg, #EFCC83, #DFAD4E);
+  --brand-mark-bg: linear-gradient(155deg, #E8C06E 0%, #D9A441 55%, #A87B28 100%);
+  --brand-mark-ink: #161208;
+  --brand-mark-border: rgba(255, 240, 198, 0.35);
+  --brand-mark-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.45), 0 4px 14px rgba(0, 0, 0, 0.38);
+  --ledger-fill-bg: linear-gradient(90deg, #B8872F, #E8C06E);
+  --formula-bg: linear-gradient(180deg, #FBF8F1, var(--inst-face));
+  --formula-border: #C8BFA9;
+  --formula-ink: var(--inst-ink);
+  --formula-vars-ink: #4A4D52;
+  --diagram-bg: radial-gradient(circle at 50% 25%, #1C2623, var(--bg-bench) 76%);
 
   /* Tactile cream instrument faces (preserved) */
   --inst-face: #F4F1EA;
@@ -37,23 +160,6 @@
   --accent-negative: #5C8FD1;
   --accent-success: #4BB883;
   --accent-fault: #DF6470;
-
-  /* Offline 2+1 editorial typography stacks */
-  --font-display-hero: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Noto Serif Display", Palatino, Georgia, serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "Noto Serif", Palatino, Georgia, serif;
-  --font-sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-
-  /* Spacing & radii */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
   color-scheme: dark;
 }
 
@@ -86,15 +192,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   outline-offset: 2px;
 }
 button.primary {
-  background: linear-gradient(180deg, #E8C06E, #D9A441);
-  border-color: #D9A441;
-  color: #15120A;
+  background: var(--accent-btn-bg);
+  border-color: var(--accent-btn-border);
+  color: var(--accent-btn-ink);
   font-weight: 700;
 }
 button.primary:hover {
-  background: linear-gradient(180deg, #EFCC83, #DFAD4E);
-  border-color: #E8C06E;
-  color: #15120A;
+  background: var(--accent-btn-hover);
+  border-color: var(--accent-btn-border);
+  color: var(--accent-btn-ink);
 }
 button.danger {
   background: transparent;
@@ -144,15 +250,15 @@ input[type="number"]:hover, input[type="text"]:hover, input[type="password"]:hov
   width: 38px;
   height: 38px;
   border-radius: 5px;
-  background: linear-gradient(155deg, #E8C06E 0%, #D9A441 55%, #A87B28 100%);
-  border: 1px solid rgba(255, 240, 198, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.45), 0 4px 14px rgba(0, 0, 0, 0.38);
-  color: #161208;
+  background: var(--brand-mark-bg);
+  border: 1px solid var(--brand-mark-border);
+  box-shadow: var(--brand-mark-shadow);
+  color: var(--brand-mark-ink);
   font: 700 17px/1 var(--font-display);
   letter-spacing: .04em;
   text-decoration: none;
 }
-.brand-mark:hover { color: #161208; filter: brightness(1.06); }
+.brand-mark:hover { color: var(--brand-mark-ink); filter: brightness(1.08); }
 .app-heading { min-width: 0; flex: 1 1 auto; }
 .app-heading h1 {
   margin: 1px 0 0;

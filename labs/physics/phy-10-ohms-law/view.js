@@ -193,7 +193,7 @@ const STYLE_TEXT = `
 .ohms-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
 .ohms-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
 .ohms-bench-title { font-size: 13px; font-weight: 600; color: var(--text-primary); letter-spacing: .04em; }
-.ohms-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 18%, #1a2532, var(--bg-bench) 80%); display: grid; gap: 10px; min-width: 0; }
+.ohms-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); display: grid; gap: 10px; min-width: 0; }
 .ohms-board { position: relative; width: 100%; max-width: 960px; margin: 0 auto; }
 .ohms-board svg { display: block; width: 100%; height: auto; }
 .ohms-companions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }

@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0C1110">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F3F0E8">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("openschool-theme");
+        var theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0C1110" : "#F3F0E8");
+      } catch (e) {}
+    })();
+  </script>
   <meta name="description" content="OpenSchool-online — zero-dependency, offline-first CBSE Class 9–12 virtual science laboratory.">
   <title>OpenSchool-online · Virtual Science Laboratory</title>
   <link rel="manifest" href="./manifest.webmanifest">

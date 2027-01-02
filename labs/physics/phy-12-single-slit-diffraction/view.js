@@ -260,7 +260,7 @@ export function mount(container, api) {
   // Live intensity plot card bottom right (x = 684..916, y = 330..456)
   const plotLine = nsEl("polyline", { fill: "none", stroke: "var(--accent-primary)", "stroke-width": 2.2 });
   boardSvg.append(
-    nsEl("rect", { x: 684, y: 330, width: 232, height: 126, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 684, y: 330, width: 232, height: 126, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("I(θ) = I₀ (sin β / β)²", { x: 800, y: 352, fill: "var(--text-muted)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     nsEl("line", { x1: 704, y1: 434, x2: 896, y2: 434, stroke: "var(--text-muted)", "stroke-width": 1.2 }),
     plotLine,

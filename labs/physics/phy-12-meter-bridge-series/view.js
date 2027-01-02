@@ -230,7 +230,7 @@ const STYLE_TEXT = `
 .mbs-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
 .mbs-bench-title { font-size: 13px; font-weight: 600; color: var(--text-primary); letter-spacing: .04em; }
 .mbs-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
-.mbs-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 18%, #1a2532, var(--bg-bench) 80%); display: grid; gap: 10px; min-width: 0; }
+.mbs-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); display: grid; gap: 10px; min-width: 0; }
 .mbs-board { position: relative; width: 100%; max-width: 960px; margin: 0 auto; }
 .mbs-board svg { display: block; width: 100%; height: auto; }
 .mbs-companions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; }

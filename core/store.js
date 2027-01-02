@@ -12,6 +12,7 @@ const ALLOWED_SETTINGS_KEYS = new Set([
   "key",
   "audioEnabled",
   "parallaxEnabled",
+  "theme",
   "aiEndpoint",
   "aiModel",
   "studentName",
@@ -95,7 +96,7 @@ function defaultObservations(labId) {
 }
 
 function defaultSettings() {
-  return { key: "preferences", audioEnabled: true, parallaxEnabled: true, aiEndpoint: "", aiModel: "" };
+  return { key: "preferences", audioEnabled: true, parallaxEnabled: true, theme: "light", aiEndpoint: "", aiModel: "" };
 }
 
 function updateRecord(storeName, key, createDefault, updater) {
@@ -380,6 +381,9 @@ export function validateBackup(data, options = {}) {
       if (data.settings[boolKey] !== undefined && typeof data.settings[boolKey] !== "boolean") {
         throw new Error(`Invalid settings.${boolKey}: expected boolean`);
       }
+    }
+    if (data.settings.theme !== undefined && data.settings.theme !== "light" && data.settings.theme !== "dark") {
+      throw new Error('Invalid settings.theme: expected "light" or "dark"');
     }
     if (data.settings.aiEndpoint !== undefined) {
       if (typeof data.settings.aiEndpoint !== "string" || data.settings.aiEndpoint.length > 512) {

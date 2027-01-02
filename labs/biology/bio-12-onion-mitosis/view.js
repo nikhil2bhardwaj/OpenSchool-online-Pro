@@ -55,7 +55,7 @@ const STYLE_TEXT = `
 .bio2-bench-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bio2-bench-title strong { font-size: 12px; color: var(--text-primary); letter-spacing: .02em; }
 .bio2-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
-.bio2-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 20%, #1a2532, var(--bg-bench) 78%); min-width: 0; }
+.bio2-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); min-width: 0; }
 .bio2-canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 560; }
 .bio2-canvas-wrap svg { width: 100%; height: 100%; display: block; }
 .bio2-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
@@ -167,7 +167,7 @@ export function mount(container, api) {
   const chassis = document.createElementNS(SVG_NS, "g");
   // eyepiece (raised so it clears FIELD OF VIEW label)
   chassis.append(el("rect", { x: 440, y: 18, width: 80, height: 50, rx: 8, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
-  chassis.append(el("text", { x: 480, y: 46, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "EYEPIECE" }));
+  chassis.append(el("text", { x: 480, y: 46, fill: "var(--inst-face)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "EYEPIECE" }));
   // body tube (stops at top of FOV ring y=110)
   chassis.append(el("rect", { x: 460, y: 100, width: 40, height: 12, rx: 6, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }));
   // stage (below FOV ring bottom y=410)
@@ -213,8 +213,8 @@ export function mount(container, api) {
   boardSvg.append(handleG);
 
   // scale bar (inside base, clear of y=500 top stroke)
-  boardSvg.append(el("line", { x1: 260, y1: 528, x2: 360, y2: 528, stroke: "var(--text-secondary)", "stroke-width": 2 }));
-  boardSvg.append(el("text", { x: 310, y: 518, fill: "var(--text-secondary)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "100 µm" }));
+  boardSvg.append(el("line", { x1: 260, y1: 528, x2: 360, y2: 528, stroke: "var(--inst-face)", "stroke-width": 2 }));
+  boardSvg.append(el("text", { x: 310, y: 518, fill: "var(--inst-face)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", text: "100 µm" }));
 
   // loupe
   const loupeG = document.createElementNS(SVG_NS, "g");

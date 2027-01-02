@@ -261,7 +261,7 @@ export function mount(container, api) {
   const cardVal = nsText("v = −30.0 cm", { x: 812, y: 392, fill: "var(--accent-success)", "font-size": 21, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const cardSub = nsText("REAL · INVERTED · m = −1.00", { x: 812, y: 422, fill: "var(--text-secondary)", "font-size": 10.5, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(
-    nsEl("rect", { x: 702, y: 332, width: 220, height: 138, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 702, y: 332, width: 220, height: 138, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("IMAGE STATUS", { x: 812, y: 356, fill: "var(--text-muted)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     cardVal, cardSub
   );

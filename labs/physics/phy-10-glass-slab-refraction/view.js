@@ -347,7 +347,7 @@ export function mount(container, api) {
   const shiftCardVal = nsText("1.975 cm", { x: 812, y: 392, fill: "var(--accent-primary)", "font-size": 24, "font-weight": 700, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   const shiftCardSub = nsText("n = sin i / sin r = 1.500", { x: 812, y: 422, fill: "var(--text-secondary)", "font-size": 11, "font-family": "var(--font-mono)", "text-anchor": "middle" });
   boardSvg.append(
-    nsEl("rect", { x: 702, y: 332, width: 220, height: 138, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 702, y: 332, width: 220, height: 138, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("LATERAL DISPLACEMENT d", { x: 812, y: 356, fill: "var(--text-muted)", "font-size": 9.5, "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": 0.9 }),
     shiftCardVal,
     shiftCardSub

@@ -337,7 +337,7 @@ export function mount(container, api) {
 
   // Wooden instrument base shelf (grounded onto y = 470)
   boardSvg.append(
-    nsEl("rect", { x: 46, y: 318, width: 642, height: 152, rx: 10, fill: "var(--inst-bezel)", stroke: "var(--inst-bezel-light)", "stroke-width": 2 }),
+    nsEl("rect", { x: 46, y: 318, width: 642, height: 152, rx: 10, fill: "var(--bg-panel)", stroke: "var(--border-strong)", "stroke-width": 1.6 }),
     nsText("DC BIAS CONTROL RAIL (DRAG OR USE ←/→)", { x: 367, y: 344, fill: "var(--text-muted)", "font-size": 10, "font-family": "var(--font-mono)", "text-anchor": "middle", "letter-spacing": 0.9 }),
     nsEl("rect", { x: TRACK_X0, y: TRACK_Y - 5, width: TRACK_X1 - TRACK_X0, height: 10, rx: 5, fill: "var(--bg-app)", stroke: "var(--border-strong)", "stroke-width": 1.4 })
   );

@@ -167,7 +167,7 @@ const STYLE_TEXT = `
 .wire-bench-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
 .wire-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
 .wire-bench-title { font-size: 13px; font-weight: 600; color: var(--text-primary); letter-spacing: .04em; }
-.wire-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 18%, #1a2532, var(--bg-bench) 80%); display: grid; gap: 10px; min-width: 0; }
+.wire-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); display: grid; gap: 10px; min-width: 0; }
 .wire-board { position: relative; width: 100%; max-width: 960px; margin: 0 auto; }
 .wire-board svg { display: block; width: 100%; height: auto; }
 .wire-companions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-width: 0; }
@@ -561,8 +561,8 @@ export function mount(container, api) {
     nsText("OUTPUT", { x: 62, y: 99, fill: "var(--text-muted)", "font-size": "8.5", "font-family": "var(--font-mono)" }),
     ledEl,
     lcdText,
-    nsText("BATTERY", { x: 115, y: 158, fill: "var(--text-primary)", "font-size": "11", "font-weight": "600", "font-family": "var(--font-mono)", "text-anchor": "middle" }),
-    nsText("ELIMINATOR · DC", { x: 115, y: 174, fill: "var(--text-muted)", "font-size": "8", "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    nsText("BATTERY", { x: 115, y: 158, fill: "var(--inst-face)", "font-size": "11", "font-weight": "600", "font-family": "var(--font-mono)", "text-anchor": "middle" }),
+    nsText("ELIMINATOR · DC", { x: 115, y: 174, fill: "var(--inst-face-dim)", "font-size": "8", "font-family": "var(--font-mono)", "text-anchor": "middle" }),
     // terminals on top edge
     nsEl("rect", { x: 68, y: 52, width: 9, height: 18, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }),
     nsEl("rect", { x: 153, y: 52, width: 9, height: 18, fill: "var(--inst-brass)", stroke: "#7c5a24", "stroke-width": 1 }),

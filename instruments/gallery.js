@@ -914,6 +914,17 @@ if (qaMode) {
 // Keep a lifecycle handle available to future shell integrations without starting Phase 2 labs.
 globalThis.instrumentGallery = { mounts, shell, qaMode };
 
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("openschool:themechange", () => {
+    requestAnimationFrame(() => {
+      for (const entry of mounts.values()) {
+        try { entry?.mount?.render?.({}); } catch { /* ignore */ }
+        try { entry?.mount?.resize?.(); } catch { /* ignore */ }
+      }
+    });
+  });
+}
+
 if (!qaMode && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
 }

@@ -670,13 +670,13 @@ test("PWA manifest.webmanifest, local PNG icons, and HTML links are valid", () =
 
   const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
   assert.match(indexHtml, /rel="manifest"\s+href="\.\/manifest\.webmanifest"/);
-  assert.match(indexHtml, /name="theme-color"\s+content="#0C1110"/);
+  assert.match(indexHtml, /name="theme-color"\s+content="#F3F0E8"/);
   assert.match(indexHtml, /rel="icon"/);
   assert.match(indexHtml, /rel="apple-touch-icon"/);
 
   const galleryHtml = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.html"), "utf8");
   assert.match(galleryHtml, /rel="manifest"\s+href="\.\.\/manifest\.webmanifest"/);
-  assert.match(galleryHtml, /name="theme-color"\s+content="#0C1110"/);
+  assert.match(galleryHtml, /name="theme-color"\s+content="#F3F0E8"/);
 
   const galleryJs = fs.readFileSync(path.join(REPO_ROOT, "instruments", "gallery.js"), "utf8");
   assert.match(galleryJs, /serviceWorker\.register\("\.\.\/sw\.js"/);

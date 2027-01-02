@@ -151,7 +151,9 @@
   position: relative;
   min-height: 280px;
   padding: 14px;
-  background: radial-gradient(circle at 50% 30%, #1C2623, var(--bg-bench) 76%);
+  background-color: var(--bg-bench);
+  background-image: var(--bench-bg-image);
+  background-size: var(--bench-bg-size);
 }
 .instrument-stage .instrument-svg { display: block; width: 100%; height: auto; max-height: 430px; }
 .instrument-controls {
@@ -198,7 +200,7 @@
   top: 2px;
   width: 5px;
   height: 9px;
-  border: solid #15120A;
+  border: solid var(--accent-btn-ink);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }

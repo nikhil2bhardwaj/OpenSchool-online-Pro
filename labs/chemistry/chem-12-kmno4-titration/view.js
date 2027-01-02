@@ -75,7 +75,7 @@ const STYLE_TEXT = `
 .ck-bench-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ck-bench-title strong { font-size: 12px; color: var(--text-primary); letter-spacing: .02em; }
 .ck-bench-hint { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
-.ck-stage { padding: 10px 12px 12px; background: radial-gradient(circle at 50% 20%, #1a2532, var(--bg-bench) 78%); display: grid; gap: 8px; min-width: 0; }
+.ck-stage { padding: 10px 12px 12px; background-color: var(--bg-bench); background-image: var(--bench-bg-image); background-size: var(--bench-bg-size); display: grid; gap: 8px; min-width: 0; }
 .ck-canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 560; }
 .ck-canvas-wrap svg { width: 100%; height: 100%; display: block; }
 .ck-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }

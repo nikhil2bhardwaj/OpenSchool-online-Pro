@@ -1,7 +1,7 @@
 // OpenSchool-online — 5-stage lab host.
 // Pure vanilla ES module. Loads a lab from ?lab=<id>&stage=<stage>, mounts the
 // unified shell, and wires IndexedDB persistence, grapher, record export & viva.
-import { mountShell } from "./shell.js";
+import { mountShell, getActiveTheme, applyTheme } from "./shell.js";
 import { createAudioEngine } from "./audio.js";
 import * as store from "./store.js";
 import { mountGrapher } from "./grapher.js";
@@ -399,6 +399,23 @@ async function renderHub(host) {
     "Laboratory"
   );
 
+  let hubTheme = getActiveTheme();
+  const hubThemeBtn = h("button", {
+    type: "button",
+    class: "shell-action-btn",
+    "data-qa": "shell-theme",
+    "aria-pressed": hubTheme === "dark" ? "true" : "false",
+    "aria-label": hubTheme === "dark" ? "Switch to light drafting-paper theme" : "Switch to dark obsidian theme",
+    text: hubTheme === "dark" ? "Theme: Dark" : "Theme: Light",
+    onclick: () => {
+      hubTheme = applyTheme(hubTheme === "dark" ? "light" : "dark");
+      hubThemeBtn.setAttribute("aria-pressed", hubTheme === "dark" ? "true" : "false");
+      hubThemeBtn.setAttribute("aria-label", hubTheme === "dark" ? "Switch to light drafting-paper theme" : "Switch to dark obsidian theme");
+      hubThemeBtn.textContent = hubTheme === "dark" ? "Theme: Dark" : "Theme: Light";
+      store.saveSettings({ theme: hubTheme }).catch(() => {});
+    }
+  });
+
   host.replaceChildren(h("div", { class: "app-shell hub-shell" },
     h("header", { class: "app-header hub-header" },
       h("div", { class: "app-brand-lockup" },
@@ -410,6 +427,7 @@ async function renderHub(host) {
       ),
       h("div", { class: "hub-actions" },
         onlineBadge,
+        hubThemeBtn,
         h("a", { class: "shell-home-link", href: "./instruments/gallery.html", text: "Instrument Gallery" }),
         exportBtn,
         importBtn,
@@ -537,6 +555,7 @@ async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = []
   let trials = [];
   let savedStudentName = "";
   let savedAudioEnabled = true;
+  let savedTheme = getActiveTheme();
   let tutorSettings = { aiEndpoint: "", aiModel: "", apiKey: "" };
   let checklistState = { apparatus: [], steps: [] };
   let savedVivaScores = {};
@@ -550,6 +569,9 @@ async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = []
     trials = Array.isArray(observationRecord?.trials) ? observationRecord.trials : [];
     savedStudentName = typeof settings?.studentName === "string" ? settings.studentName : "";
     savedAudioEnabled = settings?.audioEnabled !== false;
+    if (settings?.theme === "dark" || settings?.theme === "light") {
+      savedTheme = applyTheme(settings.theme);
+    }
     tutorSettings = {
       aiEndpoint: typeof settings?.aiEndpoint === "string" ? settings.aiEndpoint : "",
       aiModel: typeof settings?.aiModel === "string" ? settings.aiModel : "",
@@ -591,6 +613,16 @@ async function bootLab(host, meta, { requestedStage = "bench", manifestLabs = []
       savedAudioEnabled = !nextMuted;
       audio.setEnabled(savedAudioEnabled);
       store.saveSettings({ audioEnabled: savedAudioEnabled }).catch(() => {});
+    },
+    theme: savedTheme,
+    onThemeToggle: (nextTheme) => {
+      savedTheme = nextTheme;
+      store.saveSettings({ theme: nextTheme }).catch(() => {});
+      requestAnimationFrame(() => {
+        try { viewHandle?.render?.(state, derived); } catch { /* ignore */ }
+        try { viewHandle?.resize?.(); } catch { /* ignore */ }
+        try { refreshRecord(); } catch { /* ignore */ }
+      });
     }
   });
 

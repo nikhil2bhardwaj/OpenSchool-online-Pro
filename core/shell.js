@@ -1,3 +1,33 @@
+export function getActiveTheme() {
+  if (typeof document !== "undefined" && document.documentElement?.dataset?.theme === "dark") {
+    return "dark";
+  }
+  if (typeof document !== "undefined" && document.documentElement?.dataset?.theme === "light") {
+    return "light";
+  }
+  try {
+    const saved = globalThis.localStorage?.getItem("openschool-theme");
+    if (saved === "dark" || saved === "light") return saved;
+  } catch { /* ignore storage errors */ }
+  return "light";
+}
+
+export function applyTheme(nextTheme) {
+  const theme = nextTheme === "dark" ? "dark" : "light";
+  if (typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector?.('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0C1110" : "#F3F0E8");
+    try {
+      document.dispatchEvent?.(new CustomEvent("openschool:themechange", { detail: { theme } }));
+    } catch { /* ignore in minimal DOM mocks */ }
+  }
+  try {
+    globalThis.localStorage?.setItem("openschool-theme", theme);
+  } catch { /* ignore storage errors */ }
+  return theme;
+}
+
 export function mountShell(container, options = {}) {
   const {
     title = "OpenSchool-online",
@@ -9,11 +39,14 @@ export function mountShell(container, options = {}) {
     homeHref = "./index.html",
     homeLabel = "← All Labs",
     muted = false,
-    onMuteToggle = null
+    onMuteToggle = null,
+    theme = getActiveTheme(),
+    onThemeToggle = null
   } = options;
 
   let activeStage = initialStage;
   let isMuted = Boolean(muted);
+  let activeTheme = theme === "dark" ? "dark" : "light";
 
   const root = document.createElement("div");
   root.className = "app-shell";
@@ -66,6 +99,28 @@ export function mountShell(container, options = {}) {
   statusNode.className = "shell-status-text";
   statusNode.textContent = status;
   actions.append(statusNode);
+
+  let themeButton = null;
+  const syncThemeButton = () => {
+    if (!themeButton) return;
+    const isDark = activeTheme === "dark";
+    themeButton.setAttribute("aria-pressed", isDark ? "true" : "false");
+    themeButton.setAttribute("aria-label", isDark ? "Switch to light drafting-paper theme" : "Switch to dark obsidian theme");
+    themeButton.textContent = isDark ? "Theme: Dark" : "Theme: Light";
+  };
+  if (typeof document !== "undefined") {
+    themeButton = document.createElement("button");
+    themeButton.type = "button";
+    themeButton.className = "shell-action-btn";
+    themeButton.setAttribute("data-qa", "shell-theme");
+    syncThemeButton();
+    themeButton.addEventListener("click", () => {
+      activeTheme = applyTheme(activeTheme === "dark" ? "light" : "dark");
+      syncThemeButton();
+      if (typeof onThemeToggle === "function") onThemeToggle(activeTheme);
+    });
+    actions.append(themeButton);
+  }
 
   let muteButton = null;
   const syncMuteButton = () => {
@@ -201,6 +256,10 @@ export function mountShell(container, options = {}) {
     setMuted(value) {
       isMuted = Boolean(value);
       syncMuteButton();
+    },
+    setTheme(value) {
+      activeTheme = value === "dark" ? "dark" : "light";
+      syncThemeButton();
     },
     setTitle(value) { titleNode.textContent = value; },
     setStatus(value) { statusNode.textContent = value; },
